@@ -167,7 +167,13 @@ def _write(path: Path, before: str, after: str, report: UpsertReport, dry_run: b
         return
     if backups is not None:
         backups.snapshot(path)
-    path.write_bytes(after.encode("utf-8"))
+    try:
+        path.write_bytes(after.encode("utf-8"))
+    except PermissionError as exc:
+        raise PermissionError(
+            f"cannot write {path.name}: it is open in another program (Excel locks the files "
+            f"it has open). Close it and run again"
+        ) from exc
     report.written = True
 
 

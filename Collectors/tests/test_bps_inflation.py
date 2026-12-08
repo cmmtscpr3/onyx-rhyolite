@@ -156,7 +156,7 @@ def test_without_a_saved_page_the_table_is_read_through_the_browser(fixtures, mo
     assert any(str(kept) in warning for warning in report.warnings)
     # ...and the files under Dataset/BPS-Inflation are merged too, dry as well.
     assert [r.path.name for r in dataset] == [
-        "Inflasi Bulanan (M-to-M).csv", "Inflasi (Y-on-Y).csv", "bi_inflation_long.csv"
+        "Inflasi Bulanan (M-to-M).csv", "Inflasi (Y-on-Y).csv", "bi_inflation_long.csv", "BPS-Inflation.xlsx"
     ]
     assert not any(r.written for r in dataset)
 
