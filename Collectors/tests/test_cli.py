@@ -178,12 +178,13 @@ def test_the_unscheduled_collectors_are_the_blocked_ones_and_say_why():
     Each reason has to say both why and how to run it instead, or the collector
     is just forgotten with extra steps.
     """
-    assert set(cli.UNSCHEDULED) == {"qris", "magpieiq", "bps_inflation"}
+    assert set(cli.UNSCHEDULED) == {"qris", "magpieiq", "bps_inflation", "bps_province_inflation"}
     assert "datacentre" in cli.UNSCHEDULED["qris"]
     assert "403" in cli.UNSCHEDULED["magpieiq"]
     assert "--only magpieiq" in cli.UNSCHEDULED["magpieiq"]
     assert "Cloudflare" in cli.UNSCHEDULED["bps_inflation"]
     assert "inflation --html" in cli.UNSCHEDULED["bps_inflation"]
+    assert "browser window" in cli.UNSCHEDULED["bps_province_inflation"]
     scheduled = {n for names in cli.GROUPS.values() for n in names}
     assert scheduled.isdisjoint(cli.UNSCHEDULED)
 

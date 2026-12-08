@@ -26,7 +26,8 @@ from . import paths
 from .errors import SourceUnavailable
 from .http import session
 from .sinks.backup import Backups
-from .sources import bi_consumer_survey, bi_seki, bi_spip, bps_inflation, ibid, magpieiq, ojk_dpk
+from .sources import bi_consumer_survey, bi_seki, bi_spip, bps_inflation, bps_province_inflation, ibid
+from .sources import magpieiq, ojk_dpk
 from .sources import pihps, qris
 
 #: Collector name -> the function that runs it.
@@ -40,6 +41,7 @@ COLLECTORS: dict[str, Callable] = {
     "magpieiq": magpieiq.collect,
     "ibid": ibid.collect,
     "bps_inflation": bps_inflation.collect,
+    "bps_province_inflation": bps_province_inflation.collect,
 }
 
 #: Indicator -> the collectors that feed it.
@@ -54,7 +56,7 @@ INDICATORS: dict[str, tuple[str, ...]] = {
         "magpieiq",
     ),
     "vehicle_listings": ("ibid",),
-    "inflation": ("bps_inflation",),
+    "inflation": ("bps_inflation", "bps_province_inflation"),
 }
 
 #: Indicators `all` skips, and the reason it says for each.  A quick,
@@ -101,6 +103,10 @@ UNSCHEDULED: dict[str, str] = {
         "WebAPI refuses foreign networks outright, so there is nothing a cron can "
         "fetch; run `inflation` at a desktop to read it in a visible browser "
         "window, or save the page and run `inflation --html PATH`"
+    ),
+    "bps_province_inflation": (
+        "the same BPS site and the same block as bps_inflation; it runs with it "
+        "under `inflation`, in a browser window at a desktop"
     ),
 }
 
@@ -151,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--html",
         metavar="PATH",
-        help="qris, bps_inflation: parse a page saved from a browser instead of fetching it",
+        help="qris, bps_inflation, bps_province_inflation: parse a page saved from a browser instead of fetching it",
     )
     parser.add_argument(
         "--full",
