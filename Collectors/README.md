@@ -11,7 +11,7 @@ pip install -r Collectors/requirements.txt
 python Collectors/run.py food_prices          # PIHPS weekly, current year, 3 markets
 python Collectors/run.py consumption          # SPIP + SEKI + consumer survey + OJK + QRIS
 python Collectors/run.py vehicle_listings     # ibid auctions (browser; opt-in, see below)
-python Collectors/run.py inflation           # BPS inflation, in a browser window you watch
+python Collectors/run.py inflation           # BPS national + provincial inflation, in browser windows you watch
 python Collectors/run.py all --dry-run        # show the diff, write nothing
 ```
 
@@ -124,7 +124,8 @@ naming what it skipped and why, so a stale dataset is never a silent surprise.
 | *(none)* | QRIS charts, transcribed by hand | `qris_transactions.csv` | monthly, Mar 2023 – Jun 2026 (quarter-end months only before Dec 2024) |
 | `magpieiq` | [Magpie IQ e-commerce data pages](https://magpieiq.com/data/shopee-gmv-trend-indonesia-2026/) | `ecommerce_gmv.csv` | monthly (see caveat) |
 | `ibid` | [ibid auctions](https://www.ibid.astra.co.id/cari-lelang/motor-bekas) | `ibid_motor_data.csv`, `ibid_car_data.csv` | weekly |
-| `bps_inflation` | [BPS table 908: inflasi umum, inti, harga diatur pemerintah, bergejolak](https://www.bps.go.id/id/statistics-table/1/OTA4IzE=/inflasi-umum--inti--harga-diatur-pemerintah--dan-bergejolak-nasional--m-to-m-dan-y-to-d---2009-2026.html), in a browser window | `bps_inflation.csv`, plus the m-to-m files under `Dataset/BPS-Inflation/` | monthly (see caveat) |
+| `bps_inflation` | [BPS table 908: headline, core, administered price and volatile good inflation](https://www.bps.go.id/en/statistics-table/1/OTA4IzE=/headline--core--administered-price--and-volatile-good-inflation-of-indonesia--2009-2026.html) (English edition; the Indonesian one reads the same), in a browser window | `bps_inflation.csv`, plus the m-to-m files under `Dataset/BPS-Inflation/` | monthly (see caveat) |
+| `bps_province_inflation` | [BPS table 2263: y-on-y inflation of 38 provinces, 2022=100](https://www.bps.go.id/en/statistics-table/2/MjI2MyMy/year-on-year-inflation--y-on-y--of-38-province--2022-100-.html), in a browser window | `Dataset/BPS-Inflation/provinsi_yoy_wide.csv` | monthly (see caveat) |
 
 All targets are under `Dataset/Consumption/`. Most are **long series tables** — one row
 per date per series. The two ibid files are **listings tables** — one row per vehicle —
@@ -276,7 +277,7 @@ identical backup every run, for no new information.
   throughout. An empty page is therefore retried before it is believed, because
   reading a hiccup as "no more pages" would silently truncate the scrape; if it
   persists, the run stops and *says* the remaining pages were not read.
-- **BPS inflation is read through a browser window, by hand.** BPS serves table 908 only
+- **BPS inflation is read through a browser window, by hand.** BPS serves tables 908 and 2263 only
   to browsers: the site answers anything else with a Cloudflare challenge (HTTP 403, "Just
   a moment..."), and the WebAPI with a "Perimeter WAF Block" from outside Indonesia. So:
 
@@ -305,7 +306,15 @@ identical backup every run, for no new information.
   | `Inflasi (Y-on-Y).csv` | the same, plus y-on-y compounded from the last twelve m-to-m rates, which is how every existing value in the file was made; only months whose window moved are recomputed |
   | `bi_inflation_long.csv` | m-to-m for all four components |
 
-  `provinsi_yoy_wide.csv` comes from another BPS table and is still uploaded by hand.
+  `provinsi_yoy_wide.csv` is `bps_province_inflation`'s, from table 2263, which runs in a
+  second window under the same `inflation` target. That is a *dynamic* table: it shows one
+  year at a time and opens on the latest, which is all a monthly refresh needs; for another
+  year, pick it in the window before the table renders, or save that year's page and pass it
+  with `--html`. Regions are matched to the file's columns by name (`Kep. Riau` is
+  `PROV KEPULAUAN RIAU`); one the file has no column for is reported, never added. As a
+  check, BPS's INDONESIA y-on-y must match the rate compounded from the national m-to-m to
+  within 0.15 points, and a table that misses for most months writes nothing.
+  `--html` hands one page to both collectors, so each skips the other's page.
   Blanks are filled, differing values are revised and reported, and the March 2022
   component rates corrected by hand (the source repeated March 2021) are pinned, so a
   re-scrape reports a disagreement there rather than undoing the fix. Run `--dry-run`

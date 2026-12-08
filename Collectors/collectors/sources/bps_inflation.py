@@ -66,7 +66,13 @@ from ..dates import MONTHS, clean_label, month_start
 from ..errors import SourceUnavailable
 from ..model import Obs
 
+#: The English edition of table 908.  The Indonesian one is the same table
+#: (``ID_URL``); the labels of both are understood, so either can be read.
 URL = (
+    "https://www.bps.go.id/en/statistics-table/1/OTA4IzE=/headline--core--administered-price--"
+    "and-volatile-good-inflation-of-indonesia--2009-2026.html"
+)
+ID_URL = (
     "https://www.bps.go.id/id/statistics-table/1/OTA4IzE=/inflasi-umum--inti--harga-diatur-"
     "pemerintah--dan-bergejolak-nasional--m-to-m-dan-y-to-d---2009-2026.html"
 )
@@ -85,8 +91,8 @@ COMPONENTS: dict[str, tuple[str, ...]] = {
 #: Series suffix -> spellings of the measure, matched on a label with every
 #: non-alphanumeric removed, so "M-to-M", "M to M" and "MtM" all read alike.
 MEASURES: dict[str, tuple[str, ...]] = {
-    "mtm": ("mtom", "mtm", "monthtomonth", "bulanan"),
-    "ytd": ("ytod", "ytd", "yeartodate", "tahunkalender"),
+    "mtm": ("mtom", "mtm", "monthtomonth", "bulanan", "monthly"),
+    "ytd": ("ytod", "ytd", "yeartodate", "tahunkalender", "calendaryear", "cumulative", "kumulatif"),
     "yoy": ("yony", "yoy", "yearonyear"),
 }
 
@@ -101,7 +107,10 @@ WAIT_FOR_TABLE_S = 300
 #: The table, as opposed to a challenge page or a table still loading: one
 #: naming a component no other BPS table names.  Playwright re-queries it after
 #: every navigation, so it outlasts the reload that follows a passed check.
-TABLE_READY = "table:has-text('Bergejolak'), table:has-text('Diatur Pemerintah')"
+TABLE_READY = (
+    "table:has-text('Bergejolak'), table:has-text('Diatur Pemerintah'), "
+    "table:has-text('Volatile'), table:has-text('Administered')"
+)
 
 _YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 _NUMBER = re.compile(r"[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)")
@@ -396,7 +405,13 @@ def _duration(seconds: int) -> str:
     return f"{seconds // 60} minutes"
 
 
-def fetch_live(*, url: str = URL, wait_s: int = WAIT_FOR_TABLE_S) -> tuple[str, Path]:
+def fetch_live(
+    *,
+    url: str = URL,
+    wait_s: int = WAIT_FOR_TABLE_S,
+    ready: str = TABLE_READY,
+    name: str = "bps_inflasi",
+) -> tuple[str, Path]:
     """Open ``url`` in a visible Chromium window and return the page once the
     table has rendered, with the path of the copy kept of it."""
     try:
@@ -430,7 +445,7 @@ def fetch_live(*, url: str = URL, wait_s: int = WAIT_FOR_TABLE_S) -> tuple[str, 
         try:
             page = browser.new_page(locale="id-ID")
             page.goto(url, wait_until="domcontentloaded", timeout=60_000)
-            page.wait_for_selector(TABLE_READY, state="attached", timeout=wait_s * 1000)
+            page.wait_for_selector(ready, state="attached", timeout=wait_s * 1000)
             # Let late requests settle, so a table still filling in is not cut short.
             try:
                 page.wait_for_load_state("networkidle", timeout=15_000)
@@ -445,7 +460,7 @@ def fetch_live(*, url: str = URL, wait_s: int = WAIT_FOR_TABLE_S) -> tuple[str, 
         finally:
             browser.close()
 
-    saved = Path(tempfile.gettempdir()) / f"bps_inflasi_{paths.run_stamp()}.html"
+    saved = Path(tempfile.gettempdir()) / f"{name}_{paths.run_stamp()}.html"
     saved.write_text(markup, encoding="utf-8")
     return markup, saved
 

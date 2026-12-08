@@ -548,7 +548,7 @@ DATASETS: tuple[Dataset, ...] = (
         source_url="https://www.bps.go.id/id/statistics-table?subject=520",
         cadence="monthly",
         sources=("BPS-Inflation",),
-        collector="bps_inflation (run by hand in a browser window)",
+        collector="bps_inflation, bps_province_inflation (run by hand in a browser window)",
         late_after_days=45,
         notes=(
             "Consumer price inflation as BPS publishes it on the first working day of the following month: the "
@@ -560,9 +560,9 @@ DATASETS: tuple[Dataset, ...] = (
             "four series) and are left as gaps.",
             "In the province table a cell is red when that province's year-on-year rate is above Indonesia's for "
             "the same month.",
-            "The national and component files are updated by the bps_inflation collector, which reads BPS table 908 "
-            "in a browser window a person watches, so it runs by hand and on no schedule. The province file is "
-            "still uploaded by hand. The overview dates this page by the latest month in the files.",
+            "The files are updated by the bps_inflation and bps_province_inflation collectors, which read BPS "
+            "tables 908 and 2263 in a browser window a person watches, so they run by hand and on no schedule. "
+            "The overview dates this page by the latest month in the files.",
         ),
     ),
     Dataset(
