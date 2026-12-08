@@ -315,6 +315,13 @@ identical backup every run, for no new information.
   check, BPS's INDONESIA y-on-y must match the rate compounded from the national m-to-m to
   within 0.15 points, and a table that misses for most months writes nothing.
   `--html` hands one page to both collectors, so each skips the other's page.
+
+  After writing, the run rebuilds **`Dataset/BPS-Inflation/BPS-Inflation.xlsx`** from the
+  CSVs (`sinks/inflation_xlsx.py`): one sheet per CSV, with real dates and numbers, the
+  components turned wide. It is a copy, not a source, so edits made in it are overwritten by
+  the next run. It is rebuilt only when a CSV is newer than it. Excel locks files it has
+  open: a locked CSV stops the run with a message saying so, and a locked workbook is skipped
+  with a warning, the CSVs having been written regardless.
   Blanks are filled, differing values are revised and reported, and the March 2022
   component rates corrected by hand (the source repeated March 2021) are pinned, so a
   re-scrape reports a disagreement there rather than undoing the fix. Run `--dry-run`
@@ -386,6 +393,7 @@ Collectors/
       wide_xlsx.py          merge into the wide PIHPS workbooks
       listings_csv.py       accumulate the ibid listings, one row per vehicle
       bps_inflation_files.py merge BPS table 908 into Dataset/BPS-Inflation, file by file
+      inflation_xlsx.py     rebuild BPS-Inflation.xlsx from those CSVs
     sources/                one module per source
     config/                 row-label -> series_id maps, matched by label
   tests/
