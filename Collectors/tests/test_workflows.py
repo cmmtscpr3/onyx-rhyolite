@@ -114,13 +114,13 @@ def test_one_failed_collector_does_not_cost_the_others_their_data(path):
     assert "steps.collect.outcome == 'success'" in commit["if"]
 
 
-def test_only_the_weekly_run_installs_a_browser():
-    """ibid needs one; nothing in the monthly or quarterly group does."""
+def test_only_the_weekly_and_monthly_runs_install_a_browser():
+    """ibid needs one weekly, the BPS tables monthly; the quarterly group none."""
     for path in WORKFLOWS:
         steps = _load(path)["jobs"]["collect"]["steps"]
         installs = any("playwright install" in str(s.get("run", "")) for s in steps)
         collect = next(s for s in steps if s.get("name") == "Collect")
-        wants_browser = path.stem == "collect-weekly"
+        wants_browser = path.stem in ("collect-weekly", "collect-monthly")
         assert installs is wants_browser, path.stem
         assert (collect.get("env", {}).get("CHROMIUM_PATH") == "auto") is wants_browser
 
@@ -132,3 +132,12 @@ def test_the_weekly_timeout_allows_for_the_long_scrape():
     }
     assert timeouts["collect-weekly"] >= 90
     assert timeouts["collect-monthly"] <= 60
+
+
+def test_the_monthly_run_reads_bps_in_a_visible_window_and_waits_briefly():
+    """A visible window on a virtual display, as at a desktop -- never headless --
+    and a short wait, because on a runner nobody is there to pass a check."""
+    steps = _load(REPO_ROOT / ".github" / "workflows" / "collect-monthly.yml")["jobs"]["collect"]["steps"]
+    collect = next(s for s in steps if s.get("name") == "Collect")
+    assert collect["run"].startswith("xvfb-run -a python Collectors/run.py monthly")
+    assert int(collect["env"]["BPS_WAIT_S"]) <= 120

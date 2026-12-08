@@ -22,7 +22,7 @@ Three GitHub Actions workflows in `.github/workflows/`, one per cadence:
 | Cadence | Collectors | Cron (UTC) | Local |
 |---|---|---|---|
 | `weekly` | `pihps`, `ibid` | `0 2 * * 6` | Sat 09:00 WIB |
-| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk` | `0 3 15 * *` | 15th 10:00 WIB |
+| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk`, `bps_inflation`, `bps_province_inflation` | `0 3 15 * *` | 15th 10:00 WIB |
 | `quarterly` | *(reserved for BPS)* | `0 4 20 1,4,7,10 *` | 20th 11:00 WIB |
 
 The cadence lives in `cli.GROUPS`, not in the YAML, so `python Collectors/run.py weekly` is
@@ -59,10 +59,14 @@ Three things to know:
   ```
 
   Nothing is lost by it yet: Magpie IQ itself has published nothing after May 2026.
-- **`bps_inflation` is on no schedule, and `all` leaves it out.** `www.bps.go.id` answers
-  anything but a browser with a Cloudflare challenge, and the BPS WebAPI refuses foreign
-  networks outright, so it is read through a browser window a person watches — see the
-  caveat below.
+- **The BPS inflation tables are tried monthly, and usually skipped there.** `www.bps.go.id`
+  answers anything but a browser with a Cloudflare challenge, so the monthly workflow reads
+  both tables in a real Chromium window on a virtual display (`xvfb-run`), as at a desktop:
+  nothing hides the browser or answers the check for it. From GitHub's datacentre
+  addresses the check usually never clears, so after `BPS_WAIT_S` (90) seconds each table
+  is logged as `skipped`, not failed, and the run stays green. When that happens, refresh
+  them at a desktop with `python Collectors/run.py inflation`. `all` still leaves them out,
+  since without a schedule it opens a window and waits for a person.
 - **One source failing does not cost the others their data.** `run.py` lets each collector
   fail on its own and still writes what the rest found, and the workflows commit that even
   when the Collect step has failed. The run still ends red, so the failure is not hidden.

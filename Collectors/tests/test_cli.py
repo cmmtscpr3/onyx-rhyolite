@@ -143,6 +143,8 @@ def test_the_cadence_groups_select_what_the_cron_will_run():
         "bi_seki",
         "bi_consumer_survey",
         "ojk_dpk",
+        "bps_inflation",
+        "bps_province_inflation",
     ]
 
 
@@ -173,18 +175,16 @@ def test_every_scheduled_name_is_a_real_collector():
 
 
 def test_the_unscheduled_collectors_are_the_blocked_ones_and_say_why():
-    """ASPI, Magpie IQ and BPS all refuse a runner, so a cron could only log the block.
+    """ASPI and Magpie IQ refuse a runner, so a cron could only log the block.
 
     Each reason has to say both why and how to run it instead, or the collector
-    is just forgotten with extra steps.
+    is just forgotten with extra steps.  BPS refuses a runner too, but is tried
+    monthly at the user's request and skips quietly when blocked (see below).
     """
-    assert set(cli.UNSCHEDULED) == {"qris", "magpieiq", "bps_inflation", "bps_province_inflation"}
+    assert set(cli.UNSCHEDULED) == {"qris", "magpieiq"}
     assert "datacentre" in cli.UNSCHEDULED["qris"]
     assert "403" in cli.UNSCHEDULED["magpieiq"]
     assert "--only magpieiq" in cli.UNSCHEDULED["magpieiq"]
-    assert "Cloudflare" in cli.UNSCHEDULED["bps_inflation"]
-    assert "inflation --html" in cli.UNSCHEDULED["bps_inflation"]
-    assert "browser window" in cli.UNSCHEDULED["bps_province_inflation"]
     scheduled = {n for names in cli.GROUPS.values() for n in names}
     assert scheduled.isdisjoint(cli.UNSCHEDULED)
 
@@ -210,3 +210,21 @@ def test_full_and_overlap_reach_the_collectors_that_accept_them():
     assert options["full"] is True and options["overlap"] == 6
     # magpieiq takes neither; passing them would be a TypeError.
     assert "full" not in cli._options(cli.COLLECTORS["magpieiq"], args, sess=None, backups=None)
+
+
+def test_the_monthly_run_tries_both_bps_tables():
+    assert {"bps_inflation", "bps_province_inflation"} <= set(cli.GROUPS["monthly"])
+
+
+def test_a_bps_table_blocked_on_the_runner_is_a_skip_not_a_failure(monkeypatch, capsys):
+    """Cloudflare stopping the runner must not turn the monthly run red."""
+    from collectors.errors import SourceUnavailable
+    from collectors.sources import bps_inflation
+
+    def blocked(**_options):
+        raise SourceUnavailable("the table did not appear within 90 seconds")
+
+    monkeypatch.setattr(bps_inflation, "fetch_live", blocked)
+    assert cli.main(["monthly", "--only", "bps_inflation", "--only", "bps_province_inflation", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("skipped: the table did not appear") == 2

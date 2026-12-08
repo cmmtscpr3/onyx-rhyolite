@@ -54,6 +54,7 @@ Nothing parsed means nothing written.
 from __future__ import annotations
 
 import datetime as dt
+import os
 import re
 import tempfile
 from collections import Counter
@@ -101,8 +102,10 @@ MEASURES: dict[str, tuple[str, ...]] = {
 TOLERANCE = 0.02
 
 #: How long the browser window waits for the table.  A person may have a check
-#: to pass first, so this is generous; nothing is lost by waiting.
-WAIT_FOR_TABLE_S = 300
+#: to pass first, so this is generous; nothing is lost by waiting.  Where
+#: nobody is watching -- the monthly runner -- ``BPS_WAIT_S`` shortens it, since
+#: a check nobody passes only burns the time.
+WAIT_FOR_TABLE_S = int(os.environ.get("BPS_WAIT_S") or 300)
 
 #: The table, as opposed to a challenge page or a table still loading: one
 #: naming a component no other BPS table names.  Playwright re-queries it after
