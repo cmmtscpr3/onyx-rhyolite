@@ -76,7 +76,18 @@ OPT_IN: dict[str, str] = {
 #: and a new collector is slotted in one place.
 GROUPS: dict[str, tuple[str, ...]] = {
     "weekly": ("pihps", "ibid"),
-    "monthly": ("bi_spip", "bi_seki", "bi_consumer_survey", "ojk_dpk"),
+    # The two BPS tables are tried every month in a browser window on a virtual
+    # display.  BPS's Cloudflare check usually stops a datacentre runner, and
+    # then they are logged as skipped, not failed: the run stays green and the
+    # tables are refreshed by hand at a desktop instead (`run.py inflation`).
+    "monthly": (
+        "bi_spip",
+        "bi_seki",
+        "bi_consumer_survey",
+        "ojk_dpk",
+        "bps_inflation",
+        "bps_province_inflation",
+    ),
     # Reserved.  There is no BPS source module yet, so this reports the same
     # BPS_API_KEY message as `unemployment` instead of failing; the cron exists
     # so that adding the collector is one module plus one entry here.  Note
@@ -97,16 +108,6 @@ UNSCHEDULED: dict[str, str] = {
         "Magpie IQ answers GitHub's runners with HTTP 403 while serving the same "
         "pages to other networks, so a scheduled run could only ever log the "
         "block; run it by hand with `consumption --only magpieiq`"
-    ),
-    "bps_inflation": (
-        "BPS answers anything but a browser with a Cloudflare challenge, and its "
-        "WebAPI refuses foreign networks outright, so there is nothing a cron can "
-        "fetch; run `inflation` at a desktop to read it in a visible browser "
-        "window, or save the page and run `inflation --html PATH`"
-    ),
-    "bps_province_inflation": (
-        "the same BPS site and the same block as bps_inflation; it runs with it "
-        "under `inflation`, in a browser window at a desktop"
     ),
 }
 
