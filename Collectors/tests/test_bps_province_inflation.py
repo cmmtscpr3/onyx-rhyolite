@@ -33,7 +33,7 @@ def root(tmp_path, monkeypatch):
 
 
 def _collect(fixtures, name, **options):
-    (report,) = province.collect(html=str(fixtures / name), **options)
+    report, _workbook = province.collect(html=str(fixtures / name), **options)
     return report
 
 
@@ -131,7 +131,7 @@ def test_without_a_saved_page_the_province_table_is_read_through_the_browser(fix
         return markup, tmp_path / "kept.html"
 
     monkeypatch.setattr(bps_inflation, "fetch_live", fake)
-    (report,) = province.collect(dry_run=True)
+    report, _workbook = province.collect(dry_run=True)
     assert calls == [{"url": province.URL, "ready": province.TABLE_READY, "name": "bps_provinsi"}]
     assert report.added == 39 and any("kept.html" in w for w in report.warnings)
 

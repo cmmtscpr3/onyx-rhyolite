@@ -278,4 +278,6 @@ def collect(*, sess=None, since: dt.date | None = None, dry_run: bool = False, b
         rates = {k: v for k, v in rates.items() if k[1] >= since}
     report = update(rates, path=path, dry_run=dry_run, backups=backups)
     report.warnings.extend(warnings + extra)
-    return [report]
+    from ..sinks import inflation_xlsx
+
+    return [report, inflation_xlsx.export(dry_run=dry_run)]
