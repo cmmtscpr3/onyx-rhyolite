@@ -124,7 +124,7 @@ naming what it skipped and why, so a stale dataset is never a silent surprise.
 | *(none)* | QRIS charts, transcribed by hand | `qris_transactions.csv` | monthly, Mar 2023 – Jun 2026 (quarter-end months only before Dec 2024) |
 | `magpieiq` | [Magpie IQ e-commerce data pages](https://magpieiq.com/data/shopee-gmv-trend-indonesia-2026/) | `ecommerce_gmv.csv` | monthly (see caveat) |
 | `ibid` | [ibid auctions](https://www.ibid.astra.co.id/cari-lelang/motor-bekas) | `ibid_motor_data.csv`, `ibid_car_data.csv` | weekly |
-| `bps_inflation` | [BPS table 908: inflasi umum, inti, harga diatur pemerintah, bergejolak](https://www.bps.go.id/id/statistics-table/1/OTA4IzE=/inflasi-umum--inti--harga-diatur-pemerintah--dan-bergejolak-nasional--m-to-m-dan-y-to-d---2009-2026.html), in a browser window | `bps_inflation.csv` | monthly (see caveat) |
+| `bps_inflation` | [BPS table 908: inflasi umum, inti, harga diatur pemerintah, bergejolak](https://www.bps.go.id/id/statistics-table/1/OTA4IzE=/inflasi-umum--inti--harga-diatur-pemerintah--dan-bergejolak-nasional--m-to-m-dan-y-to-d---2009-2026.html), in a browser window | `bps_inflation.csv`, plus the m-to-m files under `Dataset/BPS-Inflation/` | monthly (see caveat) |
 
 All targets are under `Dataset/Consumption/`. Most are **long series tables** — one row
 per date per series. The two ibid files are **listings tables** — one row per vehicle —
@@ -295,7 +295,21 @@ identical backup every run, for no new information.
   browser.
 
   It writes eight series, `bps_inflation.{headline,core,administered,volatile}.{mtm,ytd}`,
-  in percent. The parser was written before a saved copy was to hand, so it assumes no
+  in percent, to `Dataset/Consumption/bps_inflation.csv`, and merges the m-to-m rates into
+  the files the dashboard reads under `Dataset/BPS-Inflation/`, each in its own format
+  (`sinks/bps_inflation_files.py`):
+
+  | File | What it gets |
+  |---|---|
+  | `Inflasi Bulanan (M-to-M).csv` | headline m-to-m, dated `11/1/2026`, CRLF |
+  | `Inflasi (Y-on-Y).csv` | the same, plus y-on-y compounded from the last twelve m-to-m rates, which is how every existing value in the file was made; only months whose window moved are recomputed |
+  | `bi_inflation_long.csv` | m-to-m for all four components |
+
+  `provinsi_yoy_wide.csv` comes from another BPS table and is still uploaded by hand.
+  Blanks are filled, differing values are revised and reported, and the March 2022
+  component rates corrected by hand (the source repeated March 2021) are pinned, so a
+  re-scrape reports a disagreement there rather than undoing the fix. Run `--dry-run`
+  first: a revision far back in history is worth a look before it is written. The parser was written before a saved copy was to hand, so it assumes no
   layout: each number is placed by the labels in its row and above it in its column, and
   kept only when they name one year, month, component and measure. Two identities then
   check the reading — January's y-to-d equals its m-to-m, and y-to-d compounds from
@@ -362,6 +376,7 @@ Collectors/
       long_csv.py           upsert into the long series CSVs, preserving each file's format
       wide_xlsx.py          merge into the wide PIHPS workbooks
       listings_csv.py       accumulate the ibid listings, one row per vehicle
+      bps_inflation_files.py merge BPS table 908 into Dataset/BPS-Inflation, file by file
     sources/                one module per source
     config/                 row-label -> series_id maps, matched by label
   tests/

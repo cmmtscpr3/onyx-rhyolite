@@ -18,6 +18,7 @@ REPO_ROOT = COLLECTORS_ROOT.parent                      # the repository
 DATASET = REPO_ROOT / "Dataset"
 BACKUP = DATASET / "Backup"
 CONSUMPTION = DATASET / "Consumption"
+BPS_INFLATION = DATASET / "BPS-Inflation"
 FOOD_PRICES = DATASET / "Food Prices" / "PIHPS"
 CONFIG = PACKAGE_ROOT / "config"
 

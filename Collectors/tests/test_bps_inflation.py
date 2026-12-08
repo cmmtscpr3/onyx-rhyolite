@@ -151,9 +151,14 @@ def test_without_a_saved_page_the_table_is_read_through_the_browser(fixtures, mo
     kept = tmp_path / "bps_inflasi.html"
     markup = (fixtures / "bps_inflation_rows.html").read_text(encoding="utf-8")
     monkeypatch.setattr(bps_inflation, "fetch_live", lambda: (markup, kept))
-    (report,) = bps_inflation.collect(dry_run=True)
+    report, *dataset = bps_inflation.collect(dry_run=True)
     assert report.added == 32 * len(SERIES) and not report.written
     assert any(str(kept) in warning for warning in report.warnings)
+    # ...and the files under Dataset/BPS-Inflation are merged too, dry as well.
+    assert [r.path.name for r in dataset] == [
+        "Inflasi Bulanan (M-to-M).csv", "Inflasi (Y-on-Y).csv", "bi_inflation_long.csv"
+    ]
+    assert not any(r.written for r in dataset)
 
 
 def test_a_check_left_in_the_window_is_named_with_where_the_page_was_kept(fixtures, monkeypatch, tmp_path):

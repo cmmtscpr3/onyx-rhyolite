@@ -513,8 +513,9 @@ def collect(
     html: str | None = None,
 ):
     """Read the table -- from ``html`` when given, else through a browser
-    window -- into ``bps_inflation.csv``."""
-    from ..sinks import long_csv
+    window -- into ``bps_inflation.csv``, and its month-to-month rates into the
+    files under ``Dataset/BPS-Inflation`` that the dashboard reads."""
+    from ..sinks import bps_inflation_files, long_csv
 
     if html:
         observations, warnings = read_saved(html)
@@ -531,4 +532,4 @@ def collect(
         paths.consumption_csv(PREFIX), observations, dry_run=dry_run, backups=backups
     )
     report.warnings.extend(warnings)
-    return [report]
+    return [report, *bps_inflation_files.update(observations, dry_run=dry_run, backups=backups)]
