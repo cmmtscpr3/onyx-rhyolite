@@ -1,0 +1,121 @@
+# Inflation collection: BPS tables 908 (national, by component) and 2263 (38 provinces)
+#
+# Runs on a SELF-HOSTED runner, never on GitHub's.  BPS serves these tables
+# only to a browser on a network it trusts: from GitHub's datacentre addresses
+# Cloudflare's check never clears, while a computer on an ordinary connection
+# is served the page.  So this job runs on a computer you register as a runner
+# with the label `bps` (Settings > Actions > Runners > New self-hosted runner;
+# see Collectors/README.md).  Until one is registered and online, a scheduled
+# run waits in the queue and GitHub cancels it after 24 hours.
+#
+# The tables are read in a real Chromium window, as at a desktop: nothing hides
+# the browser or answers the check for it.  On Linux without a display the
+# window opens on a virtual one (xvfb-run).
+#
+# BPS publishes the month's inflation on its first working day.  The 2nd
+# catches that; the 6th catches a release delayed by a holiday, or a runner
+# that was off on the 2nd.  A run that finds nothing new writes nothing.
+#
+# NOTE: GitHub fires `schedule` only from the repository's DEFAULT branch, and
+# only from the copy of this file that lives there.
+name: collect-inflation
+
+on:
+  schedule:
+    - cron: "0 4 2 * *"   # 2nd 04:00 UTC = 11:00 WIB
+    - cron: "0 4 6 * *"   # 6th, the catch-up
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report what would change, write nothing"
+        type: boolean
+        default: false
+      full:
+        description: "Re-read all history instead of only what is missing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # the run commits refreshed datasets back
+
+concurrency:
+  group: collect-inflation
+  cancel-in-progress: false   # two runs must never write the same files
+
+env:
+  # The branch the datasets live on, which is this repository's default.
+  TARGET_BRANCH: main
+
+jobs:
+  collect:
+    # `bps` as well as `self-hosted`, so the job only ever lands on a computer
+    # registered for it, never on some other self-hosted runner.
+    runs-on: [self-hosted, bps]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash       # Git Bash on a Windows runner
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0        # a shallow clone cannot rebase before pushing
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - run: pip install -r Collectors/requirements.txt
+
+      # Without --with-deps: that needs root.  On Linux, install the system
+      # libraries once by hand (`sudo python -m playwright install-deps chromium`).
+      - run: python -m playwright install chromium
+
+      # CHROMIUM_PATH=auto: use the build Playwright pins, not a system Chrome.
+      # The output is kept so the next steps can tell a blocked table from a
+      # quiet month.
+      - name: Collect
+        id: collect
+        run: |
+          set -o pipefail
+          command=(python Collectors/run.py inflation $DRY_RUN $FULL)
+          if [ "$RUNNER_OS" = "Linux" ] && [ -z "${DISPLAY:-}" ]; then
+            command=(xvfb-run -a "${command[@]}")
+          fi
+          "${command[@]}" 2>&1 | tee "$RUNNER_TEMP/collect.log"
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          FULL: ${{ inputs.full && '--full' || '' }}
+          CHROMIUM_PATH: auto
+          BPS_WAIT_S: "120"
+
+      - name: Commit refreshed datasets
+        # Runs even when a collector failed: what the other one found is kept.
+        if: ${{ !cancelled() && !inputs.dry_run && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure') }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain Dataset)" ]; then
+            echo "no dataset changes"; exit 0
+          fi
+          # Dataset only: a robot must never commit a stray build artefact.
+          git add Dataset
+          git commit -m "Inflation collection: $(date -u +%Y-%m-%d)"
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$TARGET_BRANCH" \
+              && git push origin HEAD:"$TARGET_BRANCH" && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+      # run.py counts a blocked source as skipped, not failed, because on a
+      # shared run the other sources' data must still land.  This workflow
+      # exists only for BPS, so a skip here means the scrape did not happen,
+      # and the run turns red to say so.
+      - name: Fail if BPS blocked a table
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
+        run: |
+          if grep -q "skipped:" "$RUNNER_TEMP/collect.log"; then
+            grep "skipped:" "$RUNNER_TEMP/collect.log" | sed 's/^ */::error::BPS /'
+            exit 1
+          fi

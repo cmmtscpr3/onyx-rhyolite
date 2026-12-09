@@ -143,13 +143,18 @@ def _merge(
     old: str,
     new: float,
     pinned: str | None,
+    fill_only: bool = False,
 ) -> str | None:
-    """The text to store, or ``None`` to leave the cell as it is."""
+    """The text to store, or ``None`` to leave the cell as it is.
+
+    ``fill_only`` is for estimates: they fill a blank and never revise a value
+    already on file, which is official.
+    """
     current = _float(old)
     if current is None:
         report.added += 1
         return _number(new)
-    if abs(current - round(new, 2)) < _SAME:
+    if abs(current - round(new, 2)) < _SAME or fill_only:
         report.unchanged += 1
         return None
     if pinned:
@@ -186,6 +191,7 @@ def _update_national(
     value_column: str,
     dry_run: bool,
     backups,
+    fill_only: bool = False,
     after_merge: Callable[[_File, set[dt.date]], None] | None = None,
 ) -> UpsertReport:
     report = UpsertReport(path=path)
@@ -215,7 +221,7 @@ def _update_national(
             report.added += 1
             changed.add(day)
             continue
-        new = _merge(report, f"headline {day:%Y-%m}", row.cells[vi], rate, None)
+        new = _merge(report, f"headline {day:%Y-%m}", row.cells[vi], rate, None, fill_only)
         if new is not None:
             row.cells[vi], row.raw = new, None
             changed.add(day)
@@ -252,7 +258,9 @@ def _recompute_yoy(data: _File, changed: set[dt.date]) -> None:
             row.cells[yi], row.raw = text, None
 
 
-def _update_long(path: Path, mtm: dict[tuple[str, dt.date], float], *, dry_run: bool, backups) -> UpsertReport:
+def _update_long(
+    path: Path, mtm: dict[tuple[str, dt.date], float], *, dry_run: bool, backups, fill_only: bool = False
+) -> UpsertReport:
     report = UpsertReport(path=path)
     if not path.exists():
         report.warnings.append(f"{path.name} not found; not created")
@@ -272,7 +280,7 @@ def _update_long(path: Path, mtm: dict[tuple[str, dt.date], float], *, dry_run: 
             report.added += 1
             added = True
             continue
-        new = _merge(report, f"{series} {day:%Y-%m}", row.cells[vi], rate, PINNED.get((series, day)))
+        new = _merge(report, f"{series} {day:%Y-%m}", row.cells[vi], rate, PINNED.get((series, day)), fill_only)
         if new is not None:
             row.cells[vi], row.raw = new, None
     if added:
@@ -288,8 +296,12 @@ def update(
     root: Path | None = None,
     dry_run: bool = False,
     backups=None,
+    fill_only: bool = False,
 ) -> list[UpsertReport]:
-    """Merge table 908's month-to-month rates into the three national files."""
+    """Merge table 908's month-to-month rates into the three national files.
+
+    ``fill_only``: fill blanks and add months, never revise a value on file.
+    """
     root = Path(root or paths.BPS_INFLATION)
     mtm: dict[tuple[str, dt.date], float] = {}
     for obs in observations:
@@ -302,11 +314,11 @@ def update(
     return [
         _update_national(
             root / MTM_FILE, headline, date_column="date", value_column="inflation",
-            dry_run=dry_run, backups=backups,
+            dry_run=dry_run, backups=backups, fill_only=fill_only,
         ),
         _update_national(
             root / YOY_FILE, headline, date_column="date", value_column="inflation",
-            dry_run=dry_run, backups=backups, after_merge=_recompute_yoy,
+            dry_run=dry_run, backups=backups, fill_only=fill_only, after_merge=_recompute_yoy,
         ),
-        _update_long(root / LONG_FILE, mtm, dry_run=dry_run, backups=backups),
+        _update_long(root / LONG_FILE, mtm, dry_run=dry_run, backups=backups, fill_only=fill_only),
     ]

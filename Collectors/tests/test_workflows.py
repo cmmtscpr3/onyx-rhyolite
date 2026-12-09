@@ -114,13 +114,13 @@ def test_one_failed_collector_does_not_cost_the_others_their_data(path):
     assert "steps.collect.outcome == 'success'" in commit["if"]
 
 
-def test_only_the_weekly_and_monthly_runs_install_a_browser():
-    """ibid needs one weekly, the BPS tables monthly; the quarterly group none."""
+def test_only_the_weekly_and_inflation_runs_install_a_browser():
+    """ibid needs one weekly, the BPS tables for inflation; the others none."""
     for path in WORKFLOWS:
         steps = _load(path)["jobs"]["collect"]["steps"]
         installs = any("playwright install" in str(s.get("run", "")) for s in steps)
         collect = next(s for s in steps if s.get("name") == "Collect")
-        wants_browser = path.stem in ("collect-weekly", "collect-monthly")
+        wants_browser = path.stem in ("collect-weekly", "collect-inflation")
         assert installs is wants_browser, path.stem
         assert (collect.get("env", {}).get("CHROMIUM_PATH") == "auto") is wants_browser
 
@@ -134,10 +134,40 @@ def test_the_weekly_timeout_allows_for_the_long_scrape():
     assert timeouts["collect-monthly"] <= 60
 
 
-def test_the_monthly_run_reads_bps_in_a_visible_window_and_waits_briefly():
-    """A visible window on a virtual display, as at a desktop -- never headless --
-    and a short wait, because on a runner nobody is there to pass a check."""
-    steps = _load(REPO_ROOT / ".github" / "workflows" / "collect-monthly.yml")["jobs"]["collect"]["steps"]
+def _inflation() -> dict:
+    return _load(REPO_ROOT / ".github" / "workflows" / "collect-inflation.yml")
+
+
+def test_bps_runs_only_on_a_self_hosted_runner_labelled_for_it():
+    """GitHub's runners are refused by BPS, and an unlabelled self-hosted job
+    could land on any machine registered to the repository."""
+    assert _inflation()["jobs"]["collect"]["runs-on"] == ["self-hosted", "bps"]
+    for path in WORKFLOWS:
+        if path.stem != "collect-inflation":
+            assert _load(path)["jobs"]["collect"]["runs-on"] == "ubuntu-latest", path.stem
+
+
+def test_bps_is_read_in_a_visible_window_never_headless():
+    steps = _inflation()["jobs"]["collect"]["steps"]
     collect = next(s for s in steps if s.get("name") == "Collect")
-    assert collect["run"].startswith("xvfb-run -a python Collectors/run.py monthly")
-    assert int(collect["env"]["BPS_WAIT_S"]) <= 120
+    assert "run.py inflation" in collect["run"]
+    assert "xvfb-run" in collect["run"]            # a window, on a virtual display if need be
+    assert "headless" not in collect["run"].lower()
+    assert collect["env"]["CHROMIUM_PATH"] == "auto"
+    # No root on someone's own computer: system libraries are a one-off by hand.
+    assert not any("--with-deps" in str(s.get("run", "")) for s in steps)
+
+
+def test_a_blocked_bps_table_turns_the_inflation_run_red_after_committing():
+    """On the shared runs a skip stays green so the others' data lands; here BPS
+    is the only source, so a skip means the scrape did not happen."""
+    steps = _inflation()["jobs"]["collect"]["steps"]
+    names = [s.get("name") for s in steps]
+    flag = steps[names.index("Fail if BPS blocked a table")]
+    assert names.index("Fail if BPS blocked a table") > names.index("Commit refreshed datasets")
+    assert "skipped:" in flag["run"] and "exit 1" in flag["run"]
+
+
+def test_the_inflation_run_catches_a_late_release():
+    crons = [entry["cron"] for entry in _inflation()["on"]["schedule"]]
+    assert [c.split()[2] for c in crons] == ["2", "6"]

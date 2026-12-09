@@ -562,7 +562,9 @@ DATASETS: tuple[Dataset, ...] = (
             "the same month.",
             "The files are updated by the bps_inflation and bps_province_inflation collectors, which read BPS "
             "tables 908 and 2263 in a browser window a person watches, so they run by hand and on no schedule. "
-            "The overview dates this page by the latest month in the files.",
+            "When BPS has not been read, the latest headline month-on-month rates are estimated from Bank Indonesia's "
+            "year-on-year series by the bi_inflation collector, good to about 0.02 points, and replaced by BPS's own "
+            "rate when it is read. The overview dates this page by the latest month in the files.",
         ),
     ),
     Dataset(
