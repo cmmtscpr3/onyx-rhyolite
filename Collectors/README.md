@@ -17,12 +17,13 @@ python Collectors/run.py all --dry-run        # show the diff, write nothing
 
 ## Schedule
 
-Three GitHub Actions workflows in `.github/workflows/`, one per cadence:
+Four GitHub Actions workflows in `.github/workflows/`, one per cadence:
 
 | Cadence | Collectors | Cron (UTC) | Local |
 |---|---|---|---|
 | `weekly` | `pihps`, `ibid` | `0 2 * * 6` | Sat 09:00 WIB |
-| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk`, `bps_inflation`, `bps_province_inflation` | `0 3 15 * *` | 15th 10:00 WIB |
+| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk` | `0 3 15 * *` | 15th 10:00 WIB |
+| `inflation` | `bps_inflation`, `bps_province_inflation`, **on a self-hosted runner** | `0 4 2 * *`, `0 4 6 * *` | 2nd and 6th 11:00 WIB |
 | `quarterly` | *(reserved for BPS)* | `0 4 20 1,4,7,10 *` | 20th 11:00 WIB |
 
 The cadence lives in `cli.GROUPS`, not in the YAML, so `python Collectors/run.py weekly` is
@@ -59,14 +60,23 @@ Three things to know:
   ```
 
   Nothing is lost by it yet: Magpie IQ itself has published nothing after May 2026.
-- **The BPS inflation tables are tried monthly, and usually skipped there.** `www.bps.go.id`
-  answers anything but a browser with a Cloudflare challenge, so the monthly workflow reads
-  both tables in a real Chromium window on a virtual display (`xvfb-run`), as at a desktop:
-  nothing hides the browser or answers the check for it. From GitHub's datacentre
-  addresses the check usually never clears, so after `BPS_WAIT_S` (90) seconds each table
-  is logged as `skipped`, not failed, and the run stays green. When that happens, refresh
-  them at a desktop with `python Collectors/run.py inflation`. `all` still leaves them out,
-  since without a schedule it opens a window and waits for a person.
+- **The BPS inflation tables run on a self-hosted runner, not on GitHub's.** `www.bps.go.id`
+  answers datacentre addresses, GitHub's included, with a Cloudflare check that never
+  clears, while a computer on an ordinary connection is served the page. So
+  `collect-inflation.yml` runs only on a runner labelled `bps`. To set one up, once:
+
+  1. On a computer that can open the BPS pages in a browser: repository **Settings >
+     Actions > Runners > New self-hosted runner**, and follow the download and `config`
+     steps shown there. When `config` asks for labels, enter `bps`.
+  2. Start it with `./run.sh` (`run.cmd` on Windows), or install it as a service. On Linux
+     also run `sudo python -m playwright install-deps chromium` once, and install `xvfb`
+     if the machine has no desktop.
+  3. **Actions > collect-inflation > Run workflow** to test it, with *dry run* ticked.
+
+  The run turns red when BPS blocked a table, so a failed scrape is not mistaken for a
+  quiet month. A scheduled run waits for the runner while it is off; GitHub cancels it
+  after 24 hours, which is why there is a catch-up run on the 6th. `all` leaves inflation
+  out, since by hand it opens a window and waits for a person.
 - **One source failing does not cost the others their data.** `run.py` lets each collector
   fail on its own and still writes what the rest found, and the workflows commit that even
   when the Collect step has failed. The run still ends red, so the failure is not hidden.

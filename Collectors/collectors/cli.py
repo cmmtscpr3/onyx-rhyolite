@@ -76,18 +76,13 @@ OPT_IN: dict[str, str] = {
 #: and a new collector is slotted in one place.
 GROUPS: dict[str, tuple[str, ...]] = {
     "weekly": ("pihps", "ibid"),
-    # The two BPS tables are tried every month in a browser window on a virtual
-    # display.  BPS's Cloudflare check usually stops a datacentre runner, and
-    # then they are logged as skipped, not failed: the run stays green and the
-    # tables are refreshed by hand at a desktop instead (`run.py inflation`).
-    "monthly": (
-        "bi_spip",
-        "bi_seki",
-        "bi_consumer_survey",
-        "ojk_dpk",
-        "bps_inflation",
-        "bps_province_inflation",
-    ),
+    "monthly": ("bi_spip", "bi_seki", "bi_consumer_survey", "ojk_dpk"),
+    # BPS answers datacentre addresses -- GitHub's runners included -- with a
+    # Cloudflare check that never clears, so its tables have a workflow of
+    # their own that runs on a self-hosted runner, on a network BPS serves
+    # (.github/workflows/collect-inflation.yml).  Same name as the indicator,
+    # so `run.py inflation` is exactly what that cron runs.
+    "inflation": ("bps_inflation", "bps_province_inflation"),
     # Reserved.  There is no BPS source module yet, so this reports the same
     # BPS_API_KEY message as `unemployment` instead of failing; the cron exists
     # so that adding the collector is one module plus one entry here.  Note

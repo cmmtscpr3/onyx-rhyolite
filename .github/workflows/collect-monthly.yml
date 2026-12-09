@@ -1,12 +1,4 @@
-# Monthly collection: BI, OJK and BPS inflation (e-commerce GMV is refreshed by
-# hand; see cli.UNSCHEDULED)
-#
-# BPS serves its tables only to a browser, so the two inflation tables are read
-# in a real Chromium window on a virtual display (xvfb), exactly as at a desktop:
-# nothing hides the browser or answers Cloudflare's check for it.  From GitHub's
-# datacentre addresses that check usually never clears, and then both tables
-# are logged as "skipped" after BPS_WAIT_S seconds each and the run stays green.
-# Refresh them at a desktop with `python Collectors/run.py inflation`.
+# Monthly collection: BI and OJK (e-commerce GMV is refreshed by hand; see cli.UNSCHEDULED)
 #
 # NOTE: GitHub fires `schedule` only from the repository's DEFAULT branch, and
 # only from the copy of this file that lives there.  `main` is both the default
@@ -48,7 +40,7 @@ env:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40     # two BPS waits of BPS_WAIT_S on top of the BI and OJK reads
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
@@ -63,20 +55,12 @@ jobs:
 
       - run: pip install -r Collectors/requirements.txt
 
-      # The BPS tables need a real browser; --with-deps also brings xvfb.
-      - run: python -m playwright install --with-deps chromium
-
-      # xvfb-run because the BPS collectors open a visible window, as they do at
-      # a desktop.  CHROMIUM_PATH=auto: use the build Playwright pins, not the
-      # runner's /usr/bin/google-chrome (see the weekly workflow).
       - name: Collect
         id: collect
-        run: xvfb-run -a python Collectors/run.py monthly $DRY_RUN $FULL
+        run: python Collectors/run.py monthly $DRY_RUN $FULL
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           FULL: ${{ inputs.full && '--full' || '' }}
-          CHROMIUM_PATH: auto
-          BPS_WAIT_S: "90"
 
       - name: Commit refreshed datasets
         # Runs even when a collector failed.  run.py lets each source fail on

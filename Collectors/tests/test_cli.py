@@ -143,9 +143,8 @@ def test_the_cadence_groups_select_what_the_cron_will_run():
         "bi_seki",
         "bi_consumer_survey",
         "ojk_dpk",
-        "bps_inflation",
-        "bps_province_inflation",
     ]
+    assert _select("inflation") == ["bps_inflation", "bps_province_inflation"]
 
 
 def test_every_collector_is_either_scheduled_or_deliberately_not():
@@ -178,8 +177,8 @@ def test_the_unscheduled_collectors_are_the_blocked_ones_and_say_why():
     """ASPI and Magpie IQ refuse a runner, so a cron could only log the block.
 
     Each reason has to say both why and how to run it instead, or the collector
-    is just forgotten with extra steps.  BPS refuses a runner too, but is tried
-    monthly at the user's request and skips quietly when blocked (see below).
+    is just forgotten with extra steps.  BPS refuses GitHub's runners too, but
+    has a schedule of its own on a self-hosted runner (collect-inflation.yml).
     """
     assert set(cli.UNSCHEDULED) == {"qris", "magpieiq"}
     assert "datacentre" in cli.UNSCHEDULED["qris"]
@@ -212,8 +211,10 @@ def test_full_and_overlap_reach_the_collectors_that_accept_them():
     assert "full" not in cli._options(cli.COLLECTORS["magpieiq"], args, sess=None, backups=None)
 
 
-def test_the_monthly_run_tries_both_bps_tables():
-    assert {"bps_inflation", "bps_province_inflation"} <= set(cli.GROUPS["monthly"])
+def test_the_bps_tables_are_off_the_github_hosted_monthly_run():
+    """They have their own group, for the self-hosted runner, and only there."""
+    assert set(cli.GROUPS["inflation"]) == {"bps_inflation", "bps_province_inflation"}
+    assert set(cli.GROUPS["monthly"]).isdisjoint(cli.GROUPS["inflation"])
 
 
 def test_a_bps_table_blocked_on_the_runner_is_a_skip_not_a_failure(monkeypatch, capsys):
@@ -225,6 +226,6 @@ def test_a_bps_table_blocked_on_the_runner_is_a_skip_not_a_failure(monkeypatch, 
         raise SourceUnavailable("the table did not appear within 90 seconds")
 
     monkeypatch.setattr(bps_inflation, "fetch_live", blocked)
-    assert cli.main(["monthly", "--only", "bps_inflation", "--only", "bps_province_inflation", "--dry-run"]) == 0
+    assert cli.main(["inflation", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert out.count("skipped: the table did not appear") == 2
