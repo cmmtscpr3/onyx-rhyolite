@@ -26,7 +26,7 @@ from . import paths
 from .errors import SourceUnavailable
 from .http import session
 from .sinks.backup import Backups
-from .sources import bi_consumer_survey, bi_seki, bi_spip, bps_inflation, bps_province_inflation, ibid
+from .sources import bi_consumer_survey, bi_inflation, bi_seki, bi_spip, bps_inflation, bps_province_inflation, ibid
 from .sources import magpieiq, ojk_dpk
 from .sources import pihps, qris
 
@@ -42,6 +42,7 @@ COLLECTORS: dict[str, Callable] = {
     "ibid": ibid.collect,
     "bps_inflation": bps_inflation.collect,
     "bps_province_inflation": bps_province_inflation.collect,
+    "bi_inflation": bi_inflation.collect,
 }
 
 #: Indicator -> the collectors that feed it.
@@ -56,7 +57,11 @@ INDICATORS: dict[str, tuple[str, ...]] = {
         "magpieiq",
     ),
     "vehicle_listings": ("ibid",),
-    "inflation": ("bps_inflation", "bps_province_inflation"),
+    # bi_inflation last: it only fills months the BPS tables did not give.  The
+    # `inflation` schedule group, which `run.py inflation` selects first, holds
+    # BPS alone: bi_inflation runs on the monthly cadence, and a collector may be
+    # on only one (run it by hand with `run.py monthly --only bi_inflation`).
+    "inflation": ("bps_inflation", "bps_province_inflation", "bi_inflation"),
 }
 
 #: Indicators `all` skips, and the reason it says for each.  A quick,
@@ -76,7 +81,9 @@ OPT_IN: dict[str, str] = {
 #: and a new collector is slotted in one place.
 GROUPS: dict[str, tuple[str, ...]] = {
     "weekly": ("pihps", "ibid"),
-    "monthly": ("bi_spip", "bi_seki", "bi_consumer_survey", "ojk_dpk"),
+    # bi_inflation extends headline m-to-m from BI's year-on-year series, an
+    # estimate the BPS table replaces when it is read (see its module).
+    "monthly": ("bi_spip", "bi_seki", "bi_consumer_survey", "ojk_dpk", "bi_inflation"),
     # BPS answers datacentre addresses -- GitHub's runners included -- with a
     # Cloudflare check that never clears, so its tables have a workflow of
     # their own that runs on a self-hosted runner, on a network BPS serves
@@ -153,7 +160,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--html",
         metavar="PATH",
-        help="qris, bps_inflation, bps_province_inflation: parse a page saved from a browser instead of fetching it",
+        help="qris, bps_inflation, bps_province_inflation: parse a page saved from a browser instead of fetching it; "
+        "bi_inflation: the workbook saved from BI's Export button",
     )
     parser.add_argument(
         "--full",

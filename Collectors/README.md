@@ -22,7 +22,7 @@ Four GitHub Actions workflows in `.github/workflows/`, one per cadence:
 | Cadence | Collectors | Cron (UTC) | Local |
 |---|---|---|---|
 | `weekly` | `pihps`, `ibid` | `0 2 * * 6` | Sat 09:00 WIB |
-| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk` | `0 3 15 * *` | 15th 10:00 WIB |
+| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk`, `bi_inflation` | `0 3 15 * *` | 15th 10:00 WIB |
 | `inflation` | `bps_inflation`, `bps_province_inflation`, **on a self-hosted runner** | `0 4 2 * *`, `0 4 6 * *` | 2nd and 6th 11:00 WIB |
 | `quarterly` | *(reserved for BPS)* | `0 4 20 1,4,7,10 *` | 20th 11:00 WIB |
 
@@ -60,6 +60,20 @@ Three things to know:
   ```
 
   Nothing is lost by it yet: Magpie IQ itself has published nothing after May 2026.
+- **Headline m-to-m is extended from BI's year-on-year series when BPS has not been read.**
+  `bi_inflation` reads BI's [inflation page](https://www.bi.go.id/en/statistik/indikator/data-inflasi.aspx),
+  which bi.go.id serves to GitHub's runner, through its Export button (January 2003 onwards,
+  one workbook), and derives each missing month as
+  `(1 + mtm[t]) = (1 + yoy[t]) / (1 + yoy[t-1]) × (1 + mtm[t-12])`. It is an **estimate**: BI
+  rounds y-on-y to two decimals, so a derived month is good to about 0.01–0.02 points
+  (November 2026: −0.04, as BI announced it). It breaks for the twelve months after a CPI
+  rebase — 2014, 2020 and 2024 were off by up to 0.38 — so before writing, the run re-derives
+  the last twelve official months and writes nothing if they miss by more than 0.04 on
+  average. An official rate always wins: a month comes from the national files, then the
+  headline series of `bi_inflation_long.csv`, and is derived only when neither has it; an
+  estimate fills a blank and never revises a value, and the BPS table, when read, replaces it
+  as a reported revision. Headline only: the page has no components. By hand:
+  `python Collectors/run.py monthly --only bi_inflation`.
 - **The BPS inflation tables run on a self-hosted runner, not on GitHub's.** `www.bps.go.id`
   answers datacentre addresses, GitHub's included, with a Cloudflare check that never
   clears, while a computer on an ordinary connection is served the page. So
@@ -139,6 +153,7 @@ naming what it skipped and why, so a stale dataset is never a silent surprise.
 | `magpieiq` | [Magpie IQ e-commerce data pages](https://magpieiq.com/data/shopee-gmv-trend-indonesia-2026/) | `ecommerce_gmv.csv` | monthly (see caveat) |
 | `ibid` | [ibid auctions](https://www.ibid.astra.co.id/cari-lelang/motor-bekas) | `ibid_motor_data.csv`, `ibid_car_data.csv` | weekly |
 | `bps_inflation` | [BPS table 908: headline, core, administered price and volatile good inflation](https://www.bps.go.id/en/statistics-table/1/OTA4IzE=/headline--core--administered-price--and-volatile-good-inflation-of-indonesia--2009-2026.html) (English edition; the Indonesian one reads the same), in a browser window | `bps_inflation.csv`, plus the m-to-m files under `Dataset/BPS-Inflation/` | monthly (see caveat) |
+| `bi_inflation` | [BI headline y-on-y inflation](https://www.bi.go.id/en/statistik/indikator/data-inflasi.aspx), its Export workbook | the headline m-to-m months the BPS files lack, **estimated** (see caveat) | monthly |
 | `bps_province_inflation` | [BPS table 2263: y-on-y inflation of 38 provinces, 2022=100](https://www.bps.go.id/en/statistics-table/2/MjI2MyMy/year-on-year-inflation--y-on-y--of-38-province--2022-100-.html), in a browser window | `Dataset/BPS-Inflation/provinsi_yoy_wide.csv` | monthly (see caveat) |
 
 All targets are under `Dataset/Consumption/`. Most are **long series tables** — one row

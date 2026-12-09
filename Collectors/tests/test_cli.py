@@ -143,6 +143,7 @@ def test_the_cadence_groups_select_what_the_cron_will_run():
         "bi_seki",
         "bi_consumer_survey",
         "ojk_dpk",
+        "bi_inflation",
     ]
     assert _select("inflation") == ["bps_inflation", "bps_province_inflation"]
 
@@ -213,8 +214,9 @@ def test_full_and_overlap_reach_the_collectors_that_accept_them():
 
 def test_the_bps_tables_are_off_the_github_hosted_monthly_run():
     """They have their own group, for the self-hosted runner, and only there."""
-    assert set(cli.GROUPS["inflation"]) == {"bps_inflation", "bps_province_inflation"}
-    assert set(cli.GROUPS["monthly"]).isdisjoint(cli.GROUPS["inflation"])
+    bps = {"bps_inflation", "bps_province_inflation"}
+    assert bps <= set(cli.GROUPS["inflation"])
+    assert set(cli.GROUPS["monthly"]).isdisjoint(bps)
 
 
 def test_a_bps_table_blocked_on_the_runner_is_a_skip_not_a_failure(monkeypatch, capsys):
@@ -226,6 +228,6 @@ def test_a_bps_table_blocked_on_the_runner_is_a_skip_not_a_failure(monkeypatch, 
         raise SourceUnavailable("the table did not appear within 90 seconds")
 
     monkeypatch.setattr(bps_inflation, "fetch_live", blocked)
-    assert cli.main(["inflation", "--dry-run"]) == 0
+    assert cli.main(["inflation", "--only", "bps_inflation", "--only", "bps_province_inflation", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert out.count("skipped: the table did not appear") == 2
