@@ -21,8 +21,8 @@ Four GitHub Actions workflows in `.github/workflows/`, one per cadence:
 
 | Cadence | Collectors | Cron (UTC) | Local |
 |---|---|---|---|
-| `weekly` | `pihps`, `ibid` | `0 2 * * 6` | Sat 09:00 WIB |
-| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk`, `bi_inflation` | `0 3 15 * *` | 15th 10:00 WIB |
+| `weekly` | `pihps`, `ibid` | `0 2 * * 1,4` | Mon and Thu 09:00 WIB |
+| `monthly` | `bi_spip`, `bi_seki`, `bi_consumer_survey`, `ojk_dpk`, `bi_inflation` | `0 3 2,15 * *` | 2nd and 15th 10:00 WIB |
 | `inflation` | `bps_inflation`, `bps_province_inflation`, **on a self-hosted runner** | `0 4 2 * *`, `0 4 6 * *` | 2nd and 6th 11:00 WIB |
 | `quarterly` | *(reserved for BPS)* | `0 4 20 1,4,7,10 *` | 20th 11:00 WIB |
 
@@ -30,10 +30,16 @@ The cadence lives in `cli.GROUPS`, not in the YAML, so `python Collectors/run.py
 exactly what the cron runs. A run that finds new data commits it straight to `main`,
 touching `Dataset/` only; a run that finds nothing writes nothing and adds no commit.
 
-Saturday for the weekly run because PIHPS anchors its weekly column to the weekday of 1
-January — or the next Monday when that is a weekend — so the anchor shifts every year (2026
-Thu, 2025 Wed, 2024 Mon). A Saturday run catches that week's column whatever the anchor is,
-where a fixed weekday slot would drift in and out of lag.
+The weekly run goes twice a week, Monday and Thursday, so no reading is more than four
+days old. PIHPS anchors its weekly column to the weekday of 1 January — or the next Monday
+when that is a weekend — so the anchor shifts every year (2026 Thu, 2025 Wed, 2024 Mon). On
+a Thursday-anchored year the Thursday run can come before that week's column is filled, and
+the Monday run picks it up; either way a week's column lands within four days.
+
+The monthly run goes on the 2nd and the 15th. The 2nd catches BPS's inflation release on
+the first working day (through `bi_inflation`, from BI's year-on-year figure); the 15th
+catches the BI and OJK tables, most of which appear in the first half of the month. A run
+that finds nothing new writes nothing.
 
 Three things to know:
 
@@ -299,8 +305,8 @@ identical backup every run, for no new information.
   a React single-page app behind F5 BIG-IP — the HTML is a 3 KB shell — so there
   is no requests-and-regex route. Both categories together are a few hundred
   pages at a 2-second politeness delay; the first full run took 45 minutes, which
-  is why `all` leaves it out. The `weekly` run includes it, so the Saturday cron
-  scrapes it; by hand, run it with `run.py vehicle_listings`. Its backend is also
+  is why `all` leaves it out. The `weekly` run includes it, so the Monday and Thursday
+  crons scrape it; by hand, run it with `run.py vehicle_listings`. Its backend is also
   intermittently flaky: `mobil-bekas` served "upstream request failed" twice in a
   row and then 24 cards on the third attempt, while `motor-bekas` was fine
   throughout. An empty page is therefore retried before it is believed, because

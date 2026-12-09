@@ -686,15 +686,16 @@ DATASETS: tuple[Dataset, ...] = (
         cadence="weekly",
         sources=("ibid_car_data", "ibid_motor_data"),
         collector="ibid",
-        # Counted from the last scrape, which runs every Saturday: a missed
-        # Saturday reads late from the Tuesday after it.
-        late_after_days=9,
+        # Counted from the last scrape, which runs every Monday and Thursday:
+        # the gap is at most 4 days, so one missed run reads late from the
+        # day after the run that should have followed it.
+        late_after_days=5,
         notes=(
             "Every lot the scraper has seen, cars and motorcycles, with the price shown on its card. That is the listed price, not a confirmed hammer price.",
             "Rows are lots, not vehicles: about a third of plates appear in more than one lot (relisted after an auction), usually at the same price.",
             "ibid marks a lot Terjual once its auction has been held and leaves the label empty until then, so what sold and what was merely auctioned are the same count here.",
             "A lot keeps the label its last sighting gave it, so one that dropped off the site before a scrape could see it sold stays unsold on file: that, and auctions still to come, are the whole gap between the lots in auction each week and the lots sold.",
-            "Scraped every Saturday by the weekly collection since 19 September 2026; the two scrapes before that (17 August and 15 September) were run by hand and reach back to auctions in mid July 2026.",
+            "Scraped every Monday and Thursday by the weekly collection since December 2026, every Saturday from 19 September 2026 before that; the two scrapes before that (17 August and 15 September) were run by hand and reach back to auctions in mid July 2026.",
             "On the overview it is dated by its last scrape, not its latest auction, which can lie a few days past the scrape that saw it.",
         ),
     ),
