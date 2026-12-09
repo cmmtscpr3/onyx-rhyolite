@@ -344,6 +344,9 @@ identical backup every run, for no new information.
   check, BPS's INDONESIA y-on-y must match the rate compounded from the national m-to-m to
   within 0.15 points, and a table that misses for most months writes nothing.
   `--html` hands one page to both collectors, so each skips the other's page.
+  The CSV from the table's download button works in place of a saved page, and is the
+  simplest monthly route while BPS blocks the runners:
+  `python Collectors/run.py inflation --only bps_province_inflation --html export.csv`.
 
   After writing, the run rebuilds **`Dataset/BPS-Inflation/BPS-Inflation.xlsx`** from the
   CSVs (`sinks/inflation_xlsx.py`): one sheet per CSV, with real dates and numbers, the
