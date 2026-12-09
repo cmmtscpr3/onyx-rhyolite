@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
-import shutil
 
 import pytest
 
@@ -16,17 +15,14 @@ from collectors.model import Obs
 from collectors.sinks import bps_inflation_files as sink
 from collectors.sinks.backup import Backups
 
-from conftest import DATASET
+from conftest import copy_bps_inflation
 
-SOURCE = DATASET / "BPS-Inflation"
 FILES = (sink.MTM_FILE, sink.YOY_FILE, sink.LONG_FILE)
 
 
 @pytest.fixture
 def root(tmp_path):
-    for name in FILES:
-        shutil.copy2(SOURCE / name, tmp_path / name)
-    return tmp_path
+    return copy_bps_inflation(tmp_path, FILES)
 
 
 def _obs(component, day, value, measure="mtm"):
@@ -38,9 +34,9 @@ def _obs(component, day, value, measure="mtm"):
     )
 
 
-def _on_file():
+def _on_file(root):
     """Every m-to-m rate in ``bi_inflation_long.csv``, as the collector would emit it."""
-    with open(SOURCE / sink.LONG_FILE, newline="") as handle:
+    with open(root / sink.LONG_FILE, newline="") as handle:
         return [
             _obs(row["series"], dt.date.fromisoformat(row["date"]), float(row["inflation"]))
             for row in csv.DictReader(handle)
@@ -59,7 +55,7 @@ def _rows(path):
 
 def test_the_files_own_rates_leave_the_component_file_byte_identical(root):
     before = _bytes(root)
-    reports = sink.update(_on_file(), root=root, dry_run=True)
+    reports = sink.update(_on_file(root), root=root, dry_run=True)
     mtm, yoy, long = reports
     assert not long.changed and long.unchanged > 800
     # The two headline files disagree with the component file in one month only,

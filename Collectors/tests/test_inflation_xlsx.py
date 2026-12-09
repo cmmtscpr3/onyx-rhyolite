@@ -4,22 +4,19 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import shutil
 
 import pytest
 
 from collectors.sinks import inflation_xlsx
 
-from conftest import DATASET
+from conftest import copy_bps_inflation
 
 openpyxl = pytest.importorskip("openpyxl")
 
 
 @pytest.fixture
 def root(tmp_path):
-    for name in inflation_xlsx.SHEETS.values():
-        shutil.copy2(DATASET / "BPS-Inflation" / name, tmp_path / name)
-    return tmp_path
+    return copy_bps_inflation(tmp_path, inflation_xlsx.SHEETS.values())
 
 
 def test_every_csv_becomes_a_sheet_of_real_dates_and_numbers(root):

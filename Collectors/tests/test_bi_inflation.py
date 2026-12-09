@@ -2,13 +2,12 @@
 
 ``bi_data_inflasi.xlsx`` is the real workbook BI's Export button returned on
 9 December 2026 (January 2003 to November 2026).  The dataset files are copies
-of the real ones, which end in September 2026 for the national headline.
+of the real ones, rolled back to September 2026 for the national headline.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import shutil
 
 import pytest
 
@@ -18,7 +17,7 @@ from collectors.model import Obs
 from collectors.sinks import bps_inflation_files as files
 from collectors.sources import bi_inflation as bi
 
-from conftest import DATASET
+from conftest import copy_bps_inflation
 
 pytest.importorskip("openpyxl")
 
@@ -32,8 +31,7 @@ def export(fixtures):
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
-    for name in (files.MTM_FILE, files.YOY_FILE, files.LONG_FILE, "provinsi_yoy_wide.csv"):
-        shutil.copy2(DATASET / "BPS-Inflation" / name, tmp_path / name)
+    copy_bps_inflation(tmp_path, (files.MTM_FILE, files.YOY_FILE, files.LONG_FILE, "provinsi_yoy_wide.csv"))
     monkeypatch.setattr(paths, "BPS_INFLATION", tmp_path)
     return tmp_path
 

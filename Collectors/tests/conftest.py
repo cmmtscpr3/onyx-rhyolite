@@ -25,6 +25,29 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DATASET = ROOT.parent / "Dataset"
 
 
+#: What the collectors added to Dataset/BPS-Inflation after the tests were
+#: written (October and November 2026 headline, from BI's year-on-year).
+_BPS_INFLATION_LATER = (b"10/1/2026,", b"11/1/2026,", b"2026-11-01,headline,")
+
+
+def copy_bps_inflation(dest: Path, names) -> Path:
+    """Copy BPS-Inflation files into ``dest`` as they stood in September 2026.
+
+    The tests pin counts and bytes of the real files; rolling the copies back
+    keeps them true as the live dataset grows.  Untouched lines keep their bytes.
+    """
+    for name in names:
+        lines = (DATASET / "BPS-Inflation" / name).read_bytes().splitlines(keepends=True)
+        kept = [
+            line for line in lines
+            # The Y-on-Y file puts a row index before the date.
+            if not line.split(b",", 1)[-1].startswith(_BPS_INFLATION_LATER)
+            and not line.startswith(_BPS_INFLATION_LATER)
+        ]
+        (dest / name).write_bytes(b"".join(kept))
+    return dest
+
+
 def long_series_csvs() -> list[Path]:
     """The dataset CSVs that are long series tables.
 
