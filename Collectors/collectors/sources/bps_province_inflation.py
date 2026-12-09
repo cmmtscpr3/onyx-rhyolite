@@ -7,6 +7,11 @@ window, or from a saved page -- and merged into
     python Collectors/run.py inflation                              # both tables, in a browser
     python Collectors/run.py inflation --only bps_province_inflation
     python Collectors/run.py inflation --html saved_province_page.html
+    python Collectors/run.py inflation --only bps_province_inflation --html export.csv
+
+The CSV the table's download button gives is read the same way: its title
+lines become the page's heading and its grid the table, so it goes through the
+same placement and checks as a saved page.
 
 **A dynamic table shows one year at a time**, chosen from a selector on the
 page, and opens on the latest.  That is all a monthly refresh needs.  For
@@ -167,6 +172,24 @@ def _compounded_national(root: Path) -> dict[dt.date, float]:
         }
 
 
+def csv_markup(text: str) -> str:
+    """A BPS CSV export as the page it came from: title lines, then the table.
+
+    The export opens with title lines (the table's name, the base year, the year
+    shown), then the grid.  The title lines go outside the table, where the page
+    has its heading, so the year shown is read from them as from a saved page.
+    """
+    from html import escape
+
+    rows = list(csv.reader(text.splitlines()))
+    first = next((i for i, row in enumerate(rows) if sum(bool(_months(c)) for c in row) >= 6), 0)
+    heading = " ".join(c for row in rows[:first] for c in row if c.strip())
+    body = "".join(
+        "<tr>" + "".join(f"<td>{escape(c)}</td>" for c in row) + "</tr>" for row in rows[first:]
+    )
+    return f"<html><body><h1>{escape(heading)}</h1><table>{body}</table></body></html>"
+
+
 def parse(markup: str, columns: list[str], *, root: Path | None = None):
     """``{(column, month): rate}`` from a saved page, and warnings."""
     root = Path(root or paths.BPS_INFLATION)
@@ -265,7 +288,9 @@ def collect(*, sess=None, since: dt.date | None = None, dry_run: bool = False, b
 
     extra = []
     if html:
-        markup = Path(html).read_text(encoding="utf-8", errors="replace")
+        markup = Path(html).read_text(encoding="utf-8-sig", errors="replace")
+        if str(html).lower().endswith(".csv"):
+            markup = csv_markup(markup)
         rates, warnings = parse(markup, columns)
     else:
         markup, saved = bps_inflation.fetch_live(url=URL, ready=TABLE_READY, name="bps_provinsi")

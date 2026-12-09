@@ -120,8 +120,8 @@ def test_freshness_table_marks_the_known_states(bundle):
 
 
 def test_ibid_is_as_current_as_its_last_scrape(bundle):
-    """Scraped every Saturday, so a missed Saturday reads late from the Tuesday
-    after it.  The auctions a scrape sees ahead of it do not count."""
+    """Scraped every Monday and Thursday, so a missed run reads late within
+    a day of the next one.  The auctions a scrape sees ahead of it do not count."""
     import dataclasses
 
     import pandas as pd
@@ -136,7 +136,7 @@ def test_ibid_is_as_current_as_its_last_scrape(bundle):
         now = (scraped + pd.Timedelta(days=days_after_the_scrape)).date()
         return charts.freshness_table(bundle, now=now).set_index("key").loc["ibid", "Status"]
 
-    assert [status(days) for days in (0, 9, 10, 18, 19)] == ["fresh", "fresh", "late", "late", "stale"]
+    assert [status(days) for days in (0, 5, 6, 10, 11)] == ["fresh", "fresh", "late", "late", "stale"]
 
 
 def test_colour_map_never_generates_a_ninth_hue():
@@ -392,18 +392,18 @@ def test_components_chart_has_the_four_bi_series(inflation):
 
 def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation):
     table = charts.province_table(inflation)
-    assert table.columns[0] == "Region" and table.columns[1] == "Sep 2026" and table.columns[2] == "Aug 2026"
-    assert table.shape == (39, 34)
+    assert table.columns[0] == "Region" and table.columns[1] == "Nov 2026" and table.columns[2] == "Oct 2026"
+    assert table.shape == (39, 36)
     assert table.iloc[0]["Region"] == "Indonesia"
-    rates = table.set_index("Region")["Sep 2026"]
+    rates = table.set_index("Region")["Nov 2026"]
     assert rates.iloc[1:].is_monotonic_decreasing  # hottest province first
-    assert rates["Sulawesi Utara"] == pytest.approx(7.59) and rates["DKI Jakarta"] == pytest.approx(2.71)
+    assert rates["Sulawesi Utara"] == pytest.approx(7.47) and rates["DKI Jakarta"] == pytest.approx(2.26)
     verdict = charts.province_vs_national(table)
     assert verdict.shape == table.shape and (verdict["Region"] == charts.LEVEL_WITH).all()
     assert (verdict.iloc[0] == charts.LEVEL_WITH).all()  # Indonesia is never above or below itself
     by_region = verdict.set_index(table["Region"])
-    assert by_region.loc["Sulawesi Utara", "Sep 2026"] == charts.ABOVE
-    assert by_region.loc["DKI Jakarta", "Sep 2026"] == charts.BELOW
+    assert by_region.loc["Sulawesi Utara", "Nov 2026"] == charts.ABOVE
+    assert by_region.loc["DKI Jakarta", "Nov 2026"] == charts.BELOW
     # Red is strictly above Indonesia's rate for that month, green strictly below.
     months = [c for c in table.columns if c != "Region"]
     rates = table[months].astype(float)
@@ -419,11 +419,11 @@ def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation)
 
 def test_province_panel_colours_the_bars_by_side(inflation):
     panel = charts.province_panel(inflation)
-    assert panel.title.endswith("Sep 2026")
+    assert panel.title.endswith("Nov 2026")
     bar = panel.figure.data[0]
     colours = dict(zip(bar.y, bar.marker.color))
     assert colours["Sulawesi Utara"] == theme.STATUS["stale"]
     assert colours["DKI Jakarta"] == theme.STATUS["fresh"]
     assert colours["Indonesia"] == theme.STATUS["no data"]
-    assert list(panel.table.columns) == ["Region", "Year-on-year (Sep 2026)", "vs Indonesia"]
-    assert panel.table.iloc[0]["vs Indonesia"] == "" and panel.table.iloc[1]["vs Indonesia"] == "+4.31 pts"
+    assert list(panel.table.columns) == ["Region", "Year-on-year (Nov 2026)", "vs Indonesia"]
+    assert panel.table.iloc[0]["vs Indonesia"] == "" and panel.table.iloc[1]["vs Indonesia"] == "+4.46 pts"

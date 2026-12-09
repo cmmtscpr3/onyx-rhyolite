@@ -12,7 +12,7 @@ name: collect-monthly
 
 on:
   schedule:
-    - cron: "0 3 15 * *"   # 15th 03:00 UTC = 10:00 WIB
+    - cron: "0 3 2,15 * *"   # 2nd and 15th 03:00 UTC = 10:00 WIB
   workflow_dispatch:
     inputs:
       dry_run:

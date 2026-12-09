@@ -4,12 +4,14 @@ The two province fixtures are synthetic -- BPS serves the page only to
 browsers -- but carry the values already in ``provinsi_yoy_wide.csv`` for
 January to September 2026, so a correct reading changes nothing there, and an
 invented October.  They lay the table out two opposite ways.
+
+``bps_province_2026.csv`` is the real CSV the table's download button gave
+for 2026 (January to November), uploaded on 9 December 2026.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import shutil
 
 import pytest
 
@@ -19,15 +21,12 @@ from collectors.sources import bps_inflation
 from collectors.sources import bps_province_inflation as province
 from collectors.sources.bps_inflation import TableError
 
-from conftest import DATASET
-
-SOURCE = DATASET / "BPS-Inflation"
+from conftest import copy_bps_inflation
 
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
-    for name in (province.TARGET, "Inflasi (Y-on-Y).csv"):
-        shutil.copy2(SOURCE / name, tmp_path / name)
+    copy_bps_inflation(tmp_path, (province.TARGET, "Inflasi (Y-on-Y).csv"))
     monkeypatch.setattr(paths, "BPS_INFLATION", tmp_path)
     return tmp_path
 
@@ -150,3 +149,23 @@ def test_the_inflation_target_runs_both_tables(fixtures, root, capsys):
     out = capsys.readouterr().out
     assert "== bps_inflation\n   skipped:" in out
     assert "provinsi_yoy_wide.csv: 39 new" in out
+
+
+def test_the_download_buttons_csv_reads_like_the_page(fixtures, root):
+    """Title lines, a month header, a row per province, "-" for months to come."""
+    report = _collect(fixtures, "bps_province_2026.csv")
+    # October and November for 38 provinces and Indonesia; January to September
+    # already match the file to the last digit.
+    assert (report.added, report.revised) == (78, 0)
+    rows = {line.split(",")[0]: line.split(",") for line in (root / province.TARGET).read_text().splitlines()}
+    header = rows["date"]
+    november = dict(zip(header, rows["2026-11-01"]))
+    assert november["INDONESIA"] == "3.01" and november["PROV ACEH"] == "5.54"
+    assert november["PROV PAPUA PEGUNUNGAN"] == "7.13"
+
+
+def test_the_csvs_title_lines_give_the_year_not_the_index_base():
+    markup = province.csv_markup(
+        "38 Provinsi (2022=100),,\n,Inflasi Tahunan (Y-on-Y) (Persen),\n,2026,\n,Januari,Februari,Maret,April,Mei,Juni\n"
+    )
+    assert province._page_year(markup) == 2026

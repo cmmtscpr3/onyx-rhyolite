@@ -26,8 +26,10 @@ DATASET = ROOT.parent / "Dataset"
 
 
 #: What the collectors added to Dataset/BPS-Inflation after the tests were
-#: written (October and November 2026 headline, from BI's year-on-year).
-_BPS_INFLATION_LATER = (b"10/1/2026,", b"11/1/2026,", b"2026-11-01,headline,")
+#: written (October and November 2026).
+_BPS_INFLATION_LATER = (b"10/1/2026,", b"11/1/2026,", b"2026-11-01,")
+#: The province file had September last; the component file already had October.
+_BPS_INFLATION_LATER_BY_FILE = {"provinsi_yoy_wide.csv": (b"2026-10-01,",)}
 
 
 def copy_bps_inflation(dest: Path, names) -> Path:
@@ -37,12 +39,13 @@ def copy_bps_inflation(dest: Path, names) -> Path:
     keeps them true as the live dataset grows.  Untouched lines keep their bytes.
     """
     for name in names:
+        later = _BPS_INFLATION_LATER + _BPS_INFLATION_LATER_BY_FILE.get(name, ())
         lines = (DATASET / "BPS-Inflation" / name).read_bytes().splitlines(keepends=True)
         kept = [
             line for line in lines
             # The Y-on-Y file puts a row index before the date.
-            if not line.split(b",", 1)[-1].startswith(_BPS_INFLATION_LATER)
-            and not line.startswith(_BPS_INFLATION_LATER)
+            if not line.split(b",", 1)[-1].startswith(later)
+            and not line.startswith(later)
         ]
         (dest / name).write_bytes(b"".join(kept))
     return dest

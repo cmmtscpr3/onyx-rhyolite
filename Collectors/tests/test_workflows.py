@@ -1,7 +1,7 @@
 """The scheduler's GitHub Actions workflows.
 
 A typo in a cron expression or a missing permission fails silently at 02:00 on
-a Saturday, so the shape of these files is asserted rather than eyeballed.
+a weekend, so the shape of these files is asserted rather than eyeballed.
 """
 
 from __future__ import annotations
