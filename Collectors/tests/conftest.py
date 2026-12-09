@@ -26,8 +26,8 @@ DATASET = ROOT.parent / "Dataset"
 
 
 #: What the collectors added to Dataset/BPS-Inflation after the tests were
-#: written (October and November 2026 headline, from BI's year-on-year).
-_BPS_INFLATION_LATER = (b"10/1/2026,", b"11/1/2026,", b"2026-11-01,headline,")
+#: written (October and November 2026).
+_BPS_INFLATION_LATER = (b"10/1/2026,", b"11/1/2026,", b"2026-11-01,")
 
 
 def copy_bps_inflation(dest: Path, names) -> Path:
