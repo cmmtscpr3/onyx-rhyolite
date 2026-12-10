@@ -460,6 +460,24 @@ def latest_observation(bundle: Bundle, dataset: Dataset) -> pd.Timestamp | None:
     return max(dates) if dates else None
 
 
+def coverage(bundle: Bundle, dataset: Dataset) -> list[tuple[str, str]]:
+    """How far each section of a dataset's page runs, as (heading, period).
+
+    The header's single date is the newest observation of *any* series, which
+    on a page mixing a quarterly and a monthly table, or tables BI updates on
+    different days, is later than most of the charts under it.
+    """
+    out: list[tuple[str, str]] = []
+    for heading in dataset.headings:
+        ids = [sid for group in dataset.groups if group.heading == heading for sid in group.series]
+        rows = bundle.series[bundle.series["series_id"].isin(ids)].dropna(subset=["value"])
+        if rows.empty:
+            continue
+        frequency = data.frequency_of(bundle.series, ids)
+        out.append((heading, transform.period_label(rows["ref_date"].max(), frequency)))
+    return out
+
+
 def freshness_table(bundle: Bundle, now: dt.date | None = None) -> pd.DataFrame:
     today = now or dt.date.today()
     rows = []

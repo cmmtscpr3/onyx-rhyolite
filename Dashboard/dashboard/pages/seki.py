@@ -12,7 +12,7 @@ BASES = ("gdp_current", "gdp_constant")
 def _header():
     dataset = catalogue.BY_KEY[KEY]
     bundle = ui.bundle()
-    ui.page_header(dataset, charts.latest_observation(bundle, dataset))
+    ui.page_header(dataset, charts.latest_observation(bundle, dataset), coverage=charts.coverage(bundle, dataset))
     return dataset, bundle
 
 

@@ -427,3 +427,12 @@ def test_province_panel_colours_the_bars_by_side(inflation):
     assert colours["Indonesia"] == theme.STATUS["no data"]
     assert list(panel.table.columns) == ["Region", "Year-on-year (Nov 2026)", "vs Indonesia"]
     assert panel.table.iloc[0]["vs Indonesia"] == "" and panel.table.iloc[1]["vs Indonesia"] == "+4.46 pts"
+
+
+def test_coverage_names_each_section_with_its_own_period(bundle):
+    """SEKI's GDP is quarterly and its deposits monthly; the header must not
+    stamp the deposits' month on the GDP charts."""
+    seki = dict(charts.coverage(bundle, catalogue.BY_KEY["seki"]))
+    gdp = seki["National accounts: GDP by expenditure"]
+    assert gdp.startswith("Q")
+    assert not seki["Bank deposits by owner group"].startswith("Q")

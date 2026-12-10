@@ -26,7 +26,12 @@ def render() -> None:
     dataset = catalogue.BY_KEY[KEY]
     qris = catalogue.BY_KEY[QRIS_KEY]
     bundle = ui.bundle()
-    ui.page_header(dataset, charts.latest_observation(bundle, dataset), title=TITLE)
+    ui.page_header(
+        dataset,
+        charts.latest_observation(bundle, dataset),
+        title=TITLE,
+        coverage=charts.coverage(bundle, dataset),
+    )
 
     headings = dataset.headings
     tabs = st.tabs([*headings, QRIS_TAB])

@@ -164,3 +164,10 @@ def test_weekly_lots_counts_auction_weeks_and_flags_the_part_scraped_ones():
 def test_weekly_lots_is_empty_rather_than_broken_without_lots():
     table = transform.weekly_lots(pd.DataFrame(columns=["auction_date", "sold", "first_seen"]))
     assert table.empty and list(table.columns) == ["lots", "held", "complete"]
+
+
+def test_period_label_names_quarters_not_their_first_month():
+    assert transform.period_label(pd.Timestamp("2026-07-01"), "quarterly") == "Q3 2026"
+    assert transform.period_label(pd.Timestamp("2026-10-01"), "monthly") == "Oct 2026"
+    assert transform.period_label(pd.Timestamp("2026-12-05"), "weekly") == "05 Dec 2026"
+    assert transform.period_label(None, "monthly") == ""

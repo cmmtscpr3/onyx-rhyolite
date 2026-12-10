@@ -171,6 +171,21 @@ def latest_table(
     return pd.DataFrame(rows, columns=["Series", "Latest", "Value", "vs previous", "vs year earlier"])
 
 
+def period_label(date, frequency: str) -> str:
+    """A date as the period it stands for: quarters are dated to their first
+    month, so 2026-07-01 on a quarterly series is "Q3 2026", not July."""
+    if date is None or pd.isna(date):
+        return ""
+    date = pd.Timestamp(date)
+    if frequency == "quarterly":
+        return f"Q{date.quarter} {date.year}"
+    if frequency == "monthly":
+        return date.strftime("%b %Y")
+    if frequency == "annual":
+        return str(date.year)
+    return date.strftime("%d %b %Y")
+
+
 def _change(now: float, then: float, points: bool) -> float:
     if then is None or np.isnan(then) or (not points and then == 0):
         return np.nan

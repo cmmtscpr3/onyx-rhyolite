@@ -47,7 +47,13 @@ def palette() -> str:
 # Page furniture
 
 
-def page_header(dataset: Dataset, latest: pd.Timestamp | None, *, title: str | None = None) -> None:
+def page_header(
+    dataset: Dataset,
+    latest: pd.Timestamp | None,
+    *,
+    title: str | None = None,
+    coverage: Sequence[tuple[str, str]] = (),
+) -> None:
     """The page's title, then the dataset's own line and expanders.
 
     A page that draws on more than one dataset names itself with ``title``;
@@ -55,13 +61,24 @@ def page_header(dataset: Dataset, latest: pd.Timestamp | None, *, title: str | N
     appear.
     """
     st.title(dataset.title if title is None else title)
-    dataset_caption(dataset, latest)
+    dataset_caption(dataset, latest, coverage)
 
 
-def dataset_caption(dataset: Dataset, latest: pd.Timestamp | None) -> None:
+def dataset_caption(
+    dataset: Dataset, latest: pd.Timestamp | None, coverage: Sequence[tuple[str, str]] = ()
+) -> None:
     """Who publishes a dataset, how often, how fresh it is and where it comes
-    from, with its notes and the publisher's description under expanders."""
-    when = f"latest observation {latest:%d %b %Y}" if latest is not None else "no observations on file"
+    from, with its notes and the publisher's description under expanders.
+
+    When the page's sections end in different periods, each is named with its
+    own: one date for all of them would promise months some charts lack.
+    """
+    if len({period for _, period in coverage}) > 1:
+        when = "data to " + ", ".join(f"{period} ({heading})" for heading, period in coverage)
+    elif latest is not None:
+        when = f"latest observation {latest:%d %b %Y}"
+    else:
+        when = "no observations on file"
     st.caption(
         f"{dataset.publisher} · {dataset.cadence} · {when} · "
         f"[source]({dataset.source_url}) · collector `{dataset.collector}`"
@@ -175,7 +192,7 @@ def controls(
 def show_chart(chart: charts.Chart, key: str) -> None:
     st.plotly_chart(chart.figure, width="stretch", theme="streamlit", config=PLOTLY_CONFIG, key=f"{key}:chart")
     if not chart.table.empty:
-        st.dataframe(display_table(chart.table, chart.unit, chart.decimals), hide_index=True, width="stretch")
+        st.dataframe(display_table(chart.table, chart.unit, chart.decimals, chart.frequency), hide_index=True, width="stretch")
     if chart.note:
         st.caption(chart.note)
 
@@ -190,11 +207,13 @@ def show_panel(panel: charts.Panel, key: str) -> None:
         st.caption(panel.note)
 
 
-def display_table(table: pd.DataFrame, unit: str, decimals: int | None = None) -> pd.DataFrame:
+def display_table(
+    table: pd.DataFrame, unit: str, decimals: int | None = None, frequency: str = ""
+) -> pd.DataFrame:
     shown = pd.DataFrame(
         {
             "Series": table["Series"],
-            "Latest": table["Latest"].map(lambda d: d.strftime("%d %b %Y") if d is not None else ""),
+            "Latest": table["Latest"].map(lambda d: transform.period_label(d, frequency)),
             f"Value ({unit})": table["Value"].map(lambda v: transform.format_number(v, unit, decimals)),
             "vs previous": table["vs previous"].map(lambda v: transform.format_change(v, unit, decimals)),
             "vs year earlier": table["vs year earlier"].map(lambda v: transform.format_change(v, unit, decimals)),
@@ -307,7 +326,7 @@ def render_dataset(key: str) -> None:
     """The plain page: header, then every group under its heading."""
     dataset = catalogue.BY_KEY[key]
     bundle_ = bundle()
-    page_header(dataset, charts.latest_observation(bundle_, dataset))
+    page_header(dataset, charts.latest_observation(bundle_, dataset), coverage=charts.coverage(bundle_, dataset))
     render_headings(bundle_, dataset)
 
 
