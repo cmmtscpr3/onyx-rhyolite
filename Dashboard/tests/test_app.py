@@ -8,7 +8,9 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["overview", "pihps", "bps_inflation", "spip", "seki.render_gdp", "seki.render_deposits", "consumer_survey", "ojk", "ecommerce", "ibid"]
+PAGES = ["overview", "summary", "pihps", "bps_inflation", "spip", "seki.render_gdp", "seki.render_deposits", "consumer_survey", "ojk", "ecommerce", "ibid"]
+#: Pages that are not a dataset's own page, so carry no latest-values table.
+NOT_A_DATASET = {"overview", "summary"}
 
 
 def _page_script(page_name, root):
@@ -64,8 +66,21 @@ def test_each_page_renders(page):
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert at.title, "every page has a title"
-    if page != "overview":
+    if page not in NOT_A_DATASET:
         assert at.dataframe, "every dataset page shows a latest-values table"
+
+
+def test_summary_page_heads_its_two_halves_and_lists_four_things_in_each():
+    at = AppTest.from_function(_page_script, kwargs={"page_name": "summary", "root": str(ROOT)}, default_timeout=300)
+    at.run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert at.title[0].value == "[Prototype] AI summary and update statistics"
+    assert [heading.value for heading in at.subheader] == ["AI summary", "Monthly series", "Weekly series"]
+    # Four lists under each half, each one block of markup.
+    blocks = [block.proto.body for block in at.get("html")]
+    assert len(blocks) == 8
+    for title in ("Trending up", "Trending down", "Possible new regimes", "Outliers to watch"):
+        assert sum(title in block for block in blocks) == 2, title
 
 
 @pytest.mark.parametrize(
@@ -111,12 +126,13 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     at = AppTest.from_function(_page_script, kwargs={"page_name": "bps_inflation", "root": str(ROOT)}, default_timeout=300)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
-    assert [tab.label for tab in at.tabs] == ["Headline", "Provinces", "Components"]
-    # The headline tab offers both measures and starts with both on; the
-    # components tab offers BI's four series.
+    assert [tab.label for tab in at.tabs] == ["Overall", "Provinces", "Components"]
+    # The first tab offers the two headline rates and volatile food, and
+    # starts with all three on; the components tab offers BI's four series.
     # The harness reports the options as labelled on screen.
     measures = at.multiselect(key="bps_inflation:headline:measures")
-    assert list(measures.options) == ["Year-on-year", "Month-on-month"] and list(measures.value) == ["yoy", "mtm"]
+    assert list(measures.options) == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
+    assert list(measures.value) == ["yoy", "mtm", "volatile_food"]
     assert len(at.multiselect(key="bps_inflation:components:series").options) == 4
     # Two latest-value tables and the province table.
     assert len(at.dataframe) == 3

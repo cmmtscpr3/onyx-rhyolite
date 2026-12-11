@@ -1,0 +1,269 @@
+"""The "[Prototype] AI summary and update statistics" page's data and markup.
+
+The numbers are not worked out here.  ``EarlyWarning/ews/summary.py`` runs the
+checks (trend, possible new regimes, outliers) after each collection and
+writes the rows to list to ``EarlyWarning/data/summary/flags.csv``;
+``EarlyWarning/ews/ai_summary.py`` writes the two paragraphs next to it.  This
+module reads both and lays the rows out, as HTML with a small inline chart per
+row, for the Streamlit page and for the offline export alike.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import html
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from . import paths, theme
+
+TITLE = "[Prototype] AI summary and update statistics"
+FLAGS_FILE = "flags.csv"
+AI_FILE = "ai_summary.json"
+#: The page's two halves, as the file names them and as the page heads them.
+PERIODS = {"month": "Monthly series", "week": "Weekly series"}
+#: The four lists in each half: heading and the header of the change column.
+SECTIONS = {
+    "up": ("Trending up", "Change"),
+    "down": ("Trending down", "Change"),
+    "regime": ("Possible new regimes", "Since start"),
+    "outlier": ("Outliers to watch", "Latest"),
+}
+#: The chart column's header: what the small chart covers.
+CHART_HEADER = {
+    ("month", "outlier"): "Last 2 years", ("week", "outlier"): "Last 2 years",
+    "month": "Last 24 months", "week": "Last 52 weeks",
+}
+#: Rows shown before the rest fold under "Show all".
+TOP = 5
+SPARK_W, SPARK_H = 96, 28
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+@dataclass(frozen=True)
+class Summary:
+    """The rows to list and, when one was written for exactly these rows, the AI text."""
+
+    flags: pd.DataFrame
+    ai: dict[str, str] | None
+
+    def rows(self, period: str, section: str) -> pd.DataFrame:
+        chosen = self.flags[(self.flags["period"] == period) & (self.flags["section"] == section)]
+        return chosen.sort_values("rank")
+
+
+def stamp(root: Path = paths.SUMMARY) -> str:
+    """Changes whenever either file does: the key the app caches the summary on."""
+    parts = []
+    for name in (FLAGS_FILE, AI_FILE):
+        path = Path(root) / name
+        if path.exists():
+            stat = path.stat()
+            parts.append(f"{name}|{stat.st_size}|{stat.st_mtime_ns}")
+    return "\n".join(parts)
+
+
+def load(root: Path = paths.SUMMARY) -> Summary | None:
+    """The summary on file, or ``None`` when the checks have not been run yet.
+
+    The AI text is kept only when it was written from these very rows: it
+    records a digest of ``flags.csv``, and a text for older rows is dropped
+    rather than shown next to tables it does not describe.
+    """
+    path = Path(root) / FLAGS_FILE
+    if not path.exists():
+        return None
+    flags = pd.read_csv(path, keep_default_na=False, dtype=str)
+    flags["rank"] = pd.to_numeric(flags["rank"], errors="coerce").fillna(0).astype(int)
+    flags["spark_mark"] = pd.to_numeric(flags["spark_mark"], errors="coerce").fillna(0).astype(int)
+    ai = None
+    ai_path = Path(root) / AI_FILE
+    if ai_path.exists():
+        try:
+            data = json.loads(ai_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            data = {}
+        if data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
+            text = {key: str(data.get(key, "")).strip() for key in ("weekly", "monthly")}
+            if all(text.values()):
+                ai = text
+    return Summary(flags=flags, ai=ai)
+
+
+# ---------------------------------------------------------------------------
+# Markup
+
+
+def _css(palette: str) -> str:
+    chrome = theme.CHROME[palette]
+    return f"""
+.sum-card {{ font-family: {theme.FONT_FAMILY}; color: {chrome["primary"]}; }}
+.sum-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 1rem; font-weight: 600; }}
+.sum-count {{ font-size: 1.25rem; font-weight: 400; font-variant-numeric: tabular-nums; color: {chrome["secondary"]}; }}
+.sum-table {{ width: 100%; border-collapse: collapse; table-layout: fixed; }}
+.sum-table th {{ text-align: left; font-weight: 400; font-size: 0.78rem; color: {chrome["muted"]}; padding: 0 0 4px; border: 0; border-bottom: 1px solid {chrome["grid"]}; white-space: nowrap; }}
+.sum-table td {{ padding: 8px 0; border: 0; border-bottom: 1px solid {chrome["grid"]}; vertical-align: middle; }}
+.sum-table tr:last-child td {{ border-bottom: 0; }}
+.sum-table .sum-chart {{ width: {SPARK_W + 16}px; padding-left: 8px; padding-right: 8px; }}
+.sum-table .sum-num {{ width: 6.2rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.sum-table td.sum-num {{ font-weight: 600; }}
+.sum-name {{ line-height: 1.35; }}
+.sum-tag {{ display: inline-block; margin-left: 4px; font-size: 0.72rem; color: {chrome["secondary"]}; border: 1px solid {chrome["axis"]}; border-radius: 999px; padding: 0 7px; white-space: nowrap; }}
+.sum-detail {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
+.sum-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
+.sum-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
+.sum-ai p {{ margin: 0 0 0.6rem; line-height: 1.6; max-width: 80ch; }}
+"""
+
+
+def _when(end: pd.Timestamp, steps_back: int, period: str) -> str:
+    date = end - (pd.DateOffset(months=steps_back) if period == "month" else pd.Timedelta(weeks=steps_back))
+    return f"{MONTHS[date.month - 1]} {date.year}" if period == "month" else f"{date.day} {MONTHS[date.month - 1]} {date.year}"
+
+
+def _figure(value: float) -> str:
+    return f"{value:,.0f}" if abs(value) >= 1000 else f"{value:,.1f}" if abs(value) >= 100 else f"{value:,.2f}"
+
+
+def sparkline(row: dict, palette: str) -> str:
+    """The row's small chart: the recent history, the part the flag is about in colour.
+
+    Lines run point to point and a period with no reading is a gap.  For a
+    possible new regime a dashed line marks the start.
+    """
+    values = [float(v) if v != "" else None for v in str(row["spark"]).split(";")]
+    present = [v for v in values if v is not None]
+    if len(present) < 2:
+        return ""
+    chrome, colour = theme.CHROME[palette], theme.CATEGORICAL[palette][0]
+    n, mark = len(values), min(len(values) - 1, max(0, int(row["spark_mark"])))
+    low, high = min(present), max(present)
+    span = (high - low) or 1.0
+
+    def x(i: int) -> float:
+        return 3 + i * (SPARK_W - 7) / (n - 1)
+
+    def y(v: float) -> float:
+        return 4 + (high - v) / span * (SPARK_H - 8)
+
+    def path(start: int, stop: int) -> str:
+        out, pen = [], False
+        for i in range(start, stop + 1):
+            if values[i] is None:
+                pen = False
+                continue
+            out.append(f"{'L' if pen else 'M'}{x(i):.1f},{y(values[i]):.1f}")
+            pen = True
+        return "".join(out)
+
+    last = max(i for i, v in enumerate(values) if v is not None)
+    first = min(i for i, v in enumerate(values) if v is not None)
+    end = pd.Timestamp(row["spark_end"])
+    period, unit = row["period"], row["spark_unit"]
+    suffix = "%" if unit in ("%", "pp") else "" if unit == "pts" else f" {unit}"
+    what = "change on a year earlier" if row["spark_what"] != "level" else "level"
+    label = (
+        f"{row['series']}, {what}: {_figure(values[first])}{suffix} in {_when(end, n - 1 - first, period)}, "
+        f"{_figure(values[last])}{suffix} in {_when(end, n - 1 - last, period)}"
+    )
+    stroke = 'fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"'
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SPARK_W} {SPARK_H}" width="{SPARK_W}" height="{SPARK_H}">',
+        f'<path d="{path(0, mark)}" stroke="{chrome["axis"]}" {stroke}/>',
+    ]
+    if row["section"] == "regime":
+        parts.append(
+            f'<line x1="{x(mark):.1f}" x2="{x(mark):.1f}" y1="1" y2="{SPARK_H - 1}" stroke="{chrome["muted"]}" '
+            'stroke-width="1" stroke-dasharray="2 2"/>'
+        )
+    parts.append(f'<path d="{path(mark, n - 1)}" stroke="{colour}" {stroke}/>')
+    parts.append(
+        f'<circle cx="{x(last):.1f}" cy="{y(values[last]):.1f}" r="3" fill="{colour}" stroke="{chrome["surface"]}" stroke-width="1.5"/>'
+    )
+    parts.append("</svg>")
+    # As an image: Streamlit's HTML element removes inline <svg>, and keeps an <img> with a data URI.
+    encoded = base64.b64encode("".join(parts).encode("utf-8")).decode("ascii")
+    text = html.escape(label, quote=True)
+    return (
+        f'<img src="data:image/svg+xml;base64,{encoded}" width="{SPARK_W}" height="{SPARK_H}" alt="{text}" title="{text}" '
+        'style="display:block">'
+    )
+
+
+def _detail(row: dict) -> str:
+    """The line under a series' name.  Monthly sources publish with different lags, so a monthly row
+    says which month its latest reading is."""
+    detail = str(row["detail"])
+    if row["period"] != "month" or row["section"] == "regime":
+        return detail
+    return f"{detail} Latest reading {row['as_of']}." if row["section"] == "outlier" else f"{detail} · latest reading {row['as_of']}"
+
+
+def _row(row: dict, palette: str) -> str:
+    tags = "".join(f'<span class="sum-tag">{html.escape(tag)}</span>' for tag in str(row["tag"]).split("|") if tag)
+    return (
+        "<tr>"
+        f'<td><div class="sum-name">{html.escape(str(row["series"]))}{tags}</div>'
+        f'<div class="sum-detail">{html.escape(_detail(row))}</div></td>'
+        f'<td class="sum-chart">{sparkline(row, palette)}</td>'
+        f'<td class="sum-num">{html.escape(str(row["change_text"]))}</td>'
+        "</tr>"
+    )
+
+
+def _table(rows: list[dict], period: str, section: str, palette: str, *, header: bool) -> str:
+    chart = CHART_HEADER.get((period, section), CHART_HEADER[period])
+    head = (
+        f'<thead><tr><th>Series</th><th class="sum-chart">{chart}</th><th class="sum-num">{SECTIONS[section][1]}</th></tr></thead>'
+        if header else ""
+    )
+    body = "".join(_row(row, palette) for row in rows)
+    return f'<table class="sum-table">{head}<tbody>{body}</tbody></table>'
+
+
+def section_html(summary: Summary, period: str, section: str, palette: str = "light", *, style: bool = True) -> str:
+    """One list: its heading with the count, the first rows, and the rest under "Show all"."""
+    rows = summary.rows(period, section).to_dict("records")
+    title = SECTIONS[section][0]
+    parts = [f"<style>{_css(palette)}</style>"] if style else []
+    parts.append('<div class="sum-card">')
+    parts.append(f'<div class="sum-head"><span>{title}</span><span class="sum-count">{len(rows)}</span></div>')
+    if not rows:
+        parts.append('<p class="sum-none">None.</p>')
+    else:
+        parts.append(_table(rows[:TOP], period, section, palette, header=True))
+        if len(rows) > TOP:
+            parts.append(
+                f'<details class="sum-more"><summary>Show all {len(rows)}</summary>'
+                f"{_table(rows[TOP:], period, section, palette, header=False)}</details>"
+            )
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def ai_paragraphs(summary: Summary) -> list[tuple[str, str]]:
+    """The AI text as (lead-in, paragraph) pairs, weekly first; empty when there is none for these rows."""
+    if summary.ai is None:
+        return []
+    return [("Weekly series.", summary.ai["weekly"]), ("Monthly series.", summary.ai["monthly"])]
+
+
+def export_html(summary: Summary | None, palette: str = "light") -> str:
+    """The whole page as one block, for the offline export."""
+    if summary is None:
+        return ""
+    parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
+    paragraphs = ai_paragraphs(summary)
+    if paragraphs:
+        parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
+        parts += [f"<p><b>{html.escape(lead)}</b> {html.escape(text)}</p>" for lead, text in paragraphs]
+        parts.append("</div>")
+    for period, heading in PERIODS.items():
+        parts.append(f'<h3 class="sum-h">{heading}</h3><div class="sum-grid">')
+        parts += [section_html(summary, period, section, palette, style=False) for section in SECTIONS]
+        parts.append("</div>")
+    return "".join(parts)

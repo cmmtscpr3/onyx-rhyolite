@@ -43,3 +43,13 @@ def test_export_marks_the_sub_headings(html):
     assert html.count('<h3 class="subhead">') == len(expected)
     for heading in ("E-money", "Cards", "Currency and BI-RTGS", "Confidence indices"):
         assert f'<h3 class="subhead">{heading}</h3>' in html, heading
+
+
+def test_export_carries_the_summary_after_the_freshness_table(html):
+    assert '<a href="#summary">Summary</a>' in html
+    assert html.index('id="overview"') < html.index('id="summary"') < html.index('id="bps_inflation"')
+    section = html[html.index('id="summary"'):html.index('id="bps_inflation"')]
+    assert "[Prototype] AI summary and update statistics" in section
+    for heading in ("Monthly series", "Weekly series", "Trending up", "Possible new regimes", "Outliers to watch"):
+        assert heading in section, heading
+    assert section.count('class="sum-card"') == 8

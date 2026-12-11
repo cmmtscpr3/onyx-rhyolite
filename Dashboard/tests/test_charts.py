@@ -366,7 +366,14 @@ def test_the_weekly_panel_survives_a_category_with_no_lots(bundle):
 
 def test_inflation_chart_toggles_its_measures(inflation):
     both = charts.inflation_chart(inflation)
-    assert [trace.name for trace in both.figure.data] == ["Year-on-year", "Month-on-month"]
+    # Volatile food, one of BI's components, is drawn beside the two headline rates.
+    assert [trace.name for trace in both.figure.data] == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
+    assert list(both.table["Series"]) == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
+    volatile = both.figure.data[2]
+    march = [y for x, y in zip(volatile.x, volatile.y) if pd.Timestamp(x) == pd.Timestamp("2024-03-01")]
+    assert march and march[0] == pytest.approx(inflation.components.loc["2024-03-01", "volatile"])
+    headline_only = charts.inflation_chart(inflation, measures=["yoy", "mtm"])
+    assert [trace.name for trace in headline_only.figure.data] == ["Year-on-year", "Month-on-month"]
     assert both.figure.layout.showlegend
     assert both.unit == "percent" and both.decimals == 2
     one = charts.inflation_chart(inflation, measures=["mtm"], since_year=2024)
