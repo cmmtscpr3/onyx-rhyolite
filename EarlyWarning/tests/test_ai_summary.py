@@ -69,12 +69,28 @@ def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
     chicken = shown["weekly"][0]
     assert chicken == {"list": "Trending down", "series": "Chicken, wholesale", "group": "Food prices",
                        "change": "−11.3%", "detail": "35,550 → 31,550 IDR per kg",
-                       "latest_reading": "30 Nov 2026", "tag": "against long-run trend"}
+                       "latest_date": "30 Nov 2026", "tag": "against long-run trend"}
     assert "tag" not in shown["weekly"][1]                       # no empty fields
     assert shown["monthly"][0]["list"] == "Outlier to watch"
     # Ids, ranks, chart data and the regime probability stay out of the prompt.
     text = json.dumps(shown)
     assert "pihps." not in text and "spark" not in text and "probability" not in text
+
+
+def test_the_model_sees_the_latest_reading_and_its_change_from_the_one_before():
+    flags = _flags()
+    flags.loc[0, ["latest_value", "previous_as_of", "previous_value", "previous_change"]] = ["31,550 IDR per kg", "23 Nov 2026", "31,300 IDR per kg", "+0.8%"]
+    # A monthly rate carries the two readings and no percentage between them.
+    flags.loc[2, ["latest_value", "previous_as_of", "previous_value", "previous_change"]] = ["0.02%", "Oct 2026", "0.12%", ""]
+    shown = ai_summary.facts(flags)
+    chicken, core = shown["weekly"][0], shown["monthly"][0]
+    assert chicken["latest_date"] == "30 Nov 2026" and chicken["latest_value"] == "31,550 IDR per kg"
+    assert chicken["change_from_previous_reading"] == "+0.8% on 23 Nov 2026" and "previous_reading" not in chicken
+    assert core["latest_value"] == "0.02%" and core["previous_reading"] == "0.12% in Oct 2026"
+    assert "change_from_previous_reading" not in core
+    # So a point may quote them, and the check lets it.
+    assert ai_summary.unsupported_figures("At 31,550 on 30 Nov 2026, up 0.8% on 23 Nov 2026.", shown["weekly"]) == []
+    assert "say which month they are for" in ai_summary.SYSTEM
 
 
 def test_a_figure_must_appear_in_the_rows_as_written():

@@ -12,7 +12,8 @@ import pandas as pd
 from dashboard import summary
 
 COLUMNS = [
-    "period", "section", "rank", "series_id", "series", "group", "as_of", "tag", "change", "change_text", "size_text",
+    "period", "section", "rank", "series_id", "series", "group", "as_of", "latest_value", "previous_as_of", "previous_value",
+    "previous_change", "tag", "change", "change_text", "size_text",
     "detail", "probability", "spark", "spark_end", "spark_mark", "spark_unit", "spark_what",
 ]
 
@@ -20,8 +21,9 @@ COLUMNS = [
 def _row(rank, series, *, period="week", section="up", change="+1.0%", tag="", spark="1;2;;4;5", mark=2):
     return dict(
         period=period, section=section, rank=rank, series_id=f"id.{rank}", series=series, group="Food prices",
-        as_of="30 Nov 2026", tag=tag, change="1.0", change_text=change, size_text=change.lstrip("+"),
-        detail="10.00 → 11.00 IDR per kg", probability="", spark=spark, spark_end="2026-11-30", spark_mark=mark,
+        as_of="30 Nov 2026", latest_value="11.00 IDR per kg", previous_as_of="23 Nov 2026", previous_value="10.00 IDR per kg",
+        previous_change="+10.0%", tag=tag, change="1.0", change_text=change, size_text=change.lstrip("+"),
+        detail="12 weeks earlier: 9.00 IDR per kg", probability="", spark=spark, spark_end="2026-11-30", spark_mark=mark,
         spark_unit="IDR per kg", spark_what="level",
     )
 
@@ -78,21 +80,30 @@ def test_a_list_shows_five_rows_and_folds_the_rest(tmp_path):
     assert "None." in empty and "<table" not in empty and '<span class="sum-count">0</span>' in empty
 
 
-def test_rows_carry_their_tags_and_the_line_under_the_name(tmp_path):
-    rows = [
-        _row(1, "Garlic, wholesale", section="down", change="−6.3%", tag="newly trending|against long-run trend"),
-        _row(1, "Core inflation, m-to-m", period="month", section="outlier", change="0.02%", tag="2-year low"),
-        _row(1, "E-money float", period="month", section="up"),
-    ]
+def test_rows_carry_their_tags_their_latest_reading_and_the_line_under_it(tmp_path):
+    rate = _row(1, "Core inflation, m-to-m", period="month", section="outlier", change="0.02%", tag="2-year low")
+    rate.update(as_of="Nov 2026", latest_value="0.02%", previous_as_of="Oct 2026", previous_value="0.12%", previous_change="",
+                detail="Lowest level since Mar 2021.")
+    rows = [_row(1, "Garlic, wholesale", section="down", change="−6.3%", tag="newly trending|against long-run trend"), rate]
     found = _write(tmp_path, rows)
     weekly = summary.section_html(found, "week", "down")
     assert weekly.count('class="sum-tag"') == 2 and "against long-run trend" in weekly
-    assert "10.00 → 11.00 IDR per kg</div>" in weekly          # weekly rows share one date: no "latest reading"
+    # Under the name: the latest reading's date and value with its change from the reading before...
+    assert '<div class="sum-latest">30 Nov 2026: 11.00 IDR per kg, +10.0% on 23 Nov 2026</div>' in weekly
+    # ...then the line that explains why the series is listed, and the figure it is listed for.
+    assert '<div class="sum-detail">12 weeks earlier: 9.00 IDR per kg</div>' in weekly
     assert "−6.3%" in weekly
-    # Monthly sources publish with different lags, so a monthly row says which month it is.
-    assert "· latest reading 30 Nov 2026" in summary.section_html(found, "month", "up")
+    # A monthly rate gives the two readings, with no percentage between them.
     outlier = summary.section_html(found, "month", "outlier")
-    assert "Latest reading 30 Nov 2026." in outlier and "Last 2 years" in outlier and ">Latest<" in outlier
+    assert '<div class="sum-latest">Nov 2026: 0.02%, from 0.12% in Oct 2026</div>' in outlier
+    assert "Lowest level since Mar 2021." in outlier and "Last 2 years" in outlier and ">Latest<" in outlier
+
+
+def test_a_file_from_before_the_latest_value_was_carried_still_shows_the_date(tmp_path):
+    old = [column for column in COLUMNS if column not in ("latest_value", "previous_as_of", "previous_value", "previous_change")]
+    pd.DataFrame([_row(1, "Rice")])[old].to_csv(tmp_path / summary.FLAGS_FILE, index=False, lineterminator="\n")
+    markup = summary.section_html(summary.load(tmp_path), "week", "up")
+    assert '<div class="sum-latest">Latest reading 30 Nov 2026</div>' in markup
 
 
 def test_text_from_the_file_is_escaped(tmp_path):

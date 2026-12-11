@@ -118,6 +118,9 @@ def test_a_monthly_rate_is_not_trend_tested_and_shows_no_percentage_change():
     built = summary.build([_monthly(rate, kind="rate", unit="pp")])
     regime = built.flags[built.flags["section"] == "regime"].iloc[0]
     assert regime["change_text"] == "—" and regime["change"] == ""
+    # A monthly rate can sit near zero, so its row gives the two readings and no percentage between them.
+    assert regime["previous_change"] == "" and regime["previous_as_of"] == "Oct 2026"
+    assert regime["latest_value"].endswith("%") and regime["previous_value"].endswith("%")
     assert "Average change" not in regime["detail"] and regime["detail"].startswith("Since ")
 
 
@@ -128,7 +131,13 @@ def test_rows_are_laid_out_for_the_page(rising):
     up = flags[flags["section"] == "up"].iloc[0]
     assert up["period"] == "week" and up["rank"] == 1 and up["series"] == "Test series" and up["as_of"] == "30 Nov 2026"
     assert up["change_text"].startswith("+") and up["change_text"].endswith("%") and up["size_text"] == up["change_text"][1:]
-    assert "→" in up["detail"] and up["detail"].endswith("IDR per kg")
+    # Every row says when its latest reading is, what it is, and how it moved from the reading before.
+    value = rising.item.value
+    assert up["latest_value"] == f"{value.iloc[-1]:,.0f} IDR per kg" and up["previous_value"] == f"{value.iloc[-2]:,.0f} IDR per kg"
+    assert up["previous_as_of"] == "23 Nov 2026"
+    assert up["previous_change"] == "+" + f"{(value.iloc[-1] / value.iloc[-2] - 1) * 100:.1f}%"
+    # ...and the line under it, where the trend window started.
+    assert up["detail"] == f"12 weeks earlier: {value.iloc[-13]:,.0f} IDR per kg"
     # The small chart: 52 weeks, the 12-week window in colour.
     assert up["spark"].count(";") == 51 and up["spark_mark"] == 52 - 1 - 12 and up["spark_end"] == "2026-11-30"
     regime = flags[flags["section"] == "regime"].iloc[0]

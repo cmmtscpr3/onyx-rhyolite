@@ -76,7 +76,9 @@ Overview, is not a dataset's page: it lists what stands out across the monthly
 series (payments, consumer survey, inflation) and the weekly PIHPS prices. Each
 half has four lists: series **trending up**, series **trending down**,
 **possible new regimes** and **outliers to watch**, each row with the series,
-a small chart of its recent history and the change, largest move first; a list
+its latest reading (date, value and change from the reading before), a small
+chart of its recent history and the change it is listed for, largest move
+first; a list
 shows five rows and folds the rest under *Show all*. Above them sits a short
 bulleted list for each half, written by Claude from exactly those rows: each
 bullet is one sentence led by its topic in bold. Nothing is worked out in

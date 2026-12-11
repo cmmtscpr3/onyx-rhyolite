@@ -30,7 +30,7 @@ python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
 python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
-pytest                                  # 72 tests, about 2 minutes, offline against the real Dataset/
+pytest                                  # 73 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.

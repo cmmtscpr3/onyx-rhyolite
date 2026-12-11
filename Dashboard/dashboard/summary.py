@@ -133,7 +133,8 @@ def _css(palette: str) -> str:
 .sum-table td.sum-num {{ font-weight: 600; }}
 .sum-name {{ line-height: 1.35; }}
 .sum-tag {{ display: inline-block; margin-left: 4px; font-size: 0.72rem; color: {chrome["secondary"]}; border: 1px solid {chrome["axis"]}; border-radius: 999px; padding: 0 7px; white-space: nowrap; }}
-.sum-detail {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
+.sum-latest {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["secondary"]}; }}
+.sum-detail {{ margin-top: 1px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
 .sum-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
 .sum-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
 .sum-ai p {{ margin: 0.9rem 0 0.3rem; font-weight: 600; }}
@@ -216,13 +217,20 @@ def sparkline(row: dict, palette: str) -> str:
     )
 
 
-def _detail(row: dict) -> str:
-    """The line under a series' name.  Monthly sources publish with different lags, so a monthly row
-    says which month its latest reading is."""
-    detail = str(row["detail"])
-    if row["period"] != "month" or row["section"] == "regime":
-        return detail
-    return f"{detail} Latest reading {row['as_of']}." if row["section"] == "outlier" else f"{detail} · latest reading {row['as_of']}"
+def _latest(row: dict) -> str:
+    """The series' latest reading: its date, its value, and the change from the reading before.
+
+    The sources publish with different lags, so every row says which period its latest reading is.
+    """
+    value = str(row.get("latest_value", ""))
+    if not value:
+        return f"Latest reading {row['as_of']}"          # a file written before the value was carried
+    text = f"{row['as_of']}: {value}"
+    if row.get("previous_change"):
+        return f"{text}, {row['previous_change']} on {row['previous_as_of']}"
+    if row.get("previous_value"):
+        return f"{text}, from {row['previous_value']} in {row['previous_as_of']}"
+    return text
 
 
 def _row(row: dict, palette: str) -> str:
@@ -230,7 +238,8 @@ def _row(row: dict, palette: str) -> str:
     return (
         "<tr>"
         f'<td><div class="sum-name">{html.escape(str(row["series"]))}{tags}</div>'
-        f'<div class="sum-detail">{html.escape(_detail(row))}</div></td>'
+        f'<div class="sum-latest">{html.escape(_latest(row))}</div>'
+        f'<div class="sum-detail">{html.escape(str(row["detail"]))}</div></td>'
         f'<td class="sum-chart">{sparkline(row, palette)}</td>'
         f'<td class="sum-num">{html.escape(str(row["change_text"]))}</td>'
         "</tr>"

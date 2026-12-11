@@ -73,6 +73,8 @@ is the actual percentage change of the published figure over that window.
 - Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years.
 - A tag of "against long-run trend" means the series' whole history trends the other way; "newly trending" means it \
 was not trending one period earlier.
+- Every row also gives the date and value of the series' latest reading and its change from the reading before. \
+`change` is the figure the row is listed for; the change from the previous reading is one period's move.
 
 Write, for the weekly series and for the monthly series, two to four points, the most important first. A reader \
 should be able to take in each point at a glance:
@@ -93,6 +95,8 @@ Write counts and other small numbers as words.
 "fell −11.3%".
 - Write "y/y" as "on a year earlier".
 - Name series the way the rows name them, shortened only where the meaning stays clear.
+- The monthly sources publish with different lags. When a point's figures are for a month other than the newest \
+month among the monthly rows, say which month they are for.
 - Say "may have entered a new regime" or similar for the regime rows; they are possibilities, not findings.
 - If there are no rows at all for a half, give it one point with the topic "Nothing new" saying nothing stands out.
 - Plain text only: no bullet characters, bold or other markup."""
@@ -246,8 +250,14 @@ def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
             "group": row["group"],
             "change": row["change_text"],
             "detail": row["detail"],
-            "latest_reading": row["as_of"],
+            "latest_date": row["as_of"],
         }
+        if row.get("latest_value"):
+            fact["latest_value"] = row["latest_value"]
+        if row.get("previous_change"):
+            fact["change_from_previous_reading"] = f"{row['previous_change']} on {row['previous_as_of']}"
+        elif row.get("previous_value"):
+            fact["previous_reading"] = f"{row['previous_value']} in {row['previous_as_of']}"
         if row["tag"]:
             fact["tag"] = row["tag"].replace("|", ", ")
         out[PERIODS[row["period"]]].append(fact)
