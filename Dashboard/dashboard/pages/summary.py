@@ -31,9 +31,8 @@ def render() -> None:
     if found.ai is None:
         st.caption("Not written yet for the latest data.")
     else:
-        for column, period in zip(st.columns(2, gap="medium"), summary.PERIODS):
-            with column.container(border=True):
-                st.html(summary.ai_html(found, period, palette))
+        for period in summary.PERIODS:
+            st.markdown(summary.ai_markdown(found, period))
 
     sections = list(summary.SECTIONS)
     for period, heading in summary.PERIODS.items():

@@ -136,11 +136,9 @@ def _css(palette: str) -> str:
 .sum-detail {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
 .sum-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
 .sum-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
-.sum-point {{ padding: 9px 0; border-bottom: 1px solid {chrome["grid"]}; }}
-.sum-point:first-of-type {{ padding-top: 2px; }}
-.sum-point:last-child {{ border-bottom: 0; padding-bottom: 2px; }}
-.sum-topic {{ display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: {chrome["muted"]}; }}
-.sum-text {{ display: block; margin-top: 2px; line-height: 1.5; }}
+.sum-ai p {{ margin: 0.9rem 0 0.3rem; font-weight: 600; }}
+.sum-ai ul {{ margin: 0 0 0.4rem; padding-left: 1.2rem; max-width: 85ch; }}
+.sum-ai li {{ margin: 0.25rem 0; line-height: 1.5; }}
 """
 
 
@@ -269,20 +267,39 @@ def section_html(summary: Summary, period: str, section: str, palette: str = "li
     return "".join(parts)
 
 
-def ai_html(summary: Summary, period: str, palette: str = "light", *, style: bool = True) -> str:
-    """The AI text for one half as a card: a few points, each a short topic over one sentence.
+_MARKDOWN = "\\`*_{}[]<>#|$~"
+
+
+def _plain(text: str) -> str:
+    """Keep the model's text as text in Markdown: Markdown's own characters are escaped."""
+    for character in _MARKDOWN:
+        text = text.replace(character, "\\" + character)
+    return text
+
+
+def ai_markdown(summary: Summary, period: str) -> str:
+    """The AI text for one half as a plain bulleted list, each point led by its topic in bold.
 
     Empty when no text was written for the rows on screen.
     """
     if summary.ai is None:
         return ""
-    parts = [f"<style>{_css(palette)}</style>"] if style else []
-    parts.append(f'<div class="sum-card sum-ai"><div class="sum-head"><span>{PERIODS[period]}</span></div>')
+    lines = [f"**{PERIODS[period]}**", ""]
     for point in summary.ai[AI_KEYS[period]]:
-        topic = f'<span class="sum-topic">{html.escape(point["topic"])}</span>' if point["topic"] else ""
-        parts.append(f'<div class="sum-point">{topic}<span class="sum-text">{html.escape(point["text"])}</span></div>')
-    parts.append("</div>")
-    return "".join(parts)
+        lead = f"**{_plain(point['topic'])}:** " if point["topic"] else ""
+        lines.append(f"- {lead}{_plain(point['text'])}")
+    return "\n".join(lines)
+
+
+def ai_html(summary: Summary, period: str) -> str:
+    """The same bulleted list as markup, for the offline export."""
+    if summary.ai is None:
+        return ""
+    items = []
+    for point in summary.ai[AI_KEYS[period]]:
+        lead = f"<b>{html.escape(point['topic'])}:</b> " if point["topic"] else ""
+        items.append(f"<li>{lead}{html.escape(point['text'])}</li>")
+    return f"<p>{PERIODS[period]}</p><ul>{''.join(items)}</ul>"
 
 
 def export_html(summary: Summary | None, palette: str = "light") -> str:
@@ -291,8 +308,8 @@ def export_html(summary: Summary | None, palette: str = "light") -> str:
         return ""
     parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
     if summary.ai is not None:
-        parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-grid">')
-        parts += [ai_html(summary, period, palette, style=False) for period in PERIODS]
+        parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
+        parts += [ai_html(summary, period) for period in PERIODS]
         parts.append("</div>")
     for period, heading in PERIODS.items():
         parts.append(f'<h3 class="sum-h">{heading}</h3><div class="sum-grid">')
