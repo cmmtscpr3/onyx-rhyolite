@@ -30,7 +30,7 @@ python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
 python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
-pytest                                  # 67 tests, about 2 minutes, offline against the real Dataset/
+pytest                                  # 73 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -69,8 +69,8 @@ the time-series notebook, moved into the package unchanged: the Hampel filter wi
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 
-`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two short paragraphs written from the listed rows and
-nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two to four short points on each half, each a topic of a
+few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
 
@@ -78,15 +78,17 @@ Both run from `.github/workflows/summary.yml` after every collection and wheneve
 by hand. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
 short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow
 carries the identifiers of the federation rule (not secrets); the rule itself, which says that runs from this
-repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. A
-rejected sign-in only says "Authentication failed"; the reason is in that page's history. Run by hand on a computer,
+repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. The
+script asks GitHub for a fresh token for every sign-in, because a GitHub token can be used once. A rejected sign-in
+only says "Authentication failed", so the run then prints what the token said about itself (`sub`, `aud`, `workflow`
+and so on), which is what the rule has to match; the reason is in the Console page's history. Run by hand on a computer,
 the script takes `ANTHROPIC_API_KEY` from the environment instead; with no credentials at all it says so and exits
 cleanly.
 
 | File in `data/summary/` | One row per | Use |
 |---|---|---|
 | `flags.csv` | listed series | **What the dashboard page shows** |
-| `ai_summary.json` | (one file) | The two paragraphs, the model, and the digest of the `flags.csv` they describe |
+| `ai_summary.json` | (one file) | The points for each half, the model, and the digest of the `flags.csv` they describe |
 | `coverage.csv` | frequency | Series checked, latest readings, windows, and how many trends were left out |
 | `series_outputs.csv` | series | Every number the three checks produced, for review |
 | `changepoints.csv` | confirmed regime start | Every start the Bayesian detector and PELT find over the whole history |

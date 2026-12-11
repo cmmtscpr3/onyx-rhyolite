@@ -4,34 +4,41 @@
     python -m ews.ai_summary                  # reads data/summary/flags.csv, writes data/summary/ai_summary.json
     python -m ews.ai_summary --force          # write a new one even if the flags have not changed
 
-Claude writes two short paragraphs, one on the weekly series and one on the
-monthly series, from the rows ``ews.summary`` listed and from nothing else.
-Before anything is saved, every figure in the text is checked against those
-rows; a text with a figure that is not in them is thrown away and asked for
-once more, then given up on.  The page shows the tables either way.
+Claude writes a few short points on the weekly series and a few on the
+monthly series, each a topic and one sentence, from the rows ``ews.summary``
+listed and from nothing else.  Before anything is saved, every figure in the
+text is checked against those rows; a text with a figure that is not in them
+is thrown away and asked for once more, then given up on.  The page shows the
+tables either way.
 
 The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
 unchanged rows calls nothing.
 
-Credentials come from the environment, and the Anthropic client finds them
-itself.  In the workflow that is Workload Identity Federation: GitHub issues
-the run a short-lived identity token, which the client exchanges for access,
-so no key is stored anywhere (``ANTHROPIC_FEDERATION_RULE_ID``,
-``ANTHROPIC_ORGANIZATION_ID`` and ``ANTHROPIC_IDENTITY_TOKEN_FILE``).  On a
-computer, ``ANTHROPIC_API_KEY`` works as well.  With neither, the run says so
-and exits cleanly, leaving any earlier summary in place.
+Credentials come from the environment.  In the workflow that is Workload
+Identity Federation: GitHub issues the run a short-lived identity token, which
+the Anthropic client exchanges for access, so no key is stored anywhere
+(``ANTHROPIC_FEDERATION_RULE_ID`` and ``ANTHROPIC_ORGANIZATION_ID`` say which
+rule; the token is asked of GitHub afresh for every exchange, because GitHub's
+tokens can be used once).  When a sign-in is rejected the run prints what the
+token said about itself, since the rule in the Claude Console has to match
+exactly that.  On a computer, ``ANTHROPIC_API_KEY`` works as well.  With no
+credentials at all, the run says so and exits cleanly, leaving any earlier
+summary in place.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
 import os
 import re
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import pandas as pd
@@ -43,6 +50,11 @@ MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
 OUTPUT_NAME = "ai_summary.json"
+#: Shape of the saved file.  2: each half is a list of points, each a topic and one sentence
+#: (1 was one paragraph per half).  A file in an older shape is written again.
+FORMAT = 2
+#: A half has at least one point and no more than this many.
+MAX_POINTS = 5
 PERIODS = {"week": "weekly", "month": "monthly"}
 SECTION_NAMES = {
     "up": "Trending up", "down": "Trending down", "regime": "Possible new regime", "outlier": "Outlier to watch",
@@ -61,26 +73,51 @@ is the actual percentage change of the published figure over that window.
 - Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years.
 - A tag of "against long-run trend" means the series' whole history trends the other way; "newly trending" means it \
 was not trending one period earlier.
+- Every row also gives the date and value of the series' latest reading and its change from the reading before. \
+`change` is the figure the row is listed for; the change from the previous reading is one period's move.
 
-Write two paragraphs of plain prose, one for the weekly series and one for the monthly series, each two to four \
-sentences. Lead with what matters most: large moves, moves against the long-run trend, possible new regimes, and \
-several related series moving together. Routine growth that every period shows deserves at most one clause.
+Write, for the weekly series and for the monthly series, two to four points, the most important first. A reader \
+should be able to take in each point at a glance:
+- `topic`: one to three words naming what the point is about, such as a commodity, a group of series or a kind of \
+signal ("Chicken", "Chillies", "E-money", "Consumer survey").
+- `text`: one sentence of at most 28 words that reads naturally under that topic. Do not repeat the topic as the \
+sentence's first words.
+
+Lead with what matters most: large moves, moves against the long-run trend, possible new regimes, and several related \
+series moving together. Put related series in one point, not one point each. Routine growth that every period shows \
+deserves at most one short point, and none if there is something more important to say.
 
 Rules:
 - Use only the rows you are given. Do not explain why something moved, do not forecast, and do not give advice.
-- Copy every figure exactly as it appears in the rows, including its sign and decimals. Do not round, combine or \
-compute new figures. Write counts and other small numbers as words.
+- Copy the digits of every figure exactly as they appear in the rows. Do not round, combine or compute new figures. \
+Write counts and other small numbers as words.
+- Give a direction once: either in words or with the sign, never both. Write "fell 11.3%" or "−11.3%", not \
+"fell −11.3%".
+- Write "y/y" as "on a year earlier".
 - Name series the way the rows name them, shortened only where the meaning stays clear.
+- The monthly sources publish with different lags. When a point's figures are for a month other than the newest \
+month among the monthly rows, say which month they are for.
 - Say "may have entered a new regime" or similar for the regime rows; they are possibilities, not findings.
-- If a list is empty, do not mention it. If there are no rows at all for a paragraph, write one sentence saying \
-nothing stands out.
-- No headings, bullet points or bold text."""
+- If there are no rows at all for a half, give it one point with the topic "Nothing new" saying nothing stands out.
+- Plain text only: no bullet characters, bold or other markup."""
 
+_POINTS = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string", "description": "One to three words naming what the point is about."},
+            "text": {"type": "string", "description": "One sentence, at most 28 words."},
+        },
+        "required": ["topic", "text"],
+        "additionalProperties": False,
+    },
+}
 SCHEMA = {
     "type": "object",
     "properties": {
-        "weekly": {"type": "string", "description": "The paragraph on the weekly series."},
-        "monthly": {"type": "string", "description": "The paragraph on the monthly series."},
+        "weekly": {**_POINTS, "description": "Two to four points on the weekly series, most important first."},
+        "monthly": {**_POINTS, "description": "Two to four points on the monthly series, most important first."},
     },
     "required": ["weekly", "monthly"],
     "additionalProperties": False,
@@ -89,6 +126,54 @@ SCHEMA = {
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 #: The windows the lists are built on, which the text may name: 12 weeks, 6 months, 26 weeks, 2 years.
 WINDOWS = frozenset({"2", "6", "12", "26"})
+
+
+#: The audience the Claude API expects on an identity token.
+AUDIENCE = "https://api.anthropic.com"
+#: What an identity token says about the run it was issued to.  None of it is secret, and a
+#: federation rule matches on exactly these, so they are what to compare when a sign-in fails.
+CLAIMS_SHOWN = ("iss", "aud", "sub", "repository", "repository_owner", "ref", "workflow", "job_workflow_ref",
+                "event_name", "environment")
+
+
+def _github_token(url: str, bearer: str) -> str:
+    """Ask GitHub for an identity token for this workflow run."""
+    request = urllib.request.Request(
+        f"{url}&audience={urllib.parse.quote(AUDIENCE, safe='')}", headers={"Authorization": f"Bearer {bearer}"}
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - GitHub's own https endpoint
+        return json.load(response)["value"]
+
+
+def token_claims(token: str) -> dict[str, str]:
+    """The claims of a JWT worth showing, read without verifying it (the API does that)."""
+    try:
+        payload = token.split(".")[1]
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (IndexError, ValueError):
+        return {}
+    return {name: str(data[name]) for name in CLAIMS_SHOWN if name in data}
+
+
+class GitHubIdentity:
+    """Hands the Anthropic client a fresh GitHub identity token for every exchange.
+
+    GitHub's tokens can be exchanged once and last about five minutes, and the
+    client exchanges again whenever a request is turned away, so a token kept
+    in a file would be refused the second time and hide what went wrong the
+    first.  The claims of the latest token are kept, never the token.
+    """
+
+    def __init__(self, url: str, bearer: str) -> None:
+        self._url, self._bearer = url, bearer
+        self.claims: dict[str, str] = {}
+        self.issued = 0
+
+    def __call__(self) -> str:
+        token = _github_token(self._url, self._bearer)
+        self.claims = token_claims(token)
+        self.issued += 1
+        return token
 
 
 def credentials() -> str | None:
@@ -101,15 +186,48 @@ def credentials() -> str | None:
     env = os.environ
     if env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN"):
         return "an API key"
+    in_a_workflow = env.get("ACTIONS_ID_TOKEN_REQUEST_URL") and env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
     federated = (
         env.get("ANTHROPIC_FEDERATION_RULE_ID") and env.get("ANTHROPIC_ORGANIZATION_ID")
-        and (env.get("ANTHROPIC_IDENTITY_TOKEN") or env.get("ANTHROPIC_IDENTITY_TOKEN_FILE"))
+        and (in_a_workflow or env.get("ANTHROPIC_IDENTITY_TOKEN") or env.get("ANTHROPIC_IDENTITY_TOKEN_FILE"))
     )
     if not federated:
         return None
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
         env.pop(name, None)
     return "workload identity federation"
+
+
+def sign_in():
+    """The client for this run and, when GitHub is the identity provider, the object that fetches its tokens."""
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityCredentials
+
+    env = os.environ
+    url, bearer = env.get("ACTIONS_ID_TOKEN_REQUEST_URL"), env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if credentials() != "workload identity federation" or not (url and bearer):
+        return anthropic.Anthropic(), None           # a key, or an identity token supplied some other way
+    identity = GitHubIdentity(url, bearer)
+    provider = WorkloadIdentityCredentials(
+        identity_token_provider=identity,
+        federation_rule_id=env["ANTHROPIC_FEDERATION_RULE_ID"],
+        organization_id=env["ANTHROPIC_ORGANIZATION_ID"],
+        service_account_id=env.get("ANTHROPIC_SERVICE_ACCOUNT_ID") or None,
+        workspace_id=env.get("ANTHROPIC_WORKSPACE_ID") or None,
+    )
+    return anthropic.Anthropic(credentials=provider), identity
+
+
+def _what_the_token_said(identity: GitHubIdentity | None) -> str:
+    if identity is None or not identity.claims:
+        return ""
+    lines = "\n".join(f"    {name}: {value}" for name, value in identity.claims.items())
+    return (
+        f"\nGitHub issued {identity.issued} identity token(s) for this run. The latest said:\n{lines}\n"
+        "The federation rule in the Claude Console (Workload identity) must match these: its subject must fit `sub`, "
+        "its audience `aud`, and any claim it names must equal the value above. The reason for each rejected sign-in "
+        "is in that page's history."
+    )
 
 
 def flags_digest(path: Path) -> str:
@@ -132,8 +250,14 @@ def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
             "group": row["group"],
             "change": row["change_text"],
             "detail": row["detail"],
-            "latest_reading": row["as_of"],
+            "latest_date": row["as_of"],
         }
+        if row.get("latest_value"):
+            fact["latest_value"] = row["latest_value"]
+        if row.get("previous_change"):
+            fact["change_from_previous_reading"] = f"{row['previous_change']} on {row['previous_as_of']}"
+        elif row.get("previous_value"):
+            fact["previous_reading"] = f"{row['previous_value']} in {row['previous_as_of']}"
         if row["tag"]:
             fact["tag"] = row["tag"].replace("|", ", ")
         out[PERIODS[row["period"]]].append(fact)
@@ -182,7 +306,8 @@ def _call(client, messages: list[dict]):
         return client.messages.create(**kwargs)
 
 
-def _paragraphs(response) -> dict[str, str] | None:
+def _points(response) -> dict[str, list[dict[str, str]]] | None:
+    """The points in a reply, or ``None`` when the reply is not usable as it stands."""
     if response.stop_reason != "end_turn":
         return None                                  # refused, or cut off: nothing usable
     text = next((block.text for block in response.content if block.type == "text"), "")
@@ -190,28 +315,44 @@ def _paragraphs(response) -> dict[str, str] | None:
         data = json.loads(text)
     except json.JSONDecodeError:
         return None
-    if not all(isinstance(data.get(name), str) and data[name].strip() for name in PERIODS.values()):
-        return None
-    return {name: data[name].strip() for name in PERIODS.values()}
+    out: dict[str, list[dict[str, str]]] = {}
+    for name in PERIODS.values():
+        points = data.get(name) if isinstance(data, dict) else None
+        if not isinstance(points, list) or not 1 <= len(points) <= MAX_POINTS:
+            return None
+        cleaned = []
+        for point in points:
+            if not isinstance(point, dict):
+                return None
+            topic, sentence = point.get("topic"), point.get("text")
+            if not (isinstance(topic, str) and topic.strip() and isinstance(sentence, str) and sentence.strip()):
+                return None
+            cleaned.append({"topic": topic.strip(), "text": sentence.strip()})
+        out[name] = cleaned
+    return out
 
 
-def generate(client, flags: pd.DataFrame) -> tuple[dict[str, str] | None, str]:
-    """The two paragraphs and the model that wrote them, or ``None`` with the reason nothing was kept."""
+def _as_text(points: list[dict[str, str]]) -> str:
+    return " ".join(f"{point['topic']}. {point['text']}" for point in points)
+
+
+def generate(client, flags: pd.DataFrame) -> tuple[dict[str, list[dict[str, str]]] | None, str]:
+    """The points for each half and the model that wrote them, or ``None`` with the reason nothing was kept."""
     facts_by_period = facts(flags)
     feedback, reason = "", "no response"
     for _ in range(2):
         response = _call(client, _request(facts_by_period, feedback))
-        paragraphs = _paragraphs(response)
-        if paragraphs is None:
+        points = _points(response)
+        if points is None:
             reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
             if response.stop_reason == "refusal":
                 break
             continue
-        wrong = {name: unsupported_figures(paragraphs[name], facts_by_period[name]) for name in PERIODS.values()}
+        wrong = {name: unsupported_figures(_as_text(points[name]), facts_by_period[name]) for name in PERIODS.values()}
         wrong = {name: figures for name, figures in wrong.items() if figures}
         if not wrong:
-            return paragraphs, response.model
-        listed = "; ".join(f"{name} paragraph: {', '.join(figures)}" for name, figures in wrong.items())
+            return points, response.model
+        listed = "; ".join(f"{name} points: {', '.join(figures)}" for name, figures in wrong.items())
         reason = f"figures not found in the rows ({listed})"
         feedback = (
             "Your previous draft used figures that are not in the rows: " + listed + ". "
@@ -233,10 +374,11 @@ def main(argv: list[str] | None = None) -> int:
     digest = flags_digest(flags_path)
     if out_path.exists() and not args.force:
         try:
-            if json.loads(out_path.read_text(encoding="utf-8")).get("flags_digest") == digest:
+            saved = json.loads(out_path.read_text(encoding="utf-8"))
+            if saved.get("flags_digest") == digest and saved.get("format") == FORMAT:
                 print("AI summary is up to date with flags.csv; nothing to do.")
                 return 0
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, AttributeError):
             pass
     signed_in_with = credentials()
     if signed_in_with is None:
@@ -246,12 +388,14 @@ def main(argv: list[str] | None = None) -> int:
 
     import anthropic
 
+    identity = None
     try:
-        client = anthropic.Anthropic()
+        client, identity = sign_in()
         paragraphs, detail = generate(client, read_flags(flags_path))
-    except anthropic.AuthenticationError:
-        print(f"Signing in to the Anthropic API with {signed_in_with} was rejected: AI summary skipped. For federation, "
-              "the reason is in the Claude Console under Workload identity, history.")
+    except anthropic.AuthenticationError as error:
+        # The sign-in itself was accepted (or a key was sent); it is the request that was turned away.
+        print(f"The Anthropic API rejected the request made with {signed_in_with} (401): AI summary skipped. "
+              f"{error.message}{_what_the_token_said(identity)}")
         return 1
     except anthropic.RateLimitError:
         print("Rate limited by the Anthropic API after retries: AI summary skipped this run.")
@@ -262,18 +406,22 @@ def main(argv: list[str] | None = None) -> int:
     except anthropic.APIConnectionError:
         print("Could not reach the Anthropic API: AI summary skipped this run.")
         return 1
-    except anthropic.AnthropicError as error:      # e.g. the identity token file is missing or unreadable
-        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. {error}")
+    except anthropic.AnthropicError as error:      # the token exchange was refused, or there was no token to exchange
+        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. "
+              f"{error}{_what_the_token_said(identity)}")
+        return 1
+    except OSError as error:                       # GitHub did not hand over an identity token
+        print(f"Could not get an identity token from GitHub: AI summary skipped. {error}")
         return 1
     if paragraphs is None:
         print(f"No AI summary written: {detail}.")
         return 1
     out_path.write_text(
-        json.dumps({"flags_digest": digest, "generated": dt.date.today().isoformat(), "model": detail, **paragraphs},
-                   ensure_ascii=False, indent=1) + "\n",
+        json.dumps({"format": FORMAT, "flags_digest": digest, "generated": dt.date.today().isoformat(), "model": detail,
+                    **paragraphs}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",
     )
-    print(f"AI summary written: {out_path} ({sum(len(p.split()) for p in paragraphs.values())} words, model {detail})")
+    print(f"AI summary written: {out_path} ({sum(len(points) for points in paragraphs.values())} points, model {detail})")
     return 0
 
 

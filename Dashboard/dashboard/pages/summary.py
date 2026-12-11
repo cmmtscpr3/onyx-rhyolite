@@ -28,12 +28,11 @@ def render() -> None:
     palette = ui.palette()
 
     st.subheader("AI summary")
-    paragraphs = summary.ai_paragraphs(found)
-    if paragraphs:
-        for lead, text in paragraphs:
-            st.markdown(f"**{lead}** {_plain(text)}")
-    else:
+    if found.ai is None:
         st.caption("Not written yet for the latest data.")
+    else:
+        for period in summary.PERIODS:
+            st.markdown(summary.ai_markdown(found, period))
 
     sections = list(summary.SECTIONS)
     for period, heading in summary.PERIODS.items():
@@ -43,9 +42,3 @@ def render() -> None:
                 with column.container(border=True):
                     st.html(summary.section_html(found, period, section, palette))
 
-
-def _plain(text: str) -> str:
-    """Keep the model's text as text: Markdown's own characters are escaped."""
-    for character in "\\`*_{}[]<>#|$~":
-        text = text.replace(character, "\\" + character)
-    return text

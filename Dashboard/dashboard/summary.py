@@ -26,6 +26,8 @@ FLAGS_FILE = "flags.csv"
 AI_FILE = "ai_summary.json"
 #: The page's two halves, as the file names them and as the page heads them.
 PERIODS = {"month": "Monthly series", "week": "Weekly series"}
+#: The same two halves as the AI file names them.
+AI_KEYS = {"month": "monthly", "week": "weekly"}
 #: The four lists in each half: heading and the header of the change column.
 SECTIONS = {
     "up": ("Trending up", "Change"),
@@ -46,10 +48,14 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 @dataclass(frozen=True)
 class Summary:
-    """The rows to list and, when one was written for exactly these rows, the AI text."""
+    """The rows to list and, when one was written for exactly these rows, the AI text.
+
+    ``ai`` holds, for ``"monthly"`` and ``"weekly"``, a list of points, each a
+    ``topic`` and one sentence of ``text``.
+    """
 
     flags: pd.DataFrame
-    ai: dict[str, str] | None
+    ai: dict[str, list[dict[str, str]]] | None
 
     def rows(self, period: str, section: str) -> pd.DataFrame:
         chosen = self.flags[(self.flags["period"] == period) & (self.flags["section"] == section)]
@@ -87,11 +93,25 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
             data = json.loads(ai_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             data = {}
-        if data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
-            text = {key: str(data.get(key, "")).strip() for key in ("weekly", "monthly")}
-            if all(text.values()):
-                ai = text
+        if isinstance(data, dict) and data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
+            points = {key: _points(data.get(key)) for key in AI_KEYS.values()}
+            if all(points.values()):
+                ai = points
     return Summary(flags=flags, ai=ai)
+
+
+def _points(value) -> list[dict[str, str]]:
+    """One half of the AI text as points.  A file from before the text was split into points holds
+    one paragraph per half; it is shown as a single point with no topic."""
+    if isinstance(value, str):
+        return [{"topic": "", "text": value.strip()}] if value.strip() else []
+    if not isinstance(value, list):
+        return []
+    points = []
+    for item in value:
+        if isinstance(item, dict) and str(item.get("text", "")).strip():
+            points.append({"topic": str(item.get("topic", "")).strip(), "text": str(item["text"]).strip()})
+    return points
 
 
 # ---------------------------------------------------------------------------
@@ -113,10 +133,13 @@ def _css(palette: str) -> str:
 .sum-table td.sum-num {{ font-weight: 600; }}
 .sum-name {{ line-height: 1.35; }}
 .sum-tag {{ display: inline-block; margin-left: 4px; font-size: 0.72rem; color: {chrome["secondary"]}; border: 1px solid {chrome["axis"]}; border-radius: 999px; padding: 0 7px; white-space: nowrap; }}
-.sum-detail {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
+.sum-latest {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["secondary"]}; }}
+.sum-detail {{ margin-top: 1px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
 .sum-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
 .sum-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
-.sum-ai p {{ margin: 0 0 0.6rem; line-height: 1.6; max-width: 80ch; }}
+.sum-ai p {{ margin: 0.9rem 0 0.3rem; font-weight: 600; }}
+.sum-ai ul {{ margin: 0 0 0.4rem; padding-left: 1.2rem; max-width: 85ch; }}
+.sum-ai li {{ margin: 0.25rem 0; line-height: 1.5; }}
 """
 
 
@@ -194,13 +217,20 @@ def sparkline(row: dict, palette: str) -> str:
     )
 
 
-def _detail(row: dict) -> str:
-    """The line under a series' name.  Monthly sources publish with different lags, so a monthly row
-    says which month its latest reading is."""
-    detail = str(row["detail"])
-    if row["period"] != "month" or row["section"] == "regime":
-        return detail
-    return f"{detail} Latest reading {row['as_of']}." if row["section"] == "outlier" else f"{detail} · latest reading {row['as_of']}"
+def _latest(row: dict) -> str:
+    """The series' latest reading: its date, its value, and the change from the reading before.
+
+    The sources publish with different lags, so every row says which period its latest reading is.
+    """
+    value = str(row.get("latest_value", ""))
+    if not value:
+        return f"Latest reading {row['as_of']}"          # a file written before the value was carried
+    text = f"{row['as_of']}: {value}"
+    if row.get("previous_change"):
+        return f"{text}, {row['previous_change']} on {row['previous_as_of']}"
+    if row.get("previous_value"):
+        return f"{text}, from {row['previous_value']} in {row['previous_as_of']}"
+    return text
 
 
 def _row(row: dict, palette: str) -> str:
@@ -208,7 +238,8 @@ def _row(row: dict, palette: str) -> str:
     return (
         "<tr>"
         f'<td><div class="sum-name">{html.escape(str(row["series"]))}{tags}</div>'
-        f'<div class="sum-detail">{html.escape(_detail(row))}</div></td>'
+        f'<div class="sum-latest">{html.escape(_latest(row))}</div>'
+        f'<div class="sum-detail">{html.escape(str(row["detail"]))}</div></td>'
         f'<td class="sum-chart">{sparkline(row, palette)}</td>'
         f'<td class="sum-num">{html.escape(str(row["change_text"]))}</td>'
         "</tr>"
@@ -245,11 +276,39 @@ def section_html(summary: Summary, period: str, section: str, palette: str = "li
     return "".join(parts)
 
 
-def ai_paragraphs(summary: Summary) -> list[tuple[str, str]]:
-    """The AI text as (lead-in, paragraph) pairs, weekly first; empty when there is none for these rows."""
+_MARKDOWN = "\\`*_{}[]<>#|$~"
+
+
+def _plain(text: str) -> str:
+    """Keep the model's text as text in Markdown: Markdown's own characters are escaped."""
+    for character in _MARKDOWN:
+        text = text.replace(character, "\\" + character)
+    return text
+
+
+def ai_markdown(summary: Summary, period: str) -> str:
+    """The AI text for one half as a plain bulleted list, each point led by its topic in bold.
+
+    Empty when no text was written for the rows on screen.
+    """
     if summary.ai is None:
-        return []
-    return [("Weekly series.", summary.ai["weekly"]), ("Monthly series.", summary.ai["monthly"])]
+        return ""
+    lines = [f"**{PERIODS[period]}**", ""]
+    for point in summary.ai[AI_KEYS[period]]:
+        lead = f"**{_plain(point['topic'])}:** " if point["topic"] else ""
+        lines.append(f"- {lead}{_plain(point['text'])}")
+    return "\n".join(lines)
+
+
+def ai_html(summary: Summary, period: str) -> str:
+    """The same bulleted list as markup, for the offline export."""
+    if summary.ai is None:
+        return ""
+    items = []
+    for point in summary.ai[AI_KEYS[period]]:
+        lead = f"<b>{html.escape(point['topic'])}:</b> " if point["topic"] else ""
+        items.append(f"<li>{lead}{html.escape(point['text'])}</li>")
+    return f"<p>{PERIODS[period]}</p><ul>{''.join(items)}</ul>"
 
 
 def export_html(summary: Summary | None, palette: str = "light") -> str:
@@ -257,10 +316,9 @@ def export_html(summary: Summary | None, palette: str = "light") -> str:
     if summary is None:
         return ""
     parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
-    paragraphs = ai_paragraphs(summary)
-    if paragraphs:
+    if summary.ai is not None:
         parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
-        parts += [f"<p><b>{html.escape(lead)}</b> {html.escape(text)}</p>" for lead, text in paragraphs]
+        parts += [ai_html(summary, period) for period in PERIODS]
         parts.append("</div>")
     for period, heading in PERIODS.items():
         parts.append(f'<h3 class="sum-h">{heading}</h3><div class="sum-grid">')

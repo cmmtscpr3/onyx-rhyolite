@@ -21,9 +21,10 @@ FLAGS = [
          group="Inflation", as_of="Nov 2026", tag="2-year low", change="0.02", change_text="0.02%", size_text="0.02%",
          detail="Lowest level since Mar 2021."),
 ]
-GOOD = {"weekly": "Wholesale chicken is down 11.3% over 12 weeks, while red chilli in modern markets is up 19.7%.",
-        "monthly": "Core inflation, at 0.02%, is the lowest since Mar 2021."}
-BAD = {"weekly": "Wholesale chicken is down about 11% and red chilli is up 19.7%.", "monthly": GOOD["monthly"]}
+GOOD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down 11.3% over 12 weeks, against the long-run trend."},
+                   {"topic": "Chillies", "text": "Red chilli in modern markets is up 19.7%."}],
+        "monthly": [{"topic": "Core inflation", "text": "At 0.02%, the lowest since Mar 2021."}]}
+BAD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}], "monthly": GOOD["monthly"]}
 
 
 def _flags():
@@ -68,7 +69,7 @@ def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
     chicken = shown["weekly"][0]
     assert chicken == {"list": "Trending down", "series": "Chicken, wholesale", "group": "Food prices",
                        "change": "−11.3%", "detail": "35,550 → 31,550 IDR per kg",
-                       "latest_reading": "30 Nov 2026", "tag": "against long-run trend"}
+                       "latest_date": "30 Nov 2026", "tag": "against long-run trend"}
     assert "tag" not in shown["weekly"][1]                       # no empty fields
     assert shown["monthly"][0]["list"] == "Outlier to watch"
     # Ids, ranks, chart data and the regime probability stay out of the prompt.
@@ -76,9 +77,25 @@ def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
     assert "pihps." not in text and "spark" not in text and "probability" not in text
 
 
+def test_the_model_sees_the_latest_reading_and_its_change_from_the_one_before():
+    flags = _flags()
+    flags.loc[0, ["latest_value", "previous_as_of", "previous_value", "previous_change"]] = ["31,550 IDR per kg", "23 Nov 2026", "31,300 IDR per kg", "+0.8%"]
+    # A monthly rate carries the two readings and no percentage between them.
+    flags.loc[2, ["latest_value", "previous_as_of", "previous_value", "previous_change"]] = ["0.02%", "Oct 2026", "0.12%", ""]
+    shown = ai_summary.facts(flags)
+    chicken, core = shown["weekly"][0], shown["monthly"][0]
+    assert chicken["latest_date"] == "30 Nov 2026" and chicken["latest_value"] == "31,550 IDR per kg"
+    assert chicken["change_from_previous_reading"] == "+0.8% on 23 Nov 2026" and "previous_reading" not in chicken
+    assert core["latest_value"] == "0.02%" and core["previous_reading"] == "0.12% in Oct 2026"
+    assert "change_from_previous_reading" not in core
+    # So a point may quote them, and the check lets it.
+    assert ai_summary.unsupported_figures("At 31,550 on 30 Nov 2026, up 0.8% on 23 Nov 2026.", shown["weekly"]) == []
+    assert "say which month they are for" in ai_summary.SYSTEM
+
+
 def test_a_figure_must_appear_in_the_rows_as_written():
     rows = ai_summary.facts(_flags())["weekly"]
-    assert ai_summary.unsupported_figures(GOOD["weekly"], rows) == []
+    assert ai_summary.unsupported_figures(ai_summary._as_text(GOOD["weekly"]), rows) == []
     assert ai_summary.unsupported_figures("Down 11% to 31,550.", rows) == ["11"]           # rounded: not in the rows
     assert ai_summary.unsupported_figures("Down 11.3%, from 35,550 to 31,550.", rows) == []
     assert ai_summary.unsupported_figures("A fall of 4,000 IDR.", rows) == ["4000"]        # computed: not in the rows
@@ -103,7 +120,7 @@ def test_a_draft_with_a_wrong_figure_is_sent_back_once_then_dropped():
     client = FakeClient(_response(BAD), _response(GOOD))
     paragraphs, _ = ai_summary.generate(client, _flags())
     assert paragraphs == GOOD and len(client.calls) == 2
-    assert "not in the rows: weekly paragraph: 11" in client.calls[1][1]["messages"][0]["content"]
+    assert "not in the rows: weekly points: 11" in client.calls[1][1]["messages"][0]["content"]
 
     client = FakeClient(_response(BAD), _response(BAD))
     paragraphs, reason = ai_summary.generate(client, _flags())
@@ -114,9 +131,31 @@ def test_a_refusal_or_unreadable_reply_writes_nothing():
     client = FakeClient(_response("", stop_reason="refusal"))
     paragraphs, reason = ai_summary.generate(client, _flags())
     assert paragraphs is None and "refusal" in reason and len(client.calls) == 1        # a refusal is not retried
-    for reply in (_response("not json"), _response({"weekly": "Only one."}), _response(GOOD, stop_reason="max_tokens")):
+    unusable = (
+        "not json",
+        {"weekly": GOOD["weekly"]},                                              # one half missing
+        {"weekly": "A paragraph, not points.", "monthly": GOOD["monthly"]},
+        {"weekly": [], "monthly": GOOD["monthly"]},                              # a half with no point
+        {"weekly": [{"topic": "Chicken", "text": ""}], "monthly": GOOD["monthly"]},
+        {"weekly": [{"text": "No topic."}], "monthly": GOOD["monthly"]},
+        {"weekly": GOOD["weekly"] * 3, "monthly": GOOD["monthly"]},              # six points: more than a glance
+    )
+    for payload in unusable:
+        reply = _response(payload)
         paragraphs, _ = ai_summary.generate(FakeClient(reply, reply), _flags())
-        assert paragraphs is None
+        assert paragraphs is None, payload
+    cut_off = _response(GOOD, stop_reason="max_tokens")
+    assert ai_summary.generate(FakeClient(cut_off, cut_off), _flags())[0] is None
+
+
+def test_points_are_tidied_and_the_schema_asks_for_a_topic_and_a_sentence():
+    untidy = {"weekly": [{"topic": " Chicken ", "text": " Down 11.3%. "}], "monthly": GOOD["monthly"]}
+    points, _ = ai_summary.generate(FakeClient(_response(untidy)), _flags())
+    assert points["weekly"] == [{"topic": "Chicken", "text": "Down 11.3%."}]
+    item = ai_summary.SCHEMA["properties"]["weekly"]["items"]
+    assert item["required"] == ["topic", "text"] and item["additionalProperties"] is False
+    # The prompt asks for the direction once: in words or by the sign, not both.
+    assert 'not "fell −11.3%"' in ai_summary.SYSTEM and "two to four points" in ai_summary.SYSTEM
 
 
 def test_the_plain_request_is_used_where_the_fallback_option_is_refused():
@@ -139,7 +178,8 @@ def folder(tmp_path):
 
 
 SIGN_IN = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
-           "ANTHROPIC_IDENTITY_TOKEN", "ANTHROPIC_IDENTITY_TOKEN_FILE")
+           "ANTHROPIC_SERVICE_ACCOUNT_ID", "ANTHROPIC_WORKSPACE_ID", "ANTHROPIC_IDENTITY_TOKEN",
+           "ANTHROPIC_IDENTITY_TOKEN_FILE", "ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN")
 
 
 @pytest.fixture
@@ -208,6 +248,7 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     written = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
     assert written["weekly"] == GOOD["weekly"] and written["monthly"] == GOOD["monthly"]
     assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
+    assert written["format"] == ai_summary.FORMAT == 2
 
     # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
@@ -218,6 +259,14 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     extra.to_csv(folder / "flags.csv", index=False, lineterminator="\n")
     client.responses.append(_response(GOOD))
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 3
+    # A summary saved in the older shape (one paragraph per half) is written again, rows unchanged or not.
+    saved = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
+    saved.pop("format")
+    saved.update(weekly="One paragraph.", monthly="Another.")
+    (folder / ai_summary.OUTPUT_NAME).write_text(json.dumps(saved), encoding="utf-8")
+    client.responses.append(_response(GOOD))
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 4
+    assert json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))["weekly"] == GOOD["weekly"]
 
 
 def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys):
@@ -227,4 +276,101 @@ def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys
     monkeypatch.setattr(anthropic, "Anthropic", lambda: FakeClient(_response(BAD), _response(BAD)))
     assert ai_summary.main(["--summary", str(folder)]) == 1
     assert "No AI summary written" in capsys.readouterr().out
+    assert not (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+# ---------------------------------------------------------------------------
+# Signing in from a GitHub workflow
+
+
+def _jwt(**claims):
+    """A token shaped like GitHub's: only the middle part, the claims, matters here."""
+    import base64
+
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return f"header.{payload}.signature"
+
+
+RUN_CLAIMS = dict(iss="https://token.actions.githubusercontent.com", aud="https://api.anthropic.com",
+                  sub="repo:acme/indicators:ref:refs/heads/main", repository="acme/indicators", repository_owner="acme",
+                  ref="refs/heads/main", workflow="summary", event_name="workflow_dispatch", jti="one-use-id", actor="someone")
+
+
+@pytest.fixture
+def in_a_workflow(signed_out, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_FEDERATION_RULE_ID", "fdrl_test")
+    monkeypatch.setenv("ANTHROPIC_ORGANIZATION_ID", "00000000-0000-0000-0000-000000000000")
+    monkeypatch.setenv("ANTHROPIC_SERVICE_ACCOUNT_ID", "svac_test")
+    monkeypatch.setenv("ANTHROPIC_WORKSPACE_ID", "wrkspc_test")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://github.example/token?api-version=2")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request-bearer")
+    asked = []
+    monkeypatch.setattr(ai_summary, "_github_token", lambda url, bearer: (asked.append((url, bearer)), _jwt(**RUN_CLAIMS, n=len(asked)))[1])
+    return asked
+
+
+def test_the_claims_of_a_token_are_read_without_keeping_anything_secret():
+    claims = ai_summary.token_claims(_jwt(**RUN_CLAIMS))
+    assert claims["sub"] == "repo:acme/indicators:ref:refs/heads/main" and claims["workflow"] == "summary"
+    assert claims["aud"] == "https://api.anthropic.com" and claims["event_name"] == "workflow_dispatch"
+    # Only what a federation rule can match on; not the one-use id, not who pressed the button.
+    assert "jti" not in claims and "actor" not in claims
+    assert ai_summary.token_claims("not a token") == {} and ai_summary.token_claims("a.%%%.c") == {}
+
+
+def test_in_a_workflow_every_sign_in_gets_a_fresh_token_from_github(in_a_workflow):
+    assert ai_summary.credentials() == "workload identity federation"
+    identity = ai_summary.GitHubIdentity("https://github.example/token?api-version=2", "request-bearer")
+    first, second = identity(), identity()
+    # A GitHub token can be exchanged once, so the same one is never handed out twice.
+    assert first != second and identity.issued == 2
+    assert in_a_workflow == [("https://github.example/token?api-version=2", "request-bearer")] * 2
+    assert identity.claims["workflow"] == "summary" and "signature" not in json.dumps(identity.claims)
+
+
+def test_the_client_is_given_the_rule_and_the_github_token_source(in_a_workflow, monkeypatch):
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityCredentials
+
+    built = {}
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: built.update(kwargs) or "client")
+    client, identity = ai_summary.sign_in()
+    assert client == "client" and isinstance(identity, ai_summary.GitHubIdentity)
+    provider = built["credentials"]
+    assert isinstance(provider, WorkloadIdentityCredentials)
+    assert provider._federation_rule_id == "fdrl_test" and provider._organization_id == "00000000-0000-0000-0000-000000000000"
+    assert provider._service_account_id == "svac_test" and provider._workspace_id == "wrkspc_test"
+    assert provider._identity_token_provider is identity
+    # With a key in the environment the plain client is used and GitHub is not asked.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    built.clear()
+    assert ai_summary.sign_in() == ("client", None) and built == {} and in_a_workflow == []
+
+
+def test_a_rejected_sign_in_says_what_the_token_claimed(folder, in_a_workflow, monkeypatch, capsys):
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityError
+
+    class Refusing:
+        """A client whose first request triggers the exchange, which the API refuses."""
+
+        def __init__(self, credentials):
+            self.credentials = credentials
+            outer = self
+
+            class _Messages:
+                def create(self, **kwargs):
+                    outer.credentials._identity_token_provider()         # the client asks for a token to exchange
+                    raise WorkloadIdentityError("Token exchange failed (HTTP 401)", status_code=401)
+
+            self.messages = _Messages()
+            self.beta = SimpleNamespace(messages=_Messages())
+
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: Refusing(kwargs["credentials"]))
+    assert ai_summary.main(["--summary", str(folder)]) == 1
+    out = capsys.readouterr().out
+    assert "Could not sign in to the Anthropic API with workload identity federation (WorkloadIdentityError)" in out
+    assert "sub: repo:acme/indicators:ref:refs/heads/main" in out and "workflow: summary" in out
+    assert "event_name: workflow_dispatch" in out and "The federation rule in the Claude Console" in out
+    assert "signature" not in out and "request-bearer" not in out          # no token, no request credential
     assert not (folder / ai_summary.OUTPUT_NAME).exists()

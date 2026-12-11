@@ -27,7 +27,9 @@ published level.
 
 Writes to ``EarlyWarning/data/summary/`` (``Dataset/`` is only read):
 
-* ``flags.csv``           -- the listed series, one row each, as the page shows them
+* ``flags.csv``           -- the listed series, one row each, as the page shows them: the latest
+                             reading's date and value, its change from the reading before, and the
+                             figure and line that explain why the series is listed
 * ``coverage.csv``        -- series checked and the windows used, per frequency
 * ``series_outputs.csv``  -- one row per series: every number the checks produced
 * ``changepoints.csv``    -- every confirmed regime start either detector finds
@@ -418,10 +420,25 @@ def _spark(series: pd.Series, n: int, s: Settings) -> tuple[str, str, int]:
     return ";".join("" if pd.isna(v) else f"{v:.6g}" for v in tail), _day(tail.index[-1]), len(tail)
 
 
+def _value_text(value: float, unit: str) -> str:
+    return f"{_num(value)}{_unit_text(unit)}"
+
+
 def _base(a: Analysis, section: str) -> dict:
-    s = SETTINGS[a.item.freq]
-    return dict(period=s.period, section=section, rank=0, series_id=a.item.id, series=a.item.name, group=a.item.group,
-                as_of=_as_of(a.item.x.index[-1], a.item.freq))
+    """What every row carries: which series, its latest reading (date and value) and the reading before it.
+
+    The change from the reading before is a percentage of that reading, except for a monthly rate of
+    change, where the two readings are given and no percentage (it can sit near zero).
+    """
+    s, item = SETTINGS[a.item.freq], a.item
+    latest, previous = float(item.value.iloc[-1]), float(item.value.iloc[-2])
+    change = "" if item.kind == "rate" or not previous > 0 else _pct((latest / previous - 1) * 100)
+    return dict(
+        period=s.period, section=section, rank=0, series_id=item.id, series=item.name, group=item.group,
+        as_of=_as_of(item.value.index[-1], item.freq), latest_value=_value_text(latest, item.unit),
+        previous_as_of=_as_of(item.value.index[-2], item.freq), previous_value=_value_text(previous, item.unit),
+        previous_change=change,
+    )
 
 
 def _trend_row(a: Analysis) -> dict:
@@ -430,7 +447,8 @@ def _trend_row(a: Analysis) -> dict:
     tags = (["newly trending"] if t["new"] else []) + (["against long-run trend"] if t["against_long_run"] else [])
     return dict(
         _base(a, t["side"]), tag="|".join(tags), change=round(t["actual"], 1), change_text=_pct(t["actual"]),
-        size_text=_pct(abs(t["actual"])).lstrip("+"), detail=_readings(t["from_value"], float(item.value.iloc[-1]), item.unit),
+        size_text=_pct(abs(t["actual"])).lstrip("+"),
+        detail=f"{s.trend} {s.period}s earlier: {_value_text(t['from_value'], item.unit)}",
         probability="", spark=spark, spark_end=end, spark_mark=max(0, n - 1 - s.trend), spark_unit=item.unit, spark_what="level",
     )
 
@@ -478,7 +496,8 @@ def _outlier_row(a: Analysis) -> dict:
 
 
 FLAG_COLUMNS = (
-    "period", "section", "rank", "series_id", "series", "group", "as_of", "tag", "change", "change_text", "size_text",
+    "period", "section", "rank", "series_id", "series", "group", "as_of", "latest_value", "previous_as_of", "previous_value",
+    "previous_change", "tag", "change", "change_text", "size_text",
     "detail", "probability", "spark", "spark_end", "spark_mark", "spark_unit", "spark_what",
 )
 

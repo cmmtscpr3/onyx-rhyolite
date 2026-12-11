@@ -12,7 +12,8 @@ import pandas as pd
 from dashboard import summary
 
 COLUMNS = [
-    "period", "section", "rank", "series_id", "series", "group", "as_of", "tag", "change", "change_text", "size_text",
+    "period", "section", "rank", "series_id", "series", "group", "as_of", "latest_value", "previous_as_of", "previous_value",
+    "previous_change", "tag", "change", "change_text", "size_text",
     "detail", "probability", "spark", "spark_end", "spark_mark", "spark_unit", "spark_what",
 ]
 
@@ -20,8 +21,9 @@ COLUMNS = [
 def _row(rank, series, *, period="week", section="up", change="+1.0%", tag="", spark="1;2;;4;5", mark=2):
     return dict(
         period=period, section=section, rank=rank, series_id=f"id.{rank}", series=series, group="Food prices",
-        as_of="30 Nov 2026", tag=tag, change="1.0", change_text=change, size_text=change.lstrip("+"),
-        detail="10.00 → 11.00 IDR per kg", probability="", spark=spark, spark_end="2026-11-30", spark_mark=mark,
+        as_of="30 Nov 2026", latest_value="11.00 IDR per kg", previous_as_of="23 Nov 2026", previous_value="10.00 IDR per kg",
+        previous_change="+10.0%", tag=tag, change="1.0", change_text=change, size_text=change.lstrip("+"),
+        detail="12 weeks earlier: 9.00 IDR per kg", probability="", spark=spark, spark_end="2026-11-30", spark_mark=mark,
         spark_unit="IDR per kg", spark_what="level",
     )
 
@@ -78,21 +80,30 @@ def test_a_list_shows_five_rows_and_folds_the_rest(tmp_path):
     assert "None." in empty and "<table" not in empty and '<span class="sum-count">0</span>' in empty
 
 
-def test_rows_carry_their_tags_and_the_line_under_the_name(tmp_path):
-    rows = [
-        _row(1, "Garlic, wholesale", section="down", change="−6.3%", tag="newly trending|against long-run trend"),
-        _row(1, "Core inflation, m-to-m", period="month", section="outlier", change="0.02%", tag="2-year low"),
-        _row(1, "E-money float", period="month", section="up"),
-    ]
+def test_rows_carry_their_tags_their_latest_reading_and_the_line_under_it(tmp_path):
+    rate = _row(1, "Core inflation, m-to-m", period="month", section="outlier", change="0.02%", tag="2-year low")
+    rate.update(as_of="Nov 2026", latest_value="0.02%", previous_as_of="Oct 2026", previous_value="0.12%", previous_change="",
+                detail="Lowest level since Mar 2021.")
+    rows = [_row(1, "Garlic, wholesale", section="down", change="−6.3%", tag="newly trending|against long-run trend"), rate]
     found = _write(tmp_path, rows)
     weekly = summary.section_html(found, "week", "down")
     assert weekly.count('class="sum-tag"') == 2 and "against long-run trend" in weekly
-    assert "10.00 → 11.00 IDR per kg</div>" in weekly          # weekly rows share one date: no "latest reading"
+    # Under the name: the latest reading's date and value with its change from the reading before...
+    assert '<div class="sum-latest">30 Nov 2026: 11.00 IDR per kg, +10.0% on 23 Nov 2026</div>' in weekly
+    # ...then the line that explains why the series is listed, and the figure it is listed for.
+    assert '<div class="sum-detail">12 weeks earlier: 9.00 IDR per kg</div>' in weekly
     assert "−6.3%" in weekly
-    # Monthly sources publish with different lags, so a monthly row says which month it is.
-    assert "· latest reading 30 Nov 2026" in summary.section_html(found, "month", "up")
+    # A monthly rate gives the two readings, with no percentage between them.
     outlier = summary.section_html(found, "month", "outlier")
-    assert "Latest reading 30 Nov 2026." in outlier and "Last 2 years" in outlier and ">Latest<" in outlier
+    assert '<div class="sum-latest">Nov 2026: 0.02%, from 0.12% in Oct 2026</div>' in outlier
+    assert "Lowest level since Mar 2021." in outlier and "Last 2 years" in outlier and ">Latest<" in outlier
+
+
+def test_a_file_from_before_the_latest_value_was_carried_still_shows_the_date(tmp_path):
+    old = [column for column in COLUMNS if column not in ("latest_value", "previous_as_of", "previous_value", "previous_change")]
+    pd.DataFrame([_row(1, "Rice")])[old].to_csv(tmp_path / summary.FLAGS_FILE, index=False, lineterminator="\n")
+    markup = summary.section_html(summary.load(tmp_path), "week", "up")
+    assert '<div class="sum-latest">Latest reading 30 Nov 2026</div>' in markup
 
 
 def test_text_from_the_file_is_escaped(tmp_path):
@@ -118,17 +129,37 @@ def test_the_small_chart_colours_the_part_the_flag_is_about(tmp_path):
 
 
 def test_ai_text_is_shown_only_for_the_rows_it_was_written_from(tmp_path):
-    text = {"weekly": "Chicken is down.", "monthly": "Payments keep growing."}
+    text = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices fell 11.3%."}, {"topic": "Chillies", "text": "Up <sharply> & *unevenly*."}],
+            "monthly": [{"topic": "Payments", "text": "Growth is slowing."}]}
     found = _write(tmp_path, [_row(1, "Rice")], text)
-    assert summary.ai_paragraphs(found) == [("Weekly series.", "Chicken is down."), ("Monthly series.", "Payments keep growing.")]
-    assert "Chicken is down." in summary.export_html(found)
+    assert found.ai == text
+    # Each half is a plain bulleted list, every point led by its topic in bold.
+    weekly = summary.ai_markdown(found, "week").split("\n")
+    assert weekly[:2] == ["**Weekly series**", ""]
+    assert weekly[2] == "- **Chicken:** Wholesale prices fell 11.3%."
+    # The model's text stays text: Markdown's own characters are escaped.
+    assert weekly[3] == "- **Chillies:** Up \\<sharply\\> & \\*unevenly\\*."
+    assert summary.ai_markdown(found, "month") == "**Monthly series**\n\n- **Payments:** Growth is slowing."
+    exported = summary.export_html(found)
+    assert "AI summary" in exported and exported.count("<li>") == 3
+    assert "<p>Weekly series</p><ul><li><b>Chicken:</b> Wholesale prices fell 11.3%.</li>" in exported
+    assert "&lt;sharply&gt; &amp; *unevenly*" in exported and "<sharply>" not in exported
     # Written from other rows, half written, or unreadable: no text, and the tables still load.
-    for stale in (dict(ai=text, digest="0" * 64), dict(ai={"weekly": "Only this."})):
+    for stale in (dict(ai=text, digest="0" * 64), dict(ai={"weekly": text["weekly"]}), dict(ai={"weekly": [], "monthly": text["monthly"]})):
         found = _write(tmp_path, [_row(1, "Rice")], **stale)
-        assert found.ai is None and summary.ai_paragraphs(found) == []
+        assert found.ai is None and summary.ai_markdown(found, "week") == "" and summary.ai_html(found, "week") == ""
         assert "AI summary" not in summary.export_html(found)
     (tmp_path / summary.AI_FILE).write_text("{not json", encoding="utf-8")
     assert summary.load(tmp_path).ai is None
+    (tmp_path / summary.AI_FILE).write_text("[1, 2]", encoding="utf-8")
+    assert summary.load(tmp_path).ai is None
+
+
+def test_a_summary_saved_as_paragraphs_still_shows(tmp_path):
+    """Files written before the text was split into points hold one paragraph per half."""
+    found = _write(tmp_path, [_row(1, "Rice")], {"weekly": "Chicken is down.", "monthly": "Payments keep growing."})
+    assert found.ai == {"weekly": [{"topic": "", "text": "Chicken is down."}], "monthly": [{"topic": "", "text": "Payments keep growing."}]}
+    assert summary.ai_markdown(found, "week") == "**Weekly series**\n\n- Chicken is down."
 
 
 def test_the_cache_key_changes_when_either_file_does(tmp_path):

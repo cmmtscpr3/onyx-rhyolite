@@ -79,6 +79,9 @@ def test_summary_page_heads_its_two_halves_and_lists_four_things_in_each():
     # Four lists under each half, each one block of markup.
     blocks = [block.proto.body for block in at.get("html")]
     assert len(blocks) == 8
+    # The AI summary, when one is on file for these rows, is a bulleted list for each half.
+    lists = [block.value for block in at.markdown if block.value.startswith(("**Monthly series**", "**Weekly series**"))]
+    assert len(lists) in (0, 2) and all("\n- " in text for text in lists)
     for title in ("Trending up", "Trending down", "Possible new regimes", "Outliers to watch"):
         assert sum(title in block for block in blocks) == 2, title
 
