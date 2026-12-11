@@ -16,6 +16,7 @@ python Dashboard/export_html.py                 # Dashboard/dist/indonesia-indic
 | Section | Page | Series file(s) |
 |---|---|---|
 | Overview | Updatedness of the datasets in the sidebar, in its order, each marked official or exploratory | all |
+| Overview | [Prototype] AI summary and update statistics: what stands out in the latest monthly and weekly data, under a short AI-written summary | `EarlyWarning/data/summary/` |
 | Food prices | PIHPS weekly food prices, 31 commodities at three market levels | `Dataset/Food Prices/PIHPS/**` |
 | Inflation | BPS Inflation: headline year-on-year and month-on-month, the province table, BI's components | `Dataset/BPS-Inflation/*.csv` |
 | Bank Indonesia | Payment system transactions: one tab each for SPIP's e-money, cards, and currency and BI-RTGS, then ASPI's QRIS (transcribed, monthly), one chart at a time | `bi_emoney`, `bi_card_transactions`, `bi_payment_system`, `qris_transactions` |
@@ -57,9 +58,10 @@ above the bar does not repeat it.
 The BPS Inflation page reads the four CSVs uploaded by hand under
 `Dataset/BPS-Inflation/` (BPS's table exports and a long file of Bank
 Indonesia's disaggregation), parsed directly rather than through the
-collectors' sink, and shows them on three tabs. **Headline** puts the
-year-on-year and month-on-month rates on one axis, with a multiselect to show
-either or both; it has no Show-as switch, since a percentage change of a rate
+collectors' sink, and shows them on three tabs. **Overall** puts the
+year-on-year and month-on-month rates on one axis, with BI's volatile food
+component (month-on-month) beside them, and a multiselect to show any of the
+three; it has no Show-as switch, since a percentage change of a rate
 says nothing. **Provinces** is a table that lists Indonesia and then the 38
 provinces by their latest year-on-year rate, one column per month with the
 newest first, and **colours a cell red when the province's rate is above
@@ -68,6 +70,20 @@ BI's headline, core, administered prices and volatile food, month-on-month;
 the months BI left blank break the line rather than being filled. Values keep
 BPS's two decimals. The offline export, which has no styled table, carries
 the latest month's province ranking as a bar chart in the same colours.
+
+The **[Prototype] AI summary and update statistics** page, directly under
+Overview, is not a dataset's page: it lists what stands out across the monthly
+series (payments, consumer survey, inflation) and the weekly PIHPS prices. Each
+half has four lists: series **trending up**, series **trending down**,
+**possible new regimes** and **outliers to watch**, each row with the series,
+a small chart of its recent history and the change, largest move first; a list
+shows five rows and folds the rest under *Show all*. Above them sit two
+paragraphs written by Claude from exactly those rows. Nothing is worked out in
+the app: `EarlyWarning/ews/summary.py` runs the checks and
+`EarlyWarning/ews/ai_summary.py` writes the text, both from the `summary`
+workflow after each collection, and the page reads their files. The text is
+shown only when it was written from the rows on screen; otherwise the page
+says it has not been written yet. See `EarlyWarning/README.md` for the checks.
 
 The ibid page is the exception to the one-line-chart-per-group rule. Its rows
 are lots, not a series, so its one chart over time is drawn from the auction
@@ -143,6 +159,10 @@ any file's size or modification time changes, so:
 - **Locally**: `git pull` then reload the browser tab; the sidebar shows when
   the data files last changed.
 
+The summary page reads `EarlyWarning/data/summary/`, which the `summary`
+workflow rewrites and commits after each collection, so it follows the data
+the same way.
+
 The offline file is not committed (it is several megabytes and would change
 with every collection). Build it with `export_html.py`, or in the app press
 **Prepare offline HTML** in the sidebar and download it. It opens with no
@@ -164,6 +184,7 @@ Dashboard/
     figures.py           the line chart, the weekly pair, the ranked bar and the range box (Plotly)
     theme.py             palette and Plotly template
     charts.py            data + choices -> a chart with its table (no Streamlit)
+    summary.py           reads the update statistics and AI summary; lays out their lists (no Streamlit)
     export.py            the offline HTML
     ui.py                Streamlit pieces shared by pages, including the filter bar
     pages/               one module per page, each with render()

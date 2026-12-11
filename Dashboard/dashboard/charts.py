@@ -240,7 +240,17 @@ INFLATION_KEY = "bps_inflation"
 INFLATION_UNIT = "percent"
 #: BPS publishes the rates to two decimals.
 INFLATION_DECIMALS = 2
-INFLATION_LABELS = {"yoy": "Year-on-year", "mtm": "Month-on-month"}
+#: Volatile food is one of Bank Indonesia's components (month-on-month).  It
+#: can be drawn beside the headline rates as well as on the components tab,
+#: since it is the part of inflation the weekly food prices speak to.
+VOLATILE_FOOD = "volatile_food"
+#: The series the headline chart offers, in the order they take their colours.
+HEADLINE_SERIES: tuple[str, ...] = (*data.INFLATION_MEASURES, VOLATILE_FOOD)
+INFLATION_LABELS = {
+    "yoy": "Year-on-year",
+    "mtm": "Month-on-month",
+    VOLATILE_FOOD: "Volatile food, month-on-month",
+}
 COMPONENT_LABELS = {
     "headline": "Headline",
     "core": "Core",
@@ -292,18 +302,27 @@ def _inflation_chart(
     )
 
 
+def headline_frame(inflation: data.Inflation) -> pd.DataFrame:
+    """The headline rates with BI's volatile food component beside them."""
+    frame = inflation.national
+    if "volatile" in inflation.components.columns and not inflation.components.empty:
+        frame = frame.join(inflation.components["volatile"].rename(VOLATILE_FOOD), how="outer")
+    return frame
+
+
 def inflation_chart(
     inflation: data.Inflation,
     *,
-    measures: Sequence[str] = data.INFLATION_MEASURES,
+    measures: Sequence[str] = HEADLINE_SERIES,
     since_year: int | None = None,
     palette: str = "light",
     title: str | None = None,
 ) -> Chart:
-    """Headline inflation, year-on-year and month-on-month on one axis."""
+    """Headline inflation year-on-year and month-on-month, and volatile food
+    month-on-month, on one axis."""
     return _inflation_chart(
-        inflation.national,
-        data.INFLATION_MEASURES,
+        headline_frame(inflation),
+        HEADLINE_SERIES,
         measures,
         INFLATION_LABELS,
         key="Overall",

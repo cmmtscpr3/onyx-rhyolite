@@ -1,0 +1,600 @@
+series_id,name,frequency,detector,start,value_at_start,in_recent_window
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2009-08-01,42.192305,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2014-03-01,87.018594,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2014-11-01,104.311901,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2018-05-01,180.136375,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2018-12-01,161.329105,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2021-06-01,213.990705,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2023-09-01,281.34816,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,PELT,2011-12-01,63.38531,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,PELT,2014-08-01,99.892455,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,PELT,2017-07-01,151.473713,False
+bi_card_transactions.atm_debit.cards,ATM/debit cards in issue,monthly,PELT,2022-04-01,237.35283,False
+bi_card_transactions.atm_debit.value,ATM/debit transaction value,monthly,Bayesian changepoint (Normal-Gamma),2009-08-01,151817.301,False
+bi_card_transactions.atm_debit.value,ATM/debit transaction value,monthly,PELT,2011-07-01,221876.612,False
+bi_card_transactions.atm_debit.value,ATM/debit transaction value,monthly,PELT,2013-12-01,358384.8491,False
+bi_card_transactions.atm_debit.value,ATM/debit transaction value,monthly,PELT,2017-05-01,540310.6855,False
+bi_card_transactions.atm_debit.volume,ATM/debit transaction volume,monthly,PELT,2011-06-01,186019.563,False
+bi_card_transactions.atm_debit.volume,ATM/debit transaction volume,monthly,PELT,2013-12-01,324053.412,False
+bi_card_transactions.atm_debit.volume,ATM/debit transaction volume,monthly,PELT,2017-05-01,490852.836,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2013-01-01,14.591371,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2017-05-01,17.21139,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2020-03-01,17.603573,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2021-09-01,16.520839,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2011-02-01,13.803196,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2014-11-01,15.979352,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2023-08-01,17.81686,False
+bi_card_transactions.credit.value,Credit card transaction value,monthly,Bayesian changepoint (Normal-Gamma),2020-01-01,28590.79302,False
+bi_card_transactions.credit.value,Credit card transaction value,monthly,Bayesian changepoint (Normal-Gamma),2022-06-01,26617.70127,False
+bi_card_transactions.credit.value,Credit card transaction value,monthly,PELT,2010-11-01,14447.66777,False
+bi_card_transactions.credit.value,Credit card transaction value,monthly,PELT,2014-04-01,20724.13265,False
+bi_card_transactions.credit.value,Credit card transaction value,monthly,PELT,2022-11-01,29773.27156,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,Bayesian changepoint (Normal-Gamma),2020-02-01,27379.481,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2012-11-01,18748.16893,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2015-06-01,24440.007,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2022-11-01,30205.708,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2024-07-01,39830.879,False
+bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2015-06-01,697.9719406,False
+bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,9274.08848,False
+bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2021-11-01,8399.02458,False
+bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2022-07-01,9861.577314,False
+bi_emoney.float_funds,E-money float,monthly,PELT,2015-05-01,735.4803824,False
+bi_emoney.float_funds,E-money float,monthly,PELT,2017-10-01,1728.026715,False
+bi_emoney.float_funds,E-money float,monthly,PELT,2019-10-01,6441.90765,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2016-05-01,689.5091563,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2019-10-01,2691.86187,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2022-07-01,3621.298654,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2023-05-01,3710.60908,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,PELT,2015-03-01,472.9296668,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,PELT,2017-10-01,1342.973351,False
+bi_emoney.float_funds_bank,"E-money float, bank issuers",monthly,PELT,2021-12-01,5678.84989,False
+bi_emoney.float_funds_nonbank,"E-money float, non-bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2015-06-01,186.0184151,False
+bi_emoney.float_funds_nonbank,"E-money float, non-bank issuers",monthly,Bayesian changepoint (Normal-Gamma),2020-10-01,4592.0964,False
+bi_emoney.float_funds_nonbank,"E-money float, non-bank issuers",monthly,PELT,2017-06-01,311.9211516,False
+bi_emoney.float_funds_nonbank,"E-money float, non-bank issuers",monthly,PELT,2019-05-01,2483.9096,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2010-11-01,7.314991,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2014-02-01,36.816353,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2015-11-01,44.540498,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2018-01-01,97.163539,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2020-04-01,412.05587,False
+bi_emoney.instruments,E-money instruments,monthly,Bayesian changepoint (Normal-Gamma),2023-01-01,709.074721,False
+bi_emoney.instruments,E-money instruments,monthly,PELT,2011-12-01,14.299726,False
+bi_emoney.instruments,E-money instruments,monthly,PELT,2017-11-01,113.722577,False
+bi_emoney.instruments,E-money instruments,monthly,PELT,2020-09-01,393.904001,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2014-02-01,15.23353774,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2015-06-01,18.281497,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2016-08-01,24.42375884,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2019-07-01,56.246157,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2021-06-01,74.107346,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,86.403766,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2023-07-01,96.035034,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,Bayesian changepoint (Normal-Gamma),2024-04-01,107.1395,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,PELT,2015-03-01,17.34499614,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,PELT,2017-10-01,37.73879239,False
+bi_emoney.instruments_chip,"E-money instruments, chip-based",monthly,PELT,2021-12-01,79.576206,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2014-02-01,21.58281526,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2015-11-01,24.612533,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2016-10-01,20.31237771,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2017-12-01,49.09446948,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,289.986546,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2023-01-01,618.328441,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,PELT,2017-11-01,73.72956237,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,PELT,2020-04-01,349.059136,False
+bi_emoney.value,E-money transaction value,monthly,Bayesian changepoint (Normal-Gamma),2018-11-01,13071.07895,False
+bi_emoney.value,E-money transaction value,monthly,Bayesian changepoint (Normal-Gamma),2019-09-01,34185.17834,False
+bi_emoney.value,E-money transaction value,monthly,PELT,2013-01-01,369.7338574,False
+bi_emoney.value,E-money transaction value,monthly,PELT,2018-01-01,7584.841091,False
+bi_emoney.value,E-money transaction value,monthly,PELT,2022-04-01,89049.07676,False
+bi_emoney.value_purchase,E-money purchase value,monthly,Bayesian changepoint (Normal-Gamma),2018-04-01,3352.893647,False
+bi_emoney.value_purchase,E-money purchase value,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,37832.33579,False
+bi_emoney.value_purchase,E-money purchase value,monthly,PELT,2012-06-01,168.1102991,False
+bi_emoney.value_purchase,E-money purchase value,monthly,PELT,2017-12-01,1957.289586,False
+bi_emoney.value_purchase,E-money purchase value,monthly,PELT,2021-04-01,22848.14359,False
+bi_emoney.value_topup,E-money top-up value,monthly,Bayesian changepoint (Normal-Gamma),2018-11-01,5440.61487,False
+bi_emoney.value_topup,E-money top-up value,monthly,Bayesian changepoint (Normal-Gamma),2019-09-01,17192.56373,False
+bi_emoney.value_topup,E-money top-up value,monthly,Bayesian changepoint (Normal-Gamma),2022-10-01,69128.05062,False
+bi_emoney.value_topup,E-money top-up value,monthly,PELT,2017-05-01,1205.164811,False
+bi_emoney.value_topup,E-money top-up value,monthly,PELT,2019-01-01,45954.68834,False
+bi_emoney.value_topup,E-money top-up value,monthly,PELT,2022-10-01,69128.05062,False
+bi_emoney.volume,E-money transaction volume,monthly,Bayesian changepoint (Normal-Gamma),2009-12-01,2037.268,False
+bi_emoney.volume,E-money transaction volume,monthly,Bayesian changepoint (Normal-Gamma),2015-05-01,57966.419,False
+bi_emoney.volume,E-money transaction volume,monthly,Bayesian changepoint (Normal-Gamma),2019-12-01,704987.342,False
+bi_emoney.volume,E-money transaction volume,monthly,Bayesian changepoint (Normal-Gamma),2021-04-01,628781.506,False
+bi_emoney.volume,E-money transaction volume,monthly,PELT,2012-02-01,5733.102,False
+bi_emoney.volume,E-money transaction volume,monthly,PELT,2015-03-01,34342.547,False
+bi_emoney.volume,E-money transaction volume,monthly,PELT,2018-01-01,248886.839,False
+bi_emoney.volume,E-money transaction volume,monthly,PELT,2022-10-01,1222590.26,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,Bayesian changepoint (Normal-Gamma),2009-12-01,2037.268,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,Bayesian changepoint (Normal-Gamma),2015-05-01,53703.513,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,603692.665,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,Bayesian changepoint (Normal-Gamma),2024-11-01,899334.862,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,PELT,2012-02-01,5733.102,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,PELT,2014-12-01,26154.071,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,PELT,2017-12-01,163301.28,False
+bi_emoney.volume_purchase,E-money purchase volume,monthly,PELT,2024-08-01,922440.744,False
+bi_emoney.volume_topup,E-money top-up volume,monthly,Bayesian changepoint (Normal-Gamma),2019-12-01,157698.878,False
+bi_emoney.volume_topup,E-money top-up volume,monthly,Bayesian changepoint (Normal-Gamma),2021-04-01,164919.304,False
+bi_emoney.volume_topup,E-money top-up volume,monthly,Bayesian changepoint (Normal-Gamma),2023-12-01,445268.475,False
+bi_emoney.volume_topup,E-money top-up volume,monthly,PELT,2017-05-01,10812.454,False
+bi_emoney.volume_topup,E-money top-up volume,monthly,PELT,2019-08-01,123922.558,False
+bi_payment_system.currency_in_circulation,Currency in circulation,monthly,Bayesian changepoint (Normal-Gamma),2016-04-01,435295.81,False
+bi_payment_system.currency_in_circulation,Currency in circulation,monthly,PELT,2016-06-01,511294.54,False
+bi_payment_system.currency_in_circulation,Currency in circulation,monthly,PELT,2020-05-01,684962.67,False
+bi_payment_system.currency_in_circulation,Currency in circulation,monthly,PELT,2023-12-01,975918.6986,False
+bi_payment_system.demand_deposits_rupiah,Rupiah demand deposits,monthly,PELT,2016-03-01,644524.29,False
+bi_payment_system.demand_deposits_rupiah,Rupiah demand deposits,monthly,PELT,2020-03-01,1028328.1,False
+bi_payment_system.demand_deposits_rupiah,Rupiah demand deposits,monthly,PELT,2021-12-01,1450966.55,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2013-09-01,16.282678,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2015-11-01,22.147201,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2016-10-01,15.710797,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2017-12-01,41.016961,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,283.32367,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2022-05-01,532.912619,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2023-04-01,637.936571,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,PELT,2017-11-01,65.824247,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,PELT,2020-04-01,342.719188,False
+bi_payment_system.narrow_money,Narrow money (M1),monthly,PELT,2015-06-01,2096983.995,False
+bi_payment_system.narrow_money,Narrow money (M1),monthly,PELT,2017-12-01,2857012.079,False
+bi_payment_system.narrow_money,Narrow money (M1),monthly,PELT,2021-10-01,4077722.361,False
+bi_payment_system.rtgs.value,RTGS value,monthly,PELT,2014-07-01,9445921.745,False
+bi_payment_system.rtgs.value,RTGS value,monthly,PELT,2020-07-01,13380199.46,False
+bi_payment_system.rtgs.volume,RTGS volume,monthly,Bayesian changepoint (Normal-Gamma),2017-09-01,842.892,False
+bi_payment_system.rtgs.volume,RTGS volume,monthly,PELT,2015-01-01,957.938,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-01-13,14050,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-05-04,13950,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2021-03-29,13650,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-08-28,14400,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-11-20,14850,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-09-02,16050,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-07,15700,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2026-08-03,16450,True
+pihps.modern.01_beras,"Rice, modern markets",weekly,PELT,2021-03-29,13650,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,PELT,2023-04-10,14050,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,PELT,2024-02-26,15300,False
+pihps.modern.01_beras,"Rice, modern markets",weekly,PELT,2025-07-14,16000,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-07-08,40300,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-09-14,38150,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,43350,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,PELT,2019-03-11,39350,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,PELT,2022-01-17,40700,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,PELT,2023-06-19,43150,False
+pihps.modern.02_daging_ayam,"Chicken, modern markets",weekly,PELT,2025-12-08,45950,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-01-20,150150,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-11-07,164150,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-30,162850,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,PELT,2019-12-30,148450,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,PELT,2021-01-04,153950,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,PELT,2022-02-14,161800,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,PELT,2024-08-26,164150,False
+pihps.modern.03_daging_sapi,"Beef, modern markets",weekly,PELT,2025-12-22,169000,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-06-10,27650,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-07-03,33800,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-02-19,31850,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-01,35050,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-09,32450,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-03-24,34250,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2022-05-09,29650,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2022-12-12,32300,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2024-12-23,34100,False
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2026-06-22,33600,True
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-22,68350,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-10-05,44550,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-08-15,70600,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-10-03,54250,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-08-07,53400,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-11-20,42850,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-05-20,67500,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-09-30,45850,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-09-01,67700,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2026-07-06,66100,True
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2019-04-15,43300,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2020-04-06,55000,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2020-08-24,51250,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2022-06-27,59500,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2022-09-12,58500,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2023-09-04,47900,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-01-01,48750,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-04-22,58450,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-08-05,55150,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2025-01-06,56250,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-10-21,41300,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-02-17,56900,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-04-27,57300,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-17,32600,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-05-09,39700,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-07-31,50350,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-05-13,57400,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-23,54100,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-28,58350,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2019-04-15,40500,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2020-02-10,51300,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2020-07-06,38450,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2021-03-22,36100,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2023-05-22,43050,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2024-03-25,53250,False
+pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,PELT,2025-09-15,53350,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-05-11,65100,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-23,67500,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2019-06-17,60750,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2020-05-18,58250,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2020-12-21,64350,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2021-06-21,62200,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2021-12-13,67600,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2022-06-20,85000,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2022-10-24,78650,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2023-11-27,85950,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2024-09-23,80850,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2025-01-06,79650,False
+pihps.modern.07_cabai_merah,"Red chilli, modern markets",weekly,PELT,2026-10-12,97700,True
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-06-03,68700,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-08,60200,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-12-14,60800,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2021-03-29,106450,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2021-11-29,61650,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-01-10,94900,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-07-18,110400,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-10-09,68400,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-03-04,90500,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-30,82200,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-03-31,110150,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-12-08,90050,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2019-05-20,68250,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2020-05-18,60850,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2021-01-04,71450,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2021-09-06,66000,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2021-12-13,81550,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2022-10-24,78700,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2023-11-13,84700,False
+pihps.modern.08_cabai_rawit,"Bird's eye chilli, modern markets",weekly,PELT,2026-09-14,103200,True
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-05-06,15050,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-10-26,16150,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2021-09-20,17600,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-01-24,21350,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-04-25,25300,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-06-20,26000,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-01-06,21550,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-28,23100,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,PELT,2020-10-19,16650,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,PELT,2021-10-04,17850,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,PELT,2022-04-04,23850,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,PELT,2022-09-26,23500,False
+pihps.modern.09_minyak_goreng,"Cooking oil, modern markets",weekly,PELT,2026-04-27,23100,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-02-11,13250,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-05-11,14900,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-10,13850,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-01-10,13300,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-10-09,15100,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2023-12-25,16500,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-01-06,18650,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-28,19450,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,PELT,2022-04-18,14150,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,PELT,2023-11-20,15750,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,PELT,2024-04-22,17750,False
+pihps.modern.10_gula_pasir,"Sugar, modern markets",weekly,PELT,2025-03-31,19850,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-12-23,11500,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-02-15,11800,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-08-21,13600,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-03-25,15950,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-02-17,15250,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,PELT,2022-12-19,12550,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,PELT,2023-09-25,14350,False
+pihps.traditional.01_beras,"Rice, traditional markets",weekly,PELT,2025-06-30,15700,False
+pihps.traditional.02_daging_ayam,"Chicken, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-31,30150,False
+pihps.traditional.02_daging_ayam,"Chicken, traditional markets",weekly,PELT,2020-11-09,35000,False
+pihps.traditional.02_daging_ayam,"Chicken, traditional markets",weekly,PELT,2025-09-08,38100,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-12-16,118050,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-22,118100,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-08-16,124000,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-02-14,125100,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-08-15,134000,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-05-01,133850,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-11-18,135300,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-28,136800,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-02-09,140500,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,146200,True
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2021-04-12,122050,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2022-04-04,131350,False
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2026-02-16,142050,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-03-04,23950,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-12-21,28850,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-06-13,29250,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-06-12,31750,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-02-05,29100,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-03-25,32450,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-23,31650,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-02-03,29950,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-04-06,32650,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2022-05-16,32000,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2025-10-06,31150,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2026-05-18,30500,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-07-01,37100,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-09-30,22800,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-15,50800,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-10,33150,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-05-09,39100,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-07-25,59100,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-09-12,36750,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-07-10,40450,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-10-23,26750,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-15,42900,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-08-26,28250,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,51050,True
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-03-30,41250,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-07-13,38050,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2021-08-30,31600,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2022-02-14,35300,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2023-08-14,32450,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2023-12-11,34050,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2024-07-22,33350,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2024-11-11,39200,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2026-07-27,40400,True
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-05-27,41050,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-10-07,31350,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-02-17,50100,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-07-27,22850,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-11-23,28850,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-04-26,30200,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-05-23,32050,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-07-11,29550,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-12-05,27500,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-07-31,42350,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-12-04,37600,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-05-13,46500,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-08-05,42250,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,47250,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-06-23,41900,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-05-25,38600,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-07-06,44350,True
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2019-03-18,31300,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020-06-15,27700,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020-10-26,29050,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2023-05-01,35850,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2024-03-18,43400,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2025-06-16,42100,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-04-22,35850,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-06-24,53100,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-15,52300,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-12-09,35750,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2019-05-06,41950,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2020-03-16,36450,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2020-10-05,42800,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2021-05-24,35350,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2021-11-08,41500,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2022-06-06,57550,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2022-10-03,50550,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2023-10-30,53000,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2024-03-25,50150,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2024-09-09,40850,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2024-12-23,45400,False
+pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,PELT,2026-09-14,65500,True
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-05-18,32400,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-10-19,34400,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-01-25,67600,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-06-27,82350,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2019-07-01,47400,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2020-02-24,39850,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2020-12-07,58150,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2021-08-09,44950,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2021-11-29,52100,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2023-04-03,47650,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2023-10-09,50850,False
+pihps.traditional.08_cabai_rawit,"Bird's eye chilli, traditional markets",weekly,PELT,2026-08-31,74100,True
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-12-16,13350,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-03-23,13750,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-10-04,16300,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-01-17,20350,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-06-13,23700,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-10-24,19100,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-03-02,21350,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2020-10-26,14300,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2021-10-25,17250,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2022-03-21,22200,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2022-08-01,20900,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2024-11-25,20200,False
+pihps.traditional.09_minyak_goreng,"Cooking oil, traditional markets",weekly,PELT,2026-04-06,22050,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-12-30,13900,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-04-20,18400,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-03,14800,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-10-12,14350,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-01-04,14400,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2021-10-11,14000,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-06-13,15350,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-09-11,15500,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-01-01,17700,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-05-20,18850,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,PELT,2020-03-02,15350,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,PELT,2020-06-29,15600,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,PELT,2022-03-14,14800,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,PELT,2023-11-13,16800,False
+pihps.traditional.10_gula_pasir,"Sugar, traditional markets",weekly,PELT,2025-01-13,18850,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-06-03,10750,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-08-08,10800,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-02-12,14200,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-03-25,15050,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-06-24,14300,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-08-12,14350,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2022-12-19,11650,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2023-09-25,13400,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2025-06-30,14700,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-05-04,22650,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-09-07,24100,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2020-11-09,28100,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2021-12-27,30150,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2022-08-08,28700,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2023-05-01,29900,False
+pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2025-09-22,32750,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-06-10,114300,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-05-17,117850,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-08-16,117050,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-03-07,119100,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-05-23,126200,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,PELT,2021-04-12,114550,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,PELT,2022-04-11,122650,False
+pihps.wholesale.03_daging_sapi,"Beef, wholesale",weekly,PELT,2026-02-16,132950,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-10-25,20100,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-03-07,21350,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-06-12,29100,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-04-01,29650,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-12-30,28600,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-04-06,29500,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,PELT,2022-05-02,25100,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,PELT,2025-10-06,28250,False
+pihps.wholesale.04_telur_ayam,"Eggs, wholesale",weekly,PELT,2026-05-11,27350,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-10-07,15850,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-06-15,45000,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-08-10,25050,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-07-25,51400,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-09-19,28200,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-07-10,32500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-10-30,19300,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-01-22,32950,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-04-22,43950,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-08-26,21500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2020-04-06,32950,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2020-07-20,28500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2021-08-30,23450,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2022-02-14,26600,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2023-08-14,25500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2023-12-11,26500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2024-07-22,26100,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2024-11-11,30900,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2026-07-20,32500,True
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-02-11,17400,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-05-20,38450,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-02-17,43550,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-08-31,19550,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-04-25,25750,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-07-04,21300,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-12-12,20500,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-08-07,34500,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-11-27,31050,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-07-22,35600,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,39750,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-07-28,32500,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,35500,True
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-08-17,31300,True
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2019-03-18,23250,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2020-06-08,22400,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2020-10-26,20850,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2023-03-13,27650,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2024-03-11,35100,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2025-06-16,33800,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-05-13,31250,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2019-06-24,40350,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2019-05-06,27450,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2020-03-23,26050,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2020-10-05,30500,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2021-05-17,29650,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2021-11-08,31250,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2022-06-13,51750,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2022-10-03,40950,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2023-11-06,45650,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-03-25,43800,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-09-16,30100,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-12-30,37400,False
+pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2026-09-14,53450,True
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-05-25,23900,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-10-19,23750,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-07-08,41500,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-11-25,37700,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2020-04-27,27600,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2020-12-14,39050,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2021-04-19,48100,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2025-01-06,55700,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2025-05-05,49600,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2025-12-08,51300,False
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2026-09-07,67250,True
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-10-11,15450,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-04-11,21850,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-10-10,17050,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2019-12-30,11950,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2021-01-11,13400,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2021-10-18,15650,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2022-03-28,19950,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2022-08-01,18750,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2024-11-25,18700,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-04-13,16850,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-07-27,13200,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-12-13,12650,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2022-05-02,13900,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-09-11,14150,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2023-12-25,16350,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-05-20,17400,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,PELT,2020-03-09,14400,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,PELT,2020-06-29,13950,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,PELT,2022-01-24,13300,False
+pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,PELT,2023-11-13,15450,False
+survey.ikk,Consumer confidence (IKK),monthly,Bayesian changepoint (Normal-Gamma),2020-03-01,113.8,False
+survey.ikk,Consumer confidence (IKK),monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,124.7,False
+survey.ikk,Consumer confidence (IKK),monthly,PELT,2017-03-01,121.5,False
+survey.ikk,Consumer confidence (IKK),monthly,PELT,2020-03-01,113.8,False
+survey.ikk,Consumer confidence (IKK),monthly,PELT,2021-10-01,113.4,False
+survey.ike,Current economic conditions (IKE),monthly,Bayesian changepoint (Normal-Gamma),2020-04-01,62.8,False
+survey.ike,Current economic conditions (IKE),monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,111.7,False
+survey.ike,Current economic conditions (IKE),monthly,PELT,2015-04-01,98.9,False
+survey.ike,Current economic conditions (IKE),monthly,PELT,2017-02-01,105.2,False
+survey.ike,Current economic conditions (IKE),monthly,PELT,2020-03-01,103.3,False
+survey.ike,Current economic conditions (IKE),monthly,PELT,2022-05-01,116.4,False
+survey.iek,Consumer expectations (IEK),monthly,Bayesian changepoint (Normal-Gamma),2012-07-01,122,False
+survey.iek,Consumer expectations (IEK),monthly,Bayesian changepoint (Normal-Gamma),2020-02-01,129.8,False
+survey.iek,Consumer expectations (IEK),monthly,Bayesian changepoint (Normal-Gamma),2022-12-01,127.3,False
+survey.iek,Consumer expectations (IEK),monthly,PELT,2017-03-01,134.4,False
+survey.iek,Consumer expectations (IEK),monthly,PELT,2020-03-01,124.3,False
+survey.iek,Consumer expectations (IEK),monthly,PELT,2021-10-01,134.9,False
+survey.ipsi,Current income index,monthly,Bayesian changepoint (Normal-Gamma),2020-04-01,63.5,False
+survey.ipsi,Current income index,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,119.8,False
+survey.ipsi,Current income index,monthly,PELT,2015-04-01,118.2,False
+survey.ipsi,Current income index,monthly,PELT,2020-04-01,63.5,False
+survey.ipsi,Current income index,monthly,PELT,2022-05-01,125.3,False
+survey.iklk,Job availability index,monthly,Bayesian changepoint (Normal-Gamma),2020-04-01,41.2,False
+survey.iklk,Job availability index,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,112.2,False
+survey.iklk,Job availability index,monthly,PELT,2020-04-01,41.2,False
+survey.iklk,Job availability index,monthly,PELT,2021-11-01,96.3,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,Bayesian changepoint (Normal-Gamma),2020-05-01,73.2,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,103.1,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,PELT,2015-04-01,94.3,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,PELT,2017-01-01,105.4,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,PELT,2020-04-01,83.7,False
+survey.durable_goods_purchase,Durable goods purchases,monthly,PELT,2022-05-01,110.2,False
+survey.ieku,Business activity expectations,monthly,Bayesian changepoint (Normal-Gamma),2020-02-01,134.1,False
+survey.ieku,Business activity expectations,monthly,Bayesian changepoint (Normal-Gamma),2022-12-01,124.6,False
+survey.ieku,Business activity expectations,monthly,PELT,2016-07-01,131.7,False
+survey.ieku,Business activity expectations,monthly,PELT,2020-03-01,126.2,False
+survey.ieku,Business activity expectations,monthly,PELT,2021-10-01,134.7,False
+survey.ieklk,Job availability expectations,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,136.2,False
+survey.ieklk,Job availability expectations,monthly,PELT,2017-02-01,117,False
+survey.ieklk,Job availability expectations,monthly,PELT,2021-10-01,133.4,False
+survey.iep,Income expectations,monthly,Bayesian changepoint (Normal-Gamma),2020-02-01,143.9,False
+survey.iep,Income expectations,monthly,Bayesian changepoint (Normal-Gamma),2022-01-01,139.6,False
+survey.iep,Income expectations,monthly,PELT,2017-03-01,144.1,False
+survey.iep,Income expectations,monthly,PELT,2020-03-01,138.2,False
+survey.iep,Income expectations,monthly,PELT,2021-10-01,136.7,False
+survey.expenditure_share.consumption,Share of income spent,monthly,Bayesian changepoint (Normal-Gamma),2014-12-01,69.2,False
+survey.expenditure_share.consumption,Share of income spent,monthly,Bayesian changepoint (Normal-Gamma),2017-04-01,65.1,False
+survey.expenditure_share.consumption,Share of income spent,monthly,PELT,2021-01-01,73.2,False
+survey.expenditure_share.saving,Share of income saved,monthly,Bayesian changepoint (Normal-Gamma),2020-12-01,20.8,False
+survey.expenditure_share.saving,Share of income saved,monthly,PELT,2017-01-01,20.1,False
+survey.expenditure_share.saving,Share of income saved,monthly,PELT,2021-01-01,15.3,False
+survey.expenditure_share.loan_instalment,Share of income on loan instalments,monthly,Bayesian changepoint (Normal-Gamma),2017-01-01,16.9,False
+survey.expenditure_share.loan_instalment,Share of income on loan instalments,monthly,PELT,2018-12-01,12.3,False
+survey.expenditure_share.loan_instalment,Share of income on loan instalments,monthly,PELT,2021-04-01,9.7,False
+survey.expenditure_share.loan_instalment,Share of income on loan instalments,monthly,PELT,2024-07-01,10.7,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2013-06-01,5.882632765,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2014-05-01,7.60223954,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2015-03-01,6.385693895,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2016-04-01,3.608448636,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2022-02-01,2.056115478,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,Bayesian changepoint (Normal-Gamma),2022-10-01,5.72563357,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,PELT,2013-07-01,8.605929874,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,PELT,2015-11-01,4.907078647,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,PELT,2020-05-01,2.148396307,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,PELT,2022-04-01,3.488185039,False
+inflation.yoy,"Headline inflation, year-on-year",monthly,PELT,2023-06-01,3.527936455,False
+inflation.core,"Core inflation, m-to-m",monthly,Bayesian changepoint (Normal-Gamma),2015-04-01,0.24,False
+inflation.core,"Core inflation, m-to-m",monthly,PELT,2019-10-01,0.17,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,Bayesian changepoint (Normal-Gamma),2013-01-01,0.2,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,Bayesian changepoint (Normal-Gamma),2014-12-01,6.1,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,Bayesian changepoint (Normal-Gamma),2018-10-01,0.32,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,Bayesian changepoint (Normal-Gamma),2022-05-01,0.48,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,PELT,2013-05-01,0.96,False
+inflation.administered,"Administered prices inflation, m-to-m",monthly,PELT,2017-07-01,0.07,False

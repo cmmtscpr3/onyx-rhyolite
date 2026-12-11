@@ -4,7 +4,8 @@ The plan is in [WORKPLAN.md](WORKPLAN.md), progress in [CHECKLIST.md](CHECKLIST.
 and the Phase 1 design in [DataFoundation/](DataFoundation/).
 
 This folder also holds the **Phase 1 code** (`ews/`), which turns the collected data into clean, validated,
-log-transformed datasets in `data/`.
+log-transformed datasets in `data/`, and the **update statistics** (`ews/summary.py`, `ews/ai_summary.py`) behind the
+dashboard's "[Prototype] AI summary and update statistics" page.
 
 ## Scope of the code
 
@@ -20,13 +21,16 @@ log-transformed datasets in `data/`.
 ## Install, run, test
 
 ```bash
-pip install -r EarlyWarning/requirements.txt   # pandas, numpy, openpyxl, pytest
+pip install -r EarlyWarning/requirements.txt   # pandas, numpy, openpyxl, pytest; and for the summary: scipy,
+                                               # statsmodels, pymannkendall, hampel, ruptures, anthropic
 
 cd EarlyWarning
 python -m ews.run                       # writes to EarlyWarning/data/
 python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
-pytest                                  # 37 tests, about 25 seconds, offline against the real Dataset/
+python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
+python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
+pytest                                  # 67 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -46,6 +50,46 @@ The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
 | `calendar.py` | Fixes the dates: weekly → Monday of the ISO week, plus the Sunday week-ending date; fills gaps with empty rows; adds days in month | `data/steps/02_calendar.csv` |
 | `validate.py`, pass 2 | Checks missing periods, zeros and negatives, unit switches and one-off spikes; applies `data_issues.csv`; marks provisional periods | `data/steps/03_validated.csv` |
 | `transform.py` | Per-day adjustment for flows, then log for every series | `data/steps/04_transformed.csv` = `data/observations.csv` |
+
+## Update statistics and AI summary
+
+`ews/summary.py` looks at every series as it stands after a collection and lists the ones that stand out, separately
+for the monthly and the weekly series. It covers the 54 series of the pipeline (in logs, flows per day) plus 12
+consumer-survey series and 4 inflation series, which it reads through the dashboard's loaders and analyses on their
+published level.
+
+| List | Rule |
+|---|---|
+| Trending up / down | Robust STL takes out the seasonal pattern, then a Mann-Kendall test (Hamed-Rao, 5%) on the last **6 months / 12 weeks**. A series is listed only if the published figure moved the same way over that window; the change shown is that actual percentage change. Month-on-month inflation rates are not trend-tested. |
+| Possible new regimes | Bayesian online changepoint detection (Normal-Gamma) on the Hampel-filtered series gives, after the latest reading, the probability that the series is in a regime that began in the last **12 months / 26 weeks**, against the old one continuing. Listed at **20%** or more; the row shows the move since the most likely start. |
+| Outliers to watch | The latest change is at least **3 robust standard deviations** from the median change of the past **2 years**, or the latest reading is the highest or lowest in at least **2 years** (judged on the year-on-year change for series in logs, on the level otherwise). |
+
+Every list is sorted by the size of the change, largest first. The detectors (`ews/detectors.py`) are the ones from
+the time-series notebook, moved into the package unchanged: the Hampel filter with its floor, BOCD with the
+Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
+thresholds above, are constants at the top of `detectors.py` and `summary.py`.
+
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two short paragraphs written from the listed rows and
+nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
+is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
+dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
+
+Both run from `.github/workflows/summary.yml` after every collection and whenever a file under `Dataset/` is changed
+by hand. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
+short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow
+carries the identifiers of the federation rule (not secrets); the rule itself, which says that runs from this
+repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. A
+rejected sign-in only says "Authentication failed"; the reason is in that page's history. Run by hand on a computer,
+the script takes `ANTHROPIC_API_KEY` from the environment instead; with no credentials at all it says so and exits
+cleanly.
+
+| File in `data/summary/` | One row per | Use |
+|---|---|---|
+| `flags.csv` | listed series | **What the dashboard page shows** |
+| `ai_summary.json` | (one file) | The two paragraphs, the model, and the digest of the `flags.csv` they describe |
+| `coverage.csv` | frequency | Series checked, latest readings, windows, and how many trends were left out |
+| `series_outputs.csv` | series | Every number the three checks produced, for review |
+| `changepoints.csv` | confirmed regime start | Every start the Bayesian detector and PELT find over the whole history |
 
 ## Concept notebooks (`notebooks/`)
 

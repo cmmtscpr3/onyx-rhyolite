@@ -14,6 +14,7 @@ DATASET = REPO_ROOT / "Dataset"
 CONSUMPTION = DATASET / "Consumption"
 FOOD_PRICES = DATASET / "Food Prices" / "PIHPS"
 COLLECTORS = REPO_ROOT / "Collectors"
+DASHBOARD = REPO_ROOT / "Dashboard"
 
 # Settings kept in git next to the code.
 INVENTORY = EWS_ROOT / "Scope" / "indicator_inventory.csv"
@@ -21,6 +22,8 @@ DATA_ISSUES = EWS_ROOT / "data_issues.csv"
 
 # Outputs: the datasets the early warning system uses.
 DATA_OUT = EWS_ROOT / "data"
+# The summary the dashboard's "[Prototype] AI summary and update statistics" page reads.
+SUMMARY_OUT = DATA_OUT / "summary"
 
 
 def collectors_importable() -> None:
@@ -33,6 +36,19 @@ def collectors_importable() -> None:
     """
     if str(COLLECTORS) not in sys.path:
         sys.path.insert(0, str(COLLECTORS))
+
+
+def dashboard_importable() -> None:
+    """Make the ``dashboard`` package importable, for its data loaders only.
+
+    The summary also covers the consumer survey and the inflation rates,
+    which the Phase 1 inventory does not.  The dashboard already reads those
+    files (and derives the year-on-year rate), so its loaders are reused
+    rather than re-implemented.  ``dashboard.data`` needs pandas only; nothing
+    of Streamlit or Plotly is imported.
+    """
+    if str(DASHBOARD) not in sys.path:
+        sys.path.insert(0, str(DASHBOARD))
 
 
 def relative(path: Path) -> str:

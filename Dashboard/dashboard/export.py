@@ -17,7 +17,7 @@ import pandas as pd
 import plotly.io as pio
 from plotly.offline import get_plotlyjs
 
-from . import catalogue, charts, definitions, transform
+from . import catalogue, charts, definitions, summary, transform
 from .catalogue import Dataset, Group
 from .theme import CHROME, STATUS
 
@@ -210,7 +210,10 @@ def build_offline_html(bundle: charts.Bundle, *, now: dt.datetime | None = None,
     meta += f" · {bundle.fingerprint.files} data files, last changed {bundle.fingerprint.newest.astimezone(WIB):%d %b %Y}"
     parts.append(f'<header class="top"><h1>Indonesia Indicators</h1><p class="meta">{html.escape(meta)}</p></header>')
 
+    found = summary.load()
     toc = ['<a href="#overview">Overview</a>']
+    if found is not None:
+        toc.append('<a href="#summary">Summary</a>')
     for section in catalogue.SECTIONS[1:]:
         datasets = catalogue.datasets_in(section)
         if not datasets:
@@ -226,6 +229,11 @@ def build_offline_html(bundle: charts.Bundle, *, now: dt.datetime | None = None,
     )
     parts.append(_freshness_html(bundle, built.date()))
     parts.append("</section>")
+
+    if found is not None:
+        parts.append(f'<section class="dataset" id="summary"><h2>{html.escape(summary.TITLE)}</h2>')
+        parts.append(summary.export_html(found))
+        parts.append("</section>")
 
     for dataset, chart_list in charts.default_charts(bundle, palette="light"):
         latest = charts.latest_observation(bundle, dataset)

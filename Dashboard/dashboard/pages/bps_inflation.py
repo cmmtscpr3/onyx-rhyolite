@@ -1,7 +1,8 @@
 """BPS inflation: headline rates, the province table and BI's components.
 
 Three tabs, each with its own bordered filter bar: headline inflation with
-the year-on-year and month-on-month rates together or one at a time; the
+the year-on-year and month-on-month rates, and volatile food month-on-month
+beside them, together or one at a time; the
 provinces' year-on-year rates month by month, red where a province runs
 above Indonesia and green where it runs below; and Bank Indonesia's
 disaggregation month-on-month.  The Show-as switch the other pages carry is
@@ -43,11 +44,14 @@ def _headline(inflation: data.Inflation) -> None:
         left, right = st.columns([6, 2], vertical_alignment="bottom")
         measures = left.multiselect(
             "Measure",
-            options=list(data.INFLATION_MEASURES),
-            default=list(data.INFLATION_MEASURES),
+            options=list(charts.HEADLINE_SERIES),
+            default=list(charts.HEADLINE_SERIES),
             format_func=lambda m: charts.INFLATION_LABELS[m],
             key=f"{KEY}:headline:measures",
-            help="Either rate on its own, or both together on the one axis.",
+            help=(
+                "Any of the rates on its own, or together on the one axis. "
+                "Volatile food is Bank Indonesia's component, also on the Components tab."
+            ),
         )
         since = ui.since_control(right, "From", ui.years_available(inflation.national.index), f"{KEY}:headline:since")
     if not measures:

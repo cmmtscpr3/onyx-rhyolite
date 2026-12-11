@@ -1,0 +1,123 @@
+# Update statistics and AI summary for the dashboard's "[Prototype] AI summary
+# and update statistics" page
+#
+# Runs after every collection, and whenever a dataset is changed by hand (the
+# inflation CSVs are uploaded, not collected).  It re-runs the checks on the
+# data as it now stands and, when the rows they list have changed, asks Claude
+# for a new two-paragraph summary of them.  The results are committed under
+# EarlyWarning/data/summary/, which the dashboard reads.
+#
+# The AI summary signs in to the Claude API with Workload Identity Federation:
+# GitHub issues this run a short-lived identity token, and the Anthropic client
+# exchanges it for access.  No API key is stored anywhere.  The identifiers
+# under `env:` below say which federation rule to use; they are not secrets.
+# The rule itself (which repository and branch may sign in, as which service
+# account, with what scope) lives in the Claude Console under Workload
+# identity, and that is also where a rejected sign-in explains itself: a
+# failure here only ever says "Authentication failed".
+#
+# If the sign-in or the API call fails, the run still updates the statistics;
+# the page then shows the tables with no summary text.
+#
+# NOTE: like the collection workflows, `workflow_run` and `push` fire only from
+# the copy of this file on the repository's DEFAULT branch.  `workflow_dispatch`
+# runs from any branch, and checks out and pushes TARGET_BRANCH regardless.
+# A commit made by a workflow does not start another workflow, so this cannot
+# trigger itself, and the collectors' own commits are picked up by
+# `workflow_run` rather than by `push`.
+name: summary
+
+on:
+  workflow_run:
+    workflows: [collect-weekly, collect-monthly, collect-quarterly, collect-inflation]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "Dataset/**"
+  workflow_dispatch:
+    inputs:
+      force_ai:
+        description: "Write a new AI summary even if the statistics have not changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # the run commits the refreshed summary back
+  id-token: write        # lets the run ask GitHub for the identity token it signs in with
+
+concurrency:
+  group: summary
+  cancel-in-progress: false   # two runs must never write the same files
+
+env:
+  TARGET_BRANCH: main
+  # Workload Identity Federation: identifiers, not secrets.  The same ones as
+  # in the sign-in test that passed (anthropic-wif-test).
+  ANTHROPIC_FEDERATION_RULE_ID: fdrl_01Mr5za9PjNRTpxEFtepkozG
+  ANTHROPIC_ORGANIZATION_ID: 096e645e-375b-4284-a703-305bcce75bfb
+  ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01TCeJ9rBRrjQZetsny5gtWD
+  ANTHROPIC_WORKSPACE_ID: wrkspc_01CPWwA3jixVCAU3ZELWgBUN
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0        # a shallow clone cannot rebase before pushing
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: EarlyWarning/requirements.txt
+
+      - run: pip install -r EarlyWarning/requirements.txt
+
+      # Exits 1, writing nothing, if the data does not pass the pipeline's validation.
+      - name: Update statistics
+        id: statistics
+        working-directory: EarlyWarning
+        run: python -m ews.summary
+
+      # Does nothing when the rows have not changed.  A failure here (sign-in,
+      # API error, or a draft whose figures do not match the rows) turns the
+      # run red but does not stop the statistics being committed.
+      #
+      # GitHub's identity token can be used once and lasts about five minutes,
+      # so it is fetched immediately before the step that uses it.  It goes to
+      # a file outside the checkout and is never printed.
+      - name: AI summary
+        id: ai
+        working-directory: EarlyWarning
+        run: |
+          curl -sS --fail -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+          python -m ews.ai_summary $FORCE
+        env:
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-identity-token
+          FORCE: ${{ inputs.force_ai && '--force' || '' }}
+
+      - name: Commit the summary
+        if: ${{ !cancelled() && steps.statistics.outcome == 'success' }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain EarlyWarning/data/summary)" ]; then
+            echo "no change to the summary"; exit 0
+          fi
+          # The summary folder only: a robot must never commit a stray build artefact.
+          git add EarlyWarning/data/summary
+          git commit -m "Update statistics: $(date -u +%Y-%m-%d)"
+          # Rebase before pushing so a collector's commit landing first does not
+          # fail the run; retry because two schedules can just overlap.
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$TARGET_BRANCH" \
+              && git push origin HEAD:"$TARGET_BRANCH" && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

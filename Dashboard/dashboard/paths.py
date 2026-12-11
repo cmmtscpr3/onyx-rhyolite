@@ -19,6 +19,8 @@ CONSUMPTION = DATASET / "Consumption"
 FOOD_PRICES = DATASET / "Food Prices" / "PIHPS"
 BPS_INFLATION = DATASET / "BPS-Inflation"
 COLLECTORS = REPO_ROOT / "Collectors"
+#: The update statistics the early warning code writes after each collection.
+SUMMARY = REPO_ROOT / "EarlyWarning" / "data" / "summary"
 DIST = DASHBOARD_ROOT / "dist"
 
 

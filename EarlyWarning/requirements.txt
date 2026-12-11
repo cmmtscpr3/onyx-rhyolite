@@ -1,7 +1,18 @@
-# Early warning system, Phase 1 data foundation.
+# Early warning system.
 # The PIHPS workbooks are read through the collectors' own reader (Collectors/collectors),
 # which needs openpyxl; nothing else from Collectors/requirements.txt is required.
 pandas>=2.2
 numpy
 openpyxl>=3.1
 pytest
+
+# Update statistics (ews.summary): seasonal adjustment, trend test, outlier and change detectors
+scipy>=1.11
+statsmodels>=0.14      # STL
+pymannkendall>=1.4     # Mann-Kendall, Hamed-Rao version
+hampel>=1.0            # Hampel filter (the 1.x result object with medians and thresholds)
+ruptures>=1.1          # PELT
+
+# AI summary (ews.ai_summary): signs in with Workload Identity Federation in the workflow,
+# or with ANTHROPIC_API_KEY on a computer
+anthropic>=2.20
