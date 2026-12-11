@@ -77,8 +77,9 @@ series (payments, consumer survey, inflation) and the weekly PIHPS prices. Each
 half has four lists: series **trending up**, series **trending down**,
 **possible new regimes** and **outliers to watch**, each row with the series,
 a small chart of its recent history and the change, largest move first; a list
-shows five rows and folds the rest under *Show all*. Above them sit two
-paragraphs written by Claude from exactly those rows. Nothing is worked out in
+shows five rows and folds the rest under *Show all*. Above them sit two cards
+of short points, one per half, written by Claude from exactly those rows: each
+point is a topic of a few words over one sentence. Nothing is worked out in
 the app: `EarlyWarning/ews/summary.py` runs the checks and
 `EarlyWarning/ews/ai_summary.py` writes the text, both from the `summary`
 workflow after each collection, and the page reads their files. The text is

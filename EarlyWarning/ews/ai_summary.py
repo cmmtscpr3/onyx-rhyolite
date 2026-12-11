@@ -4,11 +4,12 @@
     python -m ews.ai_summary                  # reads data/summary/flags.csv, writes data/summary/ai_summary.json
     python -m ews.ai_summary --force          # write a new one even if the flags have not changed
 
-Claude writes two short paragraphs, one on the weekly series and one on the
-monthly series, from the rows ``ews.summary`` listed and from nothing else.
-Before anything is saved, every figure in the text is checked against those
-rows; a text with a figure that is not in them is thrown away and asked for
-once more, then given up on.  The page shows the tables either way.
+Claude writes a few short points on the weekly series and a few on the
+monthly series, each a topic and one sentence, from the rows ``ews.summary``
+listed and from nothing else.  Before anything is saved, every figure in the
+text is checked against those rows; a text with a figure that is not in them
+is thrown away and asked for once more, then given up on.  The page shows the
+tables either way.
 
 The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
@@ -49,6 +50,11 @@ MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
 OUTPUT_NAME = "ai_summary.json"
+#: Shape of the saved file.  2: each half is a list of points, each a topic and one sentence
+#: (1 was one paragraph per half).  A file in an older shape is written again.
+FORMAT = 2
+#: A half has at least one point and no more than this many.
+MAX_POINTS = 5
 PERIODS = {"week": "weekly", "month": "monthly"}
 SECTION_NAMES = {
     "up": "Trending up", "down": "Trending down", "regime": "Possible new regime", "outlier": "Outlier to watch",
@@ -68,25 +74,46 @@ is the actual percentage change of the published figure over that window.
 - A tag of "against long-run trend" means the series' whole history trends the other way; "newly trending" means it \
 was not trending one period earlier.
 
-Write two paragraphs of plain prose, one for the weekly series and one for the monthly series, each two to four \
-sentences. Lead with what matters most: large moves, moves against the long-run trend, possible new regimes, and \
-several related series moving together. Routine growth that every period shows deserves at most one clause.
+Write, for the weekly series and for the monthly series, two to four points, the most important first. A reader \
+should be able to take in each point at a glance:
+- `topic`: one to three words naming what the point is about, such as a commodity, a group of series or a kind of \
+signal ("Chicken", "Chillies", "E-money", "Consumer survey").
+- `text`: one sentence of at most 28 words that reads naturally under that topic. Do not repeat the topic as the \
+sentence's first words.
+
+Lead with what matters most: large moves, moves against the long-run trend, possible new regimes, and several related \
+series moving together. Put related series in one point, not one point each. Routine growth that every period shows \
+deserves at most one short point, and none if there is something more important to say.
 
 Rules:
 - Use only the rows you are given. Do not explain why something moved, do not forecast, and do not give advice.
-- Copy every figure exactly as it appears in the rows, including its sign and decimals. Do not round, combine or \
-compute new figures. Write counts and other small numbers as words.
+- Copy the digits of every figure exactly as they appear in the rows. Do not round, combine or compute new figures. \
+Write counts and other small numbers as words.
+- Give a direction once: either in words or with the sign, never both. Write "fell 11.3%" or "−11.3%", not \
+"fell −11.3%".
+- Write "y/y" as "on a year earlier".
 - Name series the way the rows name them, shortened only where the meaning stays clear.
 - Say "may have entered a new regime" or similar for the regime rows; they are possibilities, not findings.
-- If a list is empty, do not mention it. If there are no rows at all for a paragraph, write one sentence saying \
-nothing stands out.
-- No headings, bullet points or bold text."""
+- If there are no rows at all for a half, give it one point with the topic "Nothing new" saying nothing stands out.
+- Plain text only: no bullet characters, bold or other markup."""
 
+_POINTS = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string", "description": "One to three words naming what the point is about."},
+            "text": {"type": "string", "description": "One sentence, at most 28 words."},
+        },
+        "required": ["topic", "text"],
+        "additionalProperties": False,
+    },
+}
 SCHEMA = {
     "type": "object",
     "properties": {
-        "weekly": {"type": "string", "description": "The paragraph on the weekly series."},
-        "monthly": {"type": "string", "description": "The paragraph on the monthly series."},
+        "weekly": {**_POINTS, "description": "Two to four points on the weekly series, most important first."},
+        "monthly": {**_POINTS, "description": "Two to four points on the monthly series, most important first."},
     },
     "required": ["weekly", "monthly"],
     "additionalProperties": False,
@@ -269,7 +296,8 @@ def _call(client, messages: list[dict]):
         return client.messages.create(**kwargs)
 
 
-def _paragraphs(response) -> dict[str, str] | None:
+def _points(response) -> dict[str, list[dict[str, str]]] | None:
+    """The points in a reply, or ``None`` when the reply is not usable as it stands."""
     if response.stop_reason != "end_turn":
         return None                                  # refused, or cut off: nothing usable
     text = next((block.text for block in response.content if block.type == "text"), "")
@@ -277,28 +305,44 @@ def _paragraphs(response) -> dict[str, str] | None:
         data = json.loads(text)
     except json.JSONDecodeError:
         return None
-    if not all(isinstance(data.get(name), str) and data[name].strip() for name in PERIODS.values()):
-        return None
-    return {name: data[name].strip() for name in PERIODS.values()}
+    out: dict[str, list[dict[str, str]]] = {}
+    for name in PERIODS.values():
+        points = data.get(name) if isinstance(data, dict) else None
+        if not isinstance(points, list) or not 1 <= len(points) <= MAX_POINTS:
+            return None
+        cleaned = []
+        for point in points:
+            if not isinstance(point, dict):
+                return None
+            topic, sentence = point.get("topic"), point.get("text")
+            if not (isinstance(topic, str) and topic.strip() and isinstance(sentence, str) and sentence.strip()):
+                return None
+            cleaned.append({"topic": topic.strip(), "text": sentence.strip()})
+        out[name] = cleaned
+    return out
 
 
-def generate(client, flags: pd.DataFrame) -> tuple[dict[str, str] | None, str]:
-    """The two paragraphs and the model that wrote them, or ``None`` with the reason nothing was kept."""
+def _as_text(points: list[dict[str, str]]) -> str:
+    return " ".join(f"{point['topic']}. {point['text']}" for point in points)
+
+
+def generate(client, flags: pd.DataFrame) -> tuple[dict[str, list[dict[str, str]]] | None, str]:
+    """The points for each half and the model that wrote them, or ``None`` with the reason nothing was kept."""
     facts_by_period = facts(flags)
     feedback, reason = "", "no response"
     for _ in range(2):
         response = _call(client, _request(facts_by_period, feedback))
-        paragraphs = _paragraphs(response)
-        if paragraphs is None:
+        points = _points(response)
+        if points is None:
             reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
             if response.stop_reason == "refusal":
                 break
             continue
-        wrong = {name: unsupported_figures(paragraphs[name], facts_by_period[name]) for name in PERIODS.values()}
+        wrong = {name: unsupported_figures(_as_text(points[name]), facts_by_period[name]) for name in PERIODS.values()}
         wrong = {name: figures for name, figures in wrong.items() if figures}
         if not wrong:
-            return paragraphs, response.model
-        listed = "; ".join(f"{name} paragraph: {', '.join(figures)}" for name, figures in wrong.items())
+            return points, response.model
+        listed = "; ".join(f"{name} points: {', '.join(figures)}" for name, figures in wrong.items())
         reason = f"figures not found in the rows ({listed})"
         feedback = (
             "Your previous draft used figures that are not in the rows: " + listed + ". "
@@ -320,10 +364,11 @@ def main(argv: list[str] | None = None) -> int:
     digest = flags_digest(flags_path)
     if out_path.exists() and not args.force:
         try:
-            if json.loads(out_path.read_text(encoding="utf-8")).get("flags_digest") == digest:
+            saved = json.loads(out_path.read_text(encoding="utf-8"))
+            if saved.get("flags_digest") == digest and saved.get("format") == FORMAT:
                 print("AI summary is up to date with flags.csv; nothing to do.")
                 return 0
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, AttributeError):
             pass
     signed_in_with = credentials()
     if signed_in_with is None:
@@ -362,11 +407,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No AI summary written: {detail}.")
         return 1
     out_path.write_text(
-        json.dumps({"flags_digest": digest, "generated": dt.date.today().isoformat(), "model": detail, **paragraphs},
-                   ensure_ascii=False, indent=1) + "\n",
+        json.dumps({"format": FORMAT, "flags_digest": digest, "generated": dt.date.today().isoformat(), "model": detail,
+                    **paragraphs}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",
     )
-    print(f"AI summary written: {out_path} ({sum(len(p.split()) for p in paragraphs.values())} words, model {detail})")
+    print(f"AI summary written: {out_path} ({sum(len(points) for points in paragraphs.values())} points, model {detail})")
     return 0
 
 

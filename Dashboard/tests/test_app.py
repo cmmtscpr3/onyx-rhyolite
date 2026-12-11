@@ -76,9 +76,12 @@ def test_summary_page_heads_its_two_halves_and_lists_four_things_in_each():
     assert not at.exception, [e.message for e in at.exception]
     assert at.title[0].value == "[Prototype] AI summary and update statistics"
     assert [heading.value for heading in at.subheader] == ["AI summary", "Monthly series", "Weekly series"]
-    # Four lists under each half, each one block of markup.
+    # Four lists under each half, each one block of markup; the AI summary, when one is on file for
+    # these rows, is two more: a card of points for each half.
     blocks = [block.proto.body for block in at.get("html")]
-    assert len(blocks) == 8
+    cards = [block for block in blocks if "sum-ai" in block.split("</style>")[-1]]
+    assert len(cards) in (0, 2) and len(blocks) == 8 + len(cards)
+    blocks = [block for block in blocks if block not in cards]
     for title in ("Trending up", "Trending down", "Possible new regimes", "Outliers to watch"):
         assert sum(title in block for block in blocks) == 2, title
 

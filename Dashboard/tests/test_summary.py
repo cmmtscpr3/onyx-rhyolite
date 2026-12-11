@@ -118,17 +118,36 @@ def test_the_small_chart_colours_the_part_the_flag_is_about(tmp_path):
 
 
 def test_ai_text_is_shown_only_for_the_rows_it_was_written_from(tmp_path):
-    text = {"weekly": "Chicken is down.", "monthly": "Payments keep growing."}
+    text = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices fell 11.3%."}, {"topic": "Chillies", "text": "Up <sharply> & unevenly."}],
+            "monthly": [{"topic": "Payments", "text": "Growth is slowing."}]}
     found = _write(tmp_path, [_row(1, "Rice")], text)
-    assert summary.ai_paragraphs(found) == [("Weekly series.", "Chicken is down."), ("Monthly series.", "Payments keep growing.")]
-    assert "Chicken is down." in summary.export_html(found)
+    assert found.ai == text
+    # Each half is a card of short points: a topic over one sentence, in the tables' own style.
+    weekly = summary.ai_html(found, "week")
+    assert '<div class="sum-head"><span>Weekly series</span></div>' in weekly
+    assert weekly.count('class="sum-point"') == 2 and weekly.count('class="sum-topic"') == 2
+    assert '<span class="sum-topic">Chicken</span><span class="sum-text">Wholesale prices fell 11.3%.</span>' in weekly
+    assert "&lt;sharply&gt; &amp; unevenly" in weekly and "<sharply>" not in weekly          # the model's text stays text
+    assert "Growth is slowing." in summary.ai_html(found, "month") and "Chicken" not in summary.ai_html(found, "month")
+    exported = summary.export_html(found)
+    assert "AI summary" in exported and exported.count('class="sum-point"') == 3
     # Written from other rows, half written, or unreadable: no text, and the tables still load.
-    for stale in (dict(ai=text, digest="0" * 64), dict(ai={"weekly": "Only this."})):
+    for stale in (dict(ai=text, digest="0" * 64), dict(ai={"weekly": text["weekly"]}), dict(ai={"weekly": [], "monthly": text["monthly"]})):
         found = _write(tmp_path, [_row(1, "Rice")], **stale)
-        assert found.ai is None and summary.ai_paragraphs(found) == []
+        assert found.ai is None and summary.ai_html(found, "week") == ""
         assert "AI summary" not in summary.export_html(found)
     (tmp_path / summary.AI_FILE).write_text("{not json", encoding="utf-8")
     assert summary.load(tmp_path).ai is None
+    (tmp_path / summary.AI_FILE).write_text("[1, 2]", encoding="utf-8")
+    assert summary.load(tmp_path).ai is None
+
+
+def test_a_summary_saved_as_paragraphs_still_shows(tmp_path):
+    """Files written before the text was split into points hold one paragraph per half."""
+    found = _write(tmp_path, [_row(1, "Rice")], {"weekly": "Chicken is down.", "monthly": "Payments keep growing."})
+    assert found.ai == {"weekly": [{"topic": "", "text": "Chicken is down."}], "monthly": [{"topic": "", "text": "Payments keep growing."}]}
+    card = summary.ai_html(found, "week")
+    assert "Chicken is down." in card and "sum-topic" not in card.split("</style>")[1]
 
 
 def test_the_cache_key_changes_when_either_file_does(tmp_path):

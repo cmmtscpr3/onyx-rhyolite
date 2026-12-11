@@ -30,7 +30,7 @@ python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
 python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
-pytest                                  # 71 tests, about 2 minutes, offline against the real Dataset/
+pytest                                  # 72 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -69,8 +69,8 @@ the time-series notebook, moved into the package unchanged: the Hampel filter wi
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 
-`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two short paragraphs written from the listed rows and
-nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two to four short points on each half, each a topic of a
+few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
 
@@ -88,7 +88,7 @@ cleanly.
 | File in `data/summary/` | One row per | Use |
 |---|---|---|
 | `flags.csv` | listed series | **What the dashboard page shows** |
-| `ai_summary.json` | (one file) | The two paragraphs, the model, and the digest of the `flags.csv` they describe |
+| `ai_summary.json` | (one file) | The points for each half, the model, and the digest of the `flags.csv` they describe |
 | `coverage.csv` | frequency | Series checked, latest readings, windows, and how many trends were left out |
 | `series_outputs.csv` | series | Every number the three checks produced, for review |
 | `changepoints.csv` | confirmed regime start | Every start the Bayesian detector and PELT find over the whole history |

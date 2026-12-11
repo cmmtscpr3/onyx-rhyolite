@@ -21,9 +21,10 @@ FLAGS = [
          group="Inflation", as_of="Nov 2026", tag="2-year low", change="0.02", change_text="0.02%", size_text="0.02%",
          detail="Lowest level since Mar 2021."),
 ]
-GOOD = {"weekly": "Wholesale chicken is down 11.3% over 12 weeks, while red chilli in modern markets is up 19.7%.",
-        "monthly": "Core inflation, at 0.02%, is the lowest since Mar 2021."}
-BAD = {"weekly": "Wholesale chicken is down about 11% and red chilli is up 19.7%.", "monthly": GOOD["monthly"]}
+GOOD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down 11.3% over 12 weeks, against the long-run trend."},
+                   {"topic": "Chillies", "text": "Red chilli in modern markets is up 19.7%."}],
+        "monthly": [{"topic": "Core inflation", "text": "At 0.02%, the lowest since Mar 2021."}]}
+BAD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}], "monthly": GOOD["monthly"]}
 
 
 def _flags():
@@ -78,7 +79,7 @@ def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
 
 def test_a_figure_must_appear_in_the_rows_as_written():
     rows = ai_summary.facts(_flags())["weekly"]
-    assert ai_summary.unsupported_figures(GOOD["weekly"], rows) == []
+    assert ai_summary.unsupported_figures(ai_summary._as_text(GOOD["weekly"]), rows) == []
     assert ai_summary.unsupported_figures("Down 11% to 31,550.", rows) == ["11"]           # rounded: not in the rows
     assert ai_summary.unsupported_figures("Down 11.3%, from 35,550 to 31,550.", rows) == []
     assert ai_summary.unsupported_figures("A fall of 4,000 IDR.", rows) == ["4000"]        # computed: not in the rows
@@ -103,7 +104,7 @@ def test_a_draft_with_a_wrong_figure_is_sent_back_once_then_dropped():
     client = FakeClient(_response(BAD), _response(GOOD))
     paragraphs, _ = ai_summary.generate(client, _flags())
     assert paragraphs == GOOD and len(client.calls) == 2
-    assert "not in the rows: weekly paragraph: 11" in client.calls[1][1]["messages"][0]["content"]
+    assert "not in the rows: weekly points: 11" in client.calls[1][1]["messages"][0]["content"]
 
     client = FakeClient(_response(BAD), _response(BAD))
     paragraphs, reason = ai_summary.generate(client, _flags())
@@ -114,9 +115,31 @@ def test_a_refusal_or_unreadable_reply_writes_nothing():
     client = FakeClient(_response("", stop_reason="refusal"))
     paragraphs, reason = ai_summary.generate(client, _flags())
     assert paragraphs is None and "refusal" in reason and len(client.calls) == 1        # a refusal is not retried
-    for reply in (_response("not json"), _response({"weekly": "Only one."}), _response(GOOD, stop_reason="max_tokens")):
+    unusable = (
+        "not json",
+        {"weekly": GOOD["weekly"]},                                              # one half missing
+        {"weekly": "A paragraph, not points.", "monthly": GOOD["monthly"]},
+        {"weekly": [], "monthly": GOOD["monthly"]},                              # a half with no point
+        {"weekly": [{"topic": "Chicken", "text": ""}], "monthly": GOOD["monthly"]},
+        {"weekly": [{"text": "No topic."}], "monthly": GOOD["monthly"]},
+        {"weekly": GOOD["weekly"] * 3, "monthly": GOOD["monthly"]},              # six points: more than a glance
+    )
+    for payload in unusable:
+        reply = _response(payload)
         paragraphs, _ = ai_summary.generate(FakeClient(reply, reply), _flags())
-        assert paragraphs is None
+        assert paragraphs is None, payload
+    cut_off = _response(GOOD, stop_reason="max_tokens")
+    assert ai_summary.generate(FakeClient(cut_off, cut_off), _flags())[0] is None
+
+
+def test_points_are_tidied_and_the_schema_asks_for_a_topic_and_a_sentence():
+    untidy = {"weekly": [{"topic": " Chicken ", "text": " Down 11.3%. "}], "monthly": GOOD["monthly"]}
+    points, _ = ai_summary.generate(FakeClient(_response(untidy)), _flags())
+    assert points["weekly"] == [{"topic": "Chicken", "text": "Down 11.3%."}]
+    item = ai_summary.SCHEMA["properties"]["weekly"]["items"]
+    assert item["required"] == ["topic", "text"] and item["additionalProperties"] is False
+    # The prompt asks for the direction once: in words or by the sign, not both.
+    assert 'not "fell −11.3%"' in ai_summary.SYSTEM and "two to four points" in ai_summary.SYSTEM
 
 
 def test_the_plain_request_is_used_where_the_fallback_option_is_refused():
@@ -209,6 +232,7 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     written = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
     assert written["weekly"] == GOOD["weekly"] and written["monthly"] == GOOD["monthly"]
     assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
+    assert written["format"] == ai_summary.FORMAT == 2
 
     # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
@@ -219,6 +243,14 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     extra.to_csv(folder / "flags.csv", index=False, lineterminator="\n")
     client.responses.append(_response(GOOD))
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 3
+    # A summary saved in the older shape (one paragraph per half) is written again, rows unchanged or not.
+    saved = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
+    saved.pop("format")
+    saved.update(weekly="One paragraph.", monthly="Another.")
+    (folder / ai_summary.OUTPUT_NAME).write_text(json.dumps(saved), encoding="utf-8")
+    client.responses.append(_response(GOOD))
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 4
+    assert json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))["weekly"] == GOOD["weekly"]
 
 
 def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys):

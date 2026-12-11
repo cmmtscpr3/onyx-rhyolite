@@ -26,6 +26,8 @@ FLAGS_FILE = "flags.csv"
 AI_FILE = "ai_summary.json"
 #: The page's two halves, as the file names them and as the page heads them.
 PERIODS = {"month": "Monthly series", "week": "Weekly series"}
+#: The same two halves as the AI file names them.
+AI_KEYS = {"month": "monthly", "week": "weekly"}
 #: The four lists in each half: heading and the header of the change column.
 SECTIONS = {
     "up": ("Trending up", "Change"),
@@ -46,10 +48,14 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 @dataclass(frozen=True)
 class Summary:
-    """The rows to list and, when one was written for exactly these rows, the AI text."""
+    """The rows to list and, when one was written for exactly these rows, the AI text.
+
+    ``ai`` holds, for ``"monthly"`` and ``"weekly"``, a list of points, each a
+    ``topic`` and one sentence of ``text``.
+    """
 
     flags: pd.DataFrame
-    ai: dict[str, str] | None
+    ai: dict[str, list[dict[str, str]]] | None
 
     def rows(self, period: str, section: str) -> pd.DataFrame:
         chosen = self.flags[(self.flags["period"] == period) & (self.flags["section"] == section)]
@@ -87,11 +93,25 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
             data = json.loads(ai_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             data = {}
-        if data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
-            text = {key: str(data.get(key, "")).strip() for key in ("weekly", "monthly")}
-            if all(text.values()):
-                ai = text
+        if isinstance(data, dict) and data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
+            points = {key: _points(data.get(key)) for key in AI_KEYS.values()}
+            if all(points.values()):
+                ai = points
     return Summary(flags=flags, ai=ai)
+
+
+def _points(value) -> list[dict[str, str]]:
+    """One half of the AI text as points.  A file from before the text was split into points holds
+    one paragraph per half; it is shown as a single point with no topic."""
+    if isinstance(value, str):
+        return [{"topic": "", "text": value.strip()}] if value.strip() else []
+    if not isinstance(value, list):
+        return []
+    points = []
+    for item in value:
+        if isinstance(item, dict) and str(item.get("text", "")).strip():
+            points.append({"topic": str(item.get("topic", "")).strip(), "text": str(item["text"]).strip()})
+    return points
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +136,11 @@ def _css(palette: str) -> str:
 .sum-detail {{ margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: {chrome["muted"]}; }}
 .sum-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
 .sum-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
-.sum-ai p {{ margin: 0 0 0.6rem; line-height: 1.6; max-width: 80ch; }}
+.sum-point {{ padding: 9px 0; border-bottom: 1px solid {chrome["grid"]}; }}
+.sum-point:first-of-type {{ padding-top: 2px; }}
+.sum-point:last-child {{ border-bottom: 0; padding-bottom: 2px; }}
+.sum-topic {{ display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: {chrome["muted"]}; }}
+.sum-text {{ display: block; margin-top: 2px; line-height: 1.5; }}
 """
 
 
@@ -245,11 +269,20 @@ def section_html(summary: Summary, period: str, section: str, palette: str = "li
     return "".join(parts)
 
 
-def ai_paragraphs(summary: Summary) -> list[tuple[str, str]]:
-    """The AI text as (lead-in, paragraph) pairs, weekly first; empty when there is none for these rows."""
+def ai_html(summary: Summary, period: str, palette: str = "light", *, style: bool = True) -> str:
+    """The AI text for one half as a card: a few points, each a short topic over one sentence.
+
+    Empty when no text was written for the rows on screen.
+    """
     if summary.ai is None:
-        return []
-    return [("Weekly series.", summary.ai["weekly"]), ("Monthly series.", summary.ai["monthly"])]
+        return ""
+    parts = [f"<style>{_css(palette)}</style>"] if style else []
+    parts.append(f'<div class="sum-card sum-ai"><div class="sum-head"><span>{PERIODS[period]}</span></div>')
+    for point in summary.ai[AI_KEYS[period]]:
+        topic = f'<span class="sum-topic">{html.escape(point["topic"])}</span>' if point["topic"] else ""
+        parts.append(f'<div class="sum-point">{topic}<span class="sum-text">{html.escape(point["text"])}</span></div>')
+    parts.append("</div>")
+    return "".join(parts)
 
 
 def export_html(summary: Summary | None, palette: str = "light") -> str:
@@ -257,10 +290,9 @@ def export_html(summary: Summary | None, palette: str = "light") -> str:
     if summary is None:
         return ""
     parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
-    paragraphs = ai_paragraphs(summary)
-    if paragraphs:
-        parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
-        parts += [f"<p><b>{html.escape(lead)}</b> {html.escape(text)}</p>" for lead, text in paragraphs]
+    if summary.ai is not None:
+        parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-grid">')
+        parts += [ai_html(summary, period, palette, style=False) for period in PERIODS]
         parts.append("</div>")
     for period, heading in PERIODS.items():
         parts.append(f'<h3 class="sum-h">{heading}</h3><div class="sum-grid">')
