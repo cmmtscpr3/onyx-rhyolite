@@ -1,0 +1,105 @@
+# Update statistics and AI summary for the dashboard's "[Prototype] AI summary
+# and update statistics" page
+#
+# Runs after every collection, and whenever a dataset is changed by hand (the
+# inflation CSVs are uploaded, not collected).  It re-runs the checks on the
+# data as it now stands and, when the rows they list have changed, asks Claude
+# for a new two-paragraph summary of them.  The results are committed under
+# EarlyWarning/data/summary/, which the dashboard reads.
+#
+# The AI summary needs one repository secret:
+#
+#     ANTHROPIC_API_KEY     Settings -> Secrets and variables -> Actions -> New repository secret
+#
+# Without it the run still updates the statistics; the page then shows the
+# tables with no summary text.  To change the key later, edit the secret; the
+# workflow never needs to change.  The key is only ever read from the secret
+# and is never written to the repository or the logs.
+#
+# NOTE: like the collection workflows, `workflow_run` and `push` fire only from
+# the copy of this file on the repository's DEFAULT branch.  `workflow_dispatch`
+# runs from any branch, and checks out and pushes TARGET_BRANCH regardless.
+# A commit made by a workflow does not start another workflow, so this cannot
+# trigger itself, and the collectors' own commits are picked up by
+# `workflow_run` rather than by `push`.
+name: summary
+
+on:
+  workflow_run:
+    workflows: [collect-weekly, collect-monthly, collect-quarterly, collect-inflation]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "Dataset/**"
+  workflow_dispatch:
+    inputs:
+      force_ai:
+        description: "Write a new AI summary even if the statistics have not changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # the run commits the refreshed summary back
+
+concurrency:
+  group: summary
+  cancel-in-progress: false   # two runs must never write the same files
+
+env:
+  TARGET_BRANCH: main
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0        # a shallow clone cannot rebase before pushing
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: EarlyWarning/requirements.txt
+
+      - run: pip install -r EarlyWarning/requirements.txt
+
+      # Exits 1, writing nothing, if the data does not pass the pipeline's validation.
+      - name: Update statistics
+        id: statistics
+        working-directory: EarlyWarning
+        run: python -m ews.summary
+
+      # Skips cleanly when the secret is not set or the rows have not changed.
+      # A failure here (API error, or a draft whose figures do not match the
+      # rows) turns the run red but does not stop the statistics being committed.
+      - name: AI summary
+        id: ai
+        working-directory: EarlyWarning
+        run: python -m ews.ai_summary $FORCE
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORCE: ${{ inputs.force_ai && '--force' || '' }}
+
+      - name: Commit the summary
+        if: ${{ !cancelled() && steps.statistics.outcome == 'success' }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain EarlyWarning/data/summary)" ]; then
+            echo "no change to the summary"; exit 0
+          fi
+          # The summary folder only: a robot must never commit a stray build artefact.
+          git add EarlyWarning/data/summary
+          git commit -m "Update statistics: $(date -u +%Y-%m-%d)"
+          # Rebase before pushing so a collector's commit landing first does not
+          # fail the run; retry because two schedules can just overlap.
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "$TARGET_BRANCH" \
+              && git push origin HEAD:"$TARGET_BRANCH" && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
