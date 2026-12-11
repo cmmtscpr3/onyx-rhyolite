@@ -14,24 +14,30 @@ The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
 unchanged rows calls nothing.
 
-Credentials come from the environment, and the Anthropic client finds them
-itself.  In the workflow that is Workload Identity Federation: GitHub issues
-the run a short-lived identity token, which the client exchanges for access,
-so no key is stored anywhere (``ANTHROPIC_FEDERATION_RULE_ID``,
-``ANTHROPIC_ORGANIZATION_ID`` and ``ANTHROPIC_IDENTITY_TOKEN_FILE``).  On a
-computer, ``ANTHROPIC_API_KEY`` works as well.  With neither, the run says so
-and exits cleanly, leaving any earlier summary in place.
+Credentials come from the environment.  In the workflow that is Workload
+Identity Federation: GitHub issues the run a short-lived identity token, which
+the Anthropic client exchanges for access, so no key is stored anywhere
+(``ANTHROPIC_FEDERATION_RULE_ID`` and ``ANTHROPIC_ORGANIZATION_ID`` say which
+rule; the token is asked of GitHub afresh for every exchange, because GitHub's
+tokens can be used once).  When a sign-in is rejected the run prints what the
+token said about itself, since the rule in the Claude Console has to match
+exactly that.  On a computer, ``ANTHROPIC_API_KEY`` works as well.  With no
+credentials at all, the run says so and exits cleanly, leaving any earlier
+summary in place.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
 import os
 import re
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import pandas as pd
@@ -91,6 +97,54 @@ _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 WINDOWS = frozenset({"2", "6", "12", "26"})
 
 
+#: The audience the Claude API expects on an identity token.
+AUDIENCE = "https://api.anthropic.com"
+#: What an identity token says about the run it was issued to.  None of it is secret, and a
+#: federation rule matches on exactly these, so they are what to compare when a sign-in fails.
+CLAIMS_SHOWN = ("iss", "aud", "sub", "repository", "repository_owner", "ref", "workflow", "job_workflow_ref",
+                "event_name", "environment")
+
+
+def _github_token(url: str, bearer: str) -> str:
+    """Ask GitHub for an identity token for this workflow run."""
+    request = urllib.request.Request(
+        f"{url}&audience={urllib.parse.quote(AUDIENCE, safe='')}", headers={"Authorization": f"Bearer {bearer}"}
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - GitHub's own https endpoint
+        return json.load(response)["value"]
+
+
+def token_claims(token: str) -> dict[str, str]:
+    """The claims of a JWT worth showing, read without verifying it (the API does that)."""
+    try:
+        payload = token.split(".")[1]
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (IndexError, ValueError):
+        return {}
+    return {name: str(data[name]) for name in CLAIMS_SHOWN if name in data}
+
+
+class GitHubIdentity:
+    """Hands the Anthropic client a fresh GitHub identity token for every exchange.
+
+    GitHub's tokens can be exchanged once and last about five minutes, and the
+    client exchanges again whenever a request is turned away, so a token kept
+    in a file would be refused the second time and hide what went wrong the
+    first.  The claims of the latest token are kept, never the token.
+    """
+
+    def __init__(self, url: str, bearer: str) -> None:
+        self._url, self._bearer = url, bearer
+        self.claims: dict[str, str] = {}
+        self.issued = 0
+
+    def __call__(self) -> str:
+        token = _github_token(self._url, self._bearer)
+        self.claims = token_claims(token)
+        self.issued += 1
+        return token
+
+
 def credentials() -> str | None:
     """How this run would sign in, in words, or ``None`` when it cannot.
 
@@ -101,15 +155,48 @@ def credentials() -> str | None:
     env = os.environ
     if env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN"):
         return "an API key"
+    in_a_workflow = env.get("ACTIONS_ID_TOKEN_REQUEST_URL") and env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
     federated = (
         env.get("ANTHROPIC_FEDERATION_RULE_ID") and env.get("ANTHROPIC_ORGANIZATION_ID")
-        and (env.get("ANTHROPIC_IDENTITY_TOKEN") or env.get("ANTHROPIC_IDENTITY_TOKEN_FILE"))
+        and (in_a_workflow or env.get("ANTHROPIC_IDENTITY_TOKEN") or env.get("ANTHROPIC_IDENTITY_TOKEN_FILE"))
     )
     if not federated:
         return None
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
         env.pop(name, None)
     return "workload identity federation"
+
+
+def sign_in():
+    """The client for this run and, when GitHub is the identity provider, the object that fetches its tokens."""
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityCredentials
+
+    env = os.environ
+    url, bearer = env.get("ACTIONS_ID_TOKEN_REQUEST_URL"), env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if credentials() != "workload identity federation" or not (url and bearer):
+        return anthropic.Anthropic(), None           # a key, or an identity token supplied some other way
+    identity = GitHubIdentity(url, bearer)
+    provider = WorkloadIdentityCredentials(
+        identity_token_provider=identity,
+        federation_rule_id=env["ANTHROPIC_FEDERATION_RULE_ID"],
+        organization_id=env["ANTHROPIC_ORGANIZATION_ID"],
+        service_account_id=env.get("ANTHROPIC_SERVICE_ACCOUNT_ID") or None,
+        workspace_id=env.get("ANTHROPIC_WORKSPACE_ID") or None,
+    )
+    return anthropic.Anthropic(credentials=provider), identity
+
+
+def _what_the_token_said(identity: GitHubIdentity | None) -> str:
+    if identity is None or not identity.claims:
+        return ""
+    lines = "\n".join(f"    {name}: {value}" for name, value in identity.claims.items())
+    return (
+        f"\nGitHub issued {identity.issued} identity token(s) for this run. The latest said:\n{lines}\n"
+        "The federation rule in the Claude Console (Workload identity) must match these: its subject must fit `sub`, "
+        "its audience `aud`, and any claim it names must equal the value above. The reason for each rejected sign-in "
+        "is in that page's history."
+    )
 
 
 def flags_digest(path: Path) -> str:
@@ -246,12 +333,14 @@ def main(argv: list[str] | None = None) -> int:
 
     import anthropic
 
+    identity = None
     try:
-        client = anthropic.Anthropic()
+        client, identity = sign_in()
         paragraphs, detail = generate(client, read_flags(flags_path))
-    except anthropic.AuthenticationError:
-        print(f"Signing in to the Anthropic API with {signed_in_with} was rejected: AI summary skipped. For federation, "
-              "the reason is in the Claude Console under Workload identity, history.")
+    except anthropic.AuthenticationError as error:
+        # The sign-in itself was accepted (or a key was sent); it is the request that was turned away.
+        print(f"The Anthropic API rejected the request made with {signed_in_with} (401): AI summary skipped. "
+              f"{error.message}{_what_the_token_said(identity)}")
         return 1
     except anthropic.RateLimitError:
         print("Rate limited by the Anthropic API after retries: AI summary skipped this run.")
@@ -262,8 +351,12 @@ def main(argv: list[str] | None = None) -> int:
     except anthropic.APIConnectionError:
         print("Could not reach the Anthropic API: AI summary skipped this run.")
         return 1
-    except anthropic.AnthropicError as error:      # e.g. the identity token file is missing or unreadable
-        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. {error}")
+    except anthropic.AnthropicError as error:      # the token exchange was refused, or there was no token to exchange
+        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. "
+              f"{error}{_what_the_token_said(identity)}")
+        return 1
+    except OSError as error:                       # GitHub did not hand over an identity token
+        print(f"Could not get an identity token from GitHub: AI summary skipped. {error}")
         return 1
     if paragraphs is None:
         print(f"No AI summary written: {detail}.")

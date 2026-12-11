@@ -139,7 +139,8 @@ def folder(tmp_path):
 
 
 SIGN_IN = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
-           "ANTHROPIC_IDENTITY_TOKEN", "ANTHROPIC_IDENTITY_TOKEN_FILE")
+           "ANTHROPIC_SERVICE_ACCOUNT_ID", "ANTHROPIC_WORKSPACE_ID", "ANTHROPIC_IDENTITY_TOKEN",
+           "ANTHROPIC_IDENTITY_TOKEN_FILE", "ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN")
 
 
 @pytest.fixture
@@ -227,4 +228,101 @@ def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys
     monkeypatch.setattr(anthropic, "Anthropic", lambda: FakeClient(_response(BAD), _response(BAD)))
     assert ai_summary.main(["--summary", str(folder)]) == 1
     assert "No AI summary written" in capsys.readouterr().out
+    assert not (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+# ---------------------------------------------------------------------------
+# Signing in from a GitHub workflow
+
+
+def _jwt(**claims):
+    """A token shaped like GitHub's: only the middle part, the claims, matters here."""
+    import base64
+
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return f"header.{payload}.signature"
+
+
+RUN_CLAIMS = dict(iss="https://token.actions.githubusercontent.com", aud="https://api.anthropic.com",
+                  sub="repo:acme/indicators:ref:refs/heads/main", repository="acme/indicators", repository_owner="acme",
+                  ref="refs/heads/main", workflow="summary", event_name="workflow_dispatch", jti="one-use-id", actor="someone")
+
+
+@pytest.fixture
+def in_a_workflow(signed_out, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_FEDERATION_RULE_ID", "fdrl_test")
+    monkeypatch.setenv("ANTHROPIC_ORGANIZATION_ID", "00000000-0000-0000-0000-000000000000")
+    monkeypatch.setenv("ANTHROPIC_SERVICE_ACCOUNT_ID", "svac_test")
+    monkeypatch.setenv("ANTHROPIC_WORKSPACE_ID", "wrkspc_test")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://github.example/token?api-version=2")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request-bearer")
+    asked = []
+    monkeypatch.setattr(ai_summary, "_github_token", lambda url, bearer: (asked.append((url, bearer)), _jwt(**RUN_CLAIMS, n=len(asked)))[1])
+    return asked
+
+
+def test_the_claims_of_a_token_are_read_without_keeping_anything_secret():
+    claims = ai_summary.token_claims(_jwt(**RUN_CLAIMS))
+    assert claims["sub"] == "repo:acme/indicators:ref:refs/heads/main" and claims["workflow"] == "summary"
+    assert claims["aud"] == "https://api.anthropic.com" and claims["event_name"] == "workflow_dispatch"
+    # Only what a federation rule can match on; not the one-use id, not who pressed the button.
+    assert "jti" not in claims and "actor" not in claims
+    assert ai_summary.token_claims("not a token") == {} and ai_summary.token_claims("a.%%%.c") == {}
+
+
+def test_in_a_workflow_every_sign_in_gets_a_fresh_token_from_github(in_a_workflow):
+    assert ai_summary.credentials() == "workload identity federation"
+    identity = ai_summary.GitHubIdentity("https://github.example/token?api-version=2", "request-bearer")
+    first, second = identity(), identity()
+    # A GitHub token can be exchanged once, so the same one is never handed out twice.
+    assert first != second and identity.issued == 2
+    assert in_a_workflow == [("https://github.example/token?api-version=2", "request-bearer")] * 2
+    assert identity.claims["workflow"] == "summary" and "signature" not in json.dumps(identity.claims)
+
+
+def test_the_client_is_given_the_rule_and_the_github_token_source(in_a_workflow, monkeypatch):
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityCredentials
+
+    built = {}
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: built.update(kwargs) or "client")
+    client, identity = ai_summary.sign_in()
+    assert client == "client" and isinstance(identity, ai_summary.GitHubIdentity)
+    provider = built["credentials"]
+    assert isinstance(provider, WorkloadIdentityCredentials)
+    assert provider._federation_rule_id == "fdrl_test" and provider._organization_id == "00000000-0000-0000-0000-000000000000"
+    assert provider._service_account_id == "svac_test" and provider._workspace_id == "wrkspc_test"
+    assert provider._identity_token_provider is identity
+    # With a key in the environment the plain client is used and GitHub is not asked.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    built.clear()
+    assert ai_summary.sign_in() == ("client", None) and built == {} and in_a_workflow == []
+
+
+def test_a_rejected_sign_in_says_what_the_token_claimed(folder, in_a_workflow, monkeypatch, capsys):
+    import anthropic
+    from anthropic.lib.credentials import WorkloadIdentityError
+
+    class Refusing:
+        """A client whose first request triggers the exchange, which the API refuses."""
+
+        def __init__(self, credentials):
+            self.credentials = credentials
+            outer = self
+
+            class _Messages:
+                def create(self, **kwargs):
+                    outer.credentials._identity_token_provider()         # the client asks for a token to exchange
+                    raise WorkloadIdentityError("Token exchange failed (HTTP 401)", status_code=401)
+
+            self.messages = _Messages()
+            self.beta = SimpleNamespace(messages=_Messages())
+
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: Refusing(kwargs["credentials"]))
+    assert ai_summary.main(["--summary", str(folder)]) == 1
+    out = capsys.readouterr().out
+    assert "Could not sign in to the Anthropic API with workload identity federation (WorkloadIdentityError)" in out
+    assert "sub: repo:acme/indicators:ref:refs/heads/main" in out and "workflow: summary" in out
+    assert "event_name: workflow_dispatch" in out and "The federation rule in the Claude Console" in out
+    assert "signature" not in out and "request-bearer" not in out          # no token, no request credential
     assert not (folder / ai_summary.OUTPUT_NAME).exists()

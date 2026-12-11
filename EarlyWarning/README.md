@@ -30,7 +30,7 @@ python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
 python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
-pytest                                  # 67 tests, about 2 minutes, offline against the real Dataset/
+pytest                                  # 71 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -78,8 +78,10 @@ Both run from `.github/workflows/summary.yml` after every collection and wheneve
 by hand. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
 short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow
 carries the identifiers of the federation rule (not secrets); the rule itself, which says that runs from this
-repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. A
-rejected sign-in only says "Authentication failed"; the reason is in that page's history. Run by hand on a computer,
+repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. The
+script asks GitHub for a fresh token for every sign-in, because a GitHub token can be used once. A rejected sign-in
+only says "Authentication failed", so the run then prints what the token said about itself (`sub`, `aud`, `workflow`
+and so on), which is what the rule has to match; the reason is in the Console page's history. Run by hand on a computer,
 the script takes `ANTHROPIC_API_KEY` from the environment instead; with no credentials at all it says so and exits
 cleanly.
 

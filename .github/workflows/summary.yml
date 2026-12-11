@@ -87,19 +87,15 @@ jobs:
       # API error, or a draft whose figures do not match the rows) turns the
       # run red but does not stop the statistics being committed.
       #
-      # GitHub's identity token can be used once and lasts about five minutes,
-      # so it is fetched immediately before the step that uses it.  It goes to
-      # a file outside the checkout and is never printed.
+      # The script asks GitHub for its identity token itself, afresh for every
+      # sign-in (a GitHub token can be used once).  If a sign-in is rejected it
+      # prints what the token said about this run, which is what the rule in
+      # the Claude Console has to match.
       - name: AI summary
         id: ai
         working-directory: EarlyWarning
-        run: |
-          curl -sS --fail -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
-            | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE"
-          python -m ews.ai_summary $FORCE
+        run: python -m ews.ai_summary $FORCE
         env:
-          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-identity-token
           FORCE: ${{ inputs.force_ai && '--force' || '' }}
 
       - name: Commit the summary
