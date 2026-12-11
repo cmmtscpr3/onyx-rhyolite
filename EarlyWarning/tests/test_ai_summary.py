@@ -1,0 +1,180 @@
+"""The AI summary: what the model is shown, the check on its figures, and the command, with a stand-in for the API."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+from ews import ai_summary, summary
+
+FLAGS = [
+    dict(period="week", section="down", rank=1, series_id="pihps.wholesale.02_daging_ayam", series="Chicken, wholesale",
+         group="Food prices", as_of="30 Nov 2026", tag="against long-run trend", change="-11.3", change_text="−11.3%",
+         size_text="11.3%", detail="35,550 → 31,550 IDR per kg"),
+    dict(period="week", section="up", rank=1, series_id="pihps.modern.07_cabai_merah", series="Red chilli, modern markets",
+         group="Food prices", as_of="30 Nov 2026", tag="", change="19.7", change_text="+19.7%", size_text="19.7%",
+         detail="84,200 → 100,750 IDR per kg"),
+    dict(period="month", section="outlier", rank=1, series_id="inflation.core", series="Core inflation, m-to-m",
+         group="Inflation", as_of="Nov 2026", tag="2-year low", change="0.02", change_text="0.02%", size_text="0.02%",
+         detail="Lowest level since Mar 2021."),
+]
+GOOD = {"weekly": "Wholesale chicken is down 11.3% over 12 weeks, while red chilli in modern markets is up 19.7%.",
+        "monthly": "Core inflation, at 0.02%, is the lowest since Mar 2021."}
+BAD = {"weekly": "Wholesale chicken is down about 11% and red chilli is up 19.7%.", "monthly": GOOD["monthly"]}
+
+
+def _flags():
+    frame = pd.DataFrame(FLAGS)
+    for column in summary.FLAG_COLUMNS:
+        if column not in frame.columns:
+            frame[column] = ""
+    return frame[list(summary.FLAG_COLUMNS)].astype(str)
+
+
+def _response(payload, stop_reason="end_turn"):
+    text = payload if isinstance(payload, str) else json.dumps(payload)
+    return SimpleNamespace(stop_reason=stop_reason, model="claude-opus-5-5", content=[SimpleNamespace(type="text", text=text)])
+
+
+class FakeClient:
+    """Stands in for ``anthropic.Anthropic``: hands back scripted responses and records each request."""
+
+    def __init__(self, *responses, beta_error=None):
+        self.responses = list(responses)
+        self.calls: list[tuple[str, dict]] = []
+        outer = self
+
+        class _Messages:
+            def __init__(self, name, error=None):
+                self.name, self.error = name, error
+
+            def create(self, **kwargs):
+                outer.calls.append((self.name, kwargs))
+                if self.error is not None:
+                    raise self.error
+                return outer.responses.pop(0)
+
+        self.messages = _Messages("plain")
+        self.beta = SimpleNamespace(messages=_Messages("beta", beta_error))
+
+
+def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
+    shown = ai_summary.facts(_flags())
+    assert list(shown) == ["weekly", "monthly"]
+    assert [fact["series"] for fact in shown["weekly"]] == ["Chicken, wholesale", "Red chilli, modern markets"]
+    chicken = shown["weekly"][0]
+    assert chicken == {"list": "Trending down", "series": "Chicken, wholesale", "group": "Food prices",
+                       "change": "−11.3%", "detail": "35,550 → 31,550 IDR per kg",
+                       "latest_reading": "30 Nov 2026", "tag": "against long-run trend"}
+    assert "tag" not in shown["weekly"][1]                       # no empty fields
+    assert shown["monthly"][0]["list"] == "Outlier to watch"
+    # Ids, ranks, chart data and the regime probability stay out of the prompt.
+    text = json.dumps(shown)
+    assert "pihps." not in text and "spark" not in text and "probability" not in text
+
+
+def test_a_figure_must_appear_in_the_rows_as_written():
+    rows = ai_summary.facts(_flags())["weekly"]
+    assert ai_summary.unsupported_figures(GOOD["weekly"], rows) == []
+    assert ai_summary.unsupported_figures("Down 11% to 31,550.", rows) == ["11"]           # rounded: not in the rows
+    assert ai_summary.unsupported_figures("Down 11.3%, from 35,550 to 31,550.", rows) == []
+    assert ai_summary.unsupported_figures("A fall of 4,000 IDR.", rows) == ["4000"]        # computed: not in the rows
+    assert ai_summary.unsupported_figures("Over the last 12 weeks and 26 weeks.", rows) == []   # the windows may be named
+    assert ai_summary.unsupported_figures("Nothing stands out.", []) == []
+
+
+def test_a_clean_draft_is_kept_and_asked_for_once():
+    client = FakeClient(_response(GOOD))
+    paragraphs, model = ai_summary.generate(client, _flags())
+    assert paragraphs == GOOD and model == "claude-opus-5-5"
+    (name, request), = client.calls
+    assert name == "beta" and request["model"] == "claude-opus-5-5"
+    assert request["betas"] == ["server-side-fallback-2026-07-01"] and request["fallbacks"] == "default"
+    assert request["output_config"]["format"]["type"] == "json_schema"
+    assert request["output_config"]["format"]["schema"]["required"] == ["weekly", "monthly"]
+    assert "thinking" not in request and "temperature" not in request      # thinking is always on; no sampling settings
+    assert "Chicken, wholesale" in request["messages"][0]["content"]
+
+
+def test_a_draft_with_a_wrong_figure_is_sent_back_once_then_dropped():
+    client = FakeClient(_response(BAD), _response(GOOD))
+    paragraphs, _ = ai_summary.generate(client, _flags())
+    assert paragraphs == GOOD and len(client.calls) == 2
+    assert "not in the rows: weekly paragraph: 11" in client.calls[1][1]["messages"][0]["content"]
+
+    client = FakeClient(_response(BAD), _response(BAD))
+    paragraphs, reason = ai_summary.generate(client, _flags())
+    assert paragraphs is None and "figures not found in the rows" in reason and len(client.calls) == 2
+
+
+def test_a_refusal_or_unreadable_reply_writes_nothing():
+    client = FakeClient(_response("", stop_reason="refusal"))
+    paragraphs, reason = ai_summary.generate(client, _flags())
+    assert paragraphs is None and "refusal" in reason and len(client.calls) == 1        # a refusal is not retried
+    for reply in (_response("not json"), _response({"weekly": "Only one."}), _response(GOOD, stop_reason="max_tokens")):
+        paragraphs, _ = ai_summary.generate(FakeClient(reply, reply), _flags())
+        assert paragraphs is None
+
+
+def test_the_plain_request_is_used_where_the_fallback_option_is_refused():
+    import anthropic
+    import httpx2
+
+    refused = anthropic.BadRequestError(
+        "fallbacks not supported", response=httpx2.Response(400, request=httpx2.Request("POST", "https://api.anthropic.com")), body=None
+    )
+    client = FakeClient(_response(GOOD), beta_error=refused)
+    paragraphs, _ = ai_summary.generate(client, _flags())
+    assert paragraphs == GOOD and [name for name, _ in client.calls] == ["beta", "plain"]
+    assert "fallbacks" not in client.calls[1][1] and "betas" not in client.calls[1][1]
+
+
+@pytest.fixture
+def folder(tmp_path):
+    _flags().to_csv(tmp_path / "flags.csv", index=False, lineterminator="\n")
+    return tmp_path
+
+
+def test_the_command_needs_the_rows_and_a_key(folder, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    assert ai_summary.main(["--summary", str(tmp_path / "nowhere")]) == 1
+    # No key is not a failure: the page shows its tables without the text.
+    assert ai_summary.main(["--summary", str(folder)]) == 0
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().out
+    assert not (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
+    import anthropic
+
+    client = FakeClient(_response(GOOD))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
+    assert ai_summary.main(["--summary", str(folder)]) == 0
+    written = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
+    assert written["weekly"] == GOOD["weekly"] and written["monthly"] == GOOD["monthly"]
+    assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
+
+    # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
+    client.responses.append(_response(GOOD))
+    assert ai_summary.main(["--summary", str(folder), "--force"]) == 0 and len(client.calls) == 2
+    extra = _flags()
+    extra.loc[0, "rank"] = "2"
+    extra.to_csv(folder / "flags.csv", index=False, lineterminator="\n")
+    client.responses.append(_response(GOOD))
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 3
+
+
+def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys):
+    import anthropic
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: FakeClient(_response(BAD), _response(BAD)))
+    assert ai_summary.main(["--summary", str(folder)]) == 1
+    assert "No AI summary written" in capsys.readouterr().out
+    assert not (folder / ai_summary.OUTPUT_NAME).exists()

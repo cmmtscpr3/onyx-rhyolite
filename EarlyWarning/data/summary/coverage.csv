@@ -1,0 +1,3 @@
+period,series_checked,latest_reading,newest,trend_window,regime_window,left_out_mixed_direction
+month,40,Aug 2026 to Nov 2026,Nov 2026,6 months,12 months,10
+week,30,30 Nov 2026,30 Nov 2026,12 weeks,26 weeks,3
