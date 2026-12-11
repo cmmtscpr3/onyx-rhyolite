@@ -1,7 +1,42 @@
 {
- "flags_digest": "583c40182bced29bcba6c13f49d2564cd4613b5ee28ecc1b796f2f26dc174918",
+ "format": 2,
+ "flags_digest": "522574ca35bd2d2fc3b608d4d09b5e9404b830d89dbc8a4b053eb327d47ce1ba",
  "generated": "2026-12-11",
  "model": "claude-opus-5-5",
- "weekly": "Food prices show broad declines that run against their long-run uptrends: chicken fell −11.3% at wholesale and −9.4% in traditional markets over twelve weeks, garlic dropped −6.3% at wholesale, and eggs eased in both modern and wholesale markets. Egg prices in traditional markets hit −9.7% y/y and in modern markets −7.3% y/y, their lowest year-on-year changes since Dec 2023 and Jun 2020 respectively. Chillies are moving the other way and unevenly. Bird's eye chilli in traditional markets may have entered a new regime, up +54.6% since 20 Jul 2026, and red chilli in modern markets rose +19.7%, while bird's eye chilli at wholesale may have turned lower, down −13.3% since 19 Oct 2026, and shallots in modern markets may have shifted down, −17.2% since 6 Jul 2026. Sugar, rice, beef and cooking oil edged up modestly.",
- "monthly": "Payments growth is slowing on several fronts: RTGS value fell −20.3% y/y, its lowest since Jul 2023, and e-money transaction value grew +12.5% y/y, its lowest since May 2020, with chip-based instruments and top-up value also at two-year lows. Several e-money instrument series and currency in circulation may have entered regimes of slower monthly growth, and credit cards in issue may have turned lower, down −3.1% since May 2026, even as e-money float may have accelerated, up +17.5% since Apr 2026. The consumer survey's current economic conditions index (IKE) is newly trending down against its long-run trend, −2.6% to 109.3, and core inflation m-to-m at 0.02% is its lowest since Mar 2021. Most e-money counts kept rising, led by server-based instruments at +10.4%."
+ "weekly": [
+  {
+   "topic": "Chicken",
+   "text": "Wholesale fell 11.3% and traditional markets 9.4% over 12 weeks, against the long-run trend; modern markets are newly trending down, −1.9%."
+  },
+  {
+   "topic": "Chillies",
+   "text": "Bird's eye chilli in traditional markets may have entered a new regime, up 54.6% since 20 Jul 2026; red chilli in modern markets rose 19.7% over 12 weeks."
+  },
+  {
+   "topic": "Eggs",
+   "text": "Traditional markets stand at −9.7% on a year earlier, the lowest since Dec 2023, and modern markets at −7.3%, the lowest since Jun 2020."
+  },
+  {
+   "topic": "Garlic, shallots",
+   "text": "All three garlic series are trending down against the long-run trend, wholesale by 6.3%; shallots in modern markets may have entered a new regime, −17.2% since 6 Jul 2026."
+  }
+ ],
+ "monthly": [
+  {
+   "topic": "Inflation",
+   "text": "Core inflation m-to-m was 0.02% in Nov 2026, the lowest since Mar 2021; administered prices inflation may have entered a new regime, now 0.15%."
+  },
+  {
+   "topic": "E-money",
+   "text": "Sep 2026 growth hit multi-year lows: transaction value +12.5% on a year earlier, the lowest since May 2020, and top-up value +0.6%."
+  },
+  {
+   "topic": "RTGS",
+   "text": "Value was −20.3% on a year earlier in Oct 2026, the lowest since Jul 2023."
+  },
+  {
+   "topic": "Consumer survey",
+   "text": "Current economic conditions (IKE) is newly trending down against the long-run trend, 2.6% lower over six months at 109.3."
+  }
+ ]
 }
