@@ -13,5 +13,6 @@ pymannkendall>=1.4     # Mann-Kendall, Hamed-Rao version
 hampel>=1.0            # Hampel filter (the 1.x result object with medians and thresholds)
 ruptures>=1.1          # PELT
 
-# AI summary (ews.ai_summary): needs ANTHROPIC_API_KEY in the environment
-anthropic>=2.0
+# AI summary (ews.ai_summary): signs in with Workload Identity Federation in the workflow,
+# or with ANTHROPIC_API_KEY on a computer
+anthropic>=2.20

@@ -29,8 +29,8 @@ python -m ews.run                       # writes to EarlyWarning/data/
 python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
-python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY
-pytest                                  # 65 tests, about 2 minutes, offline against the real Dataset/
+python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
+pytest                                  # 67 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -72,11 +72,16 @@ thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 `ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two short paragraphs written from the listed rows and
 nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
-dashboard never shows it beside other rows, and a run with unchanged rows calls nothing. The key is read from the
-`ANTHROPIC_API_KEY` environment variable; without it the step says so and exits cleanly.
+dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
 
 Both run from `.github/workflows/summary.yml` after every collection and whenever a file under `Dataset/` is changed
-by hand. Set the key once as a repository secret named `ANTHROPIC_API_KEY`.
+by hand. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
+short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow
+carries the identifiers of the federation rule (not secrets); the rule itself, which says that runs from this
+repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. A
+rejected sign-in only says "Authentication failed"; the reason is in that page's history. Run by hand on a computer,
+the script takes `ANTHROPIC_API_KEY` from the environment instead; with no credentials at all it says so and exits
+cleanly.
 
 | File in `data/summary/` | One row per | Use |
 |---|---|---|

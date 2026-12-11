@@ -138,13 +138,63 @@ def folder(tmp_path):
     return tmp_path
 
 
-def test_the_command_needs_the_rows_and_a_key(folder, tmp_path, monkeypatch, capsys):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+SIGN_IN = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
+           "ANTHROPIC_IDENTITY_TOKEN", "ANTHROPIC_IDENTITY_TOKEN_FILE")
+
+
+@pytest.fixture
+def signed_out(monkeypatch):
+    for name in SIGN_IN:
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_the_command_needs_the_rows_and_a_way_to_sign_in(folder, tmp_path, signed_out, capsys):
     assert ai_summary.main(["--summary", str(tmp_path / "nowhere")]) == 1
-    # No key is not a failure: the page shows its tables without the text.
+    # No credentials is not a failure: the page shows its tables without the text.
+    assert ai_summary.credentials() is None
     assert ai_summary.main(["--summary", str(folder)]) == 0
-    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().out
+    assert "No Anthropic credentials" in capsys.readouterr().out
+    assert not (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+def test_federation_settings_count_as_credentials(folder, tmp_path, signed_out, monkeypatch):
+    import os
+
+    import anthropic
+
+    token = tmp_path / "identity-token"
+    token.write_text("a.b.c", encoding="utf-8")
+    monkeypatch.setenv("ANTHROPIC_FEDERATION_RULE_ID", "fdrl_test")
+    # Half configured is not configured.
+    assert ai_summary.credentials() is None
+    monkeypatch.setenv("ANTHROPIC_ORGANIZATION_ID", "00000000-0000-0000-0000-000000000000")
+    assert ai_summary.credentials() is None
+    monkeypatch.setenv("ANTHROPIC_IDENTITY_TOKEN_FILE", str(token))
+    # A workflow passes an unset secret as an empty key, which the client would take for a key: it is removed.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    assert ai_summary.credentials() == "workload identity federation"
+    assert "ANTHROPIC_API_KEY" not in os.environ
+    # A real key still wins, as it does in the client.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    assert ai_summary.credentials() == "an API key"
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+
+    client = FakeClient(_response(GOOD))
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
+    assert (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+def test_a_failed_sign_in_is_reported_not_raised(folder, signed_out, monkeypatch, capsys):
+    import anthropic
+
+    def refuse():
+        raise anthropic.AnthropicError("identity token file not found")
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", refuse)
+    assert ai_summary.main(["--summary", str(folder)]) == 1
+    assert "Could not sign in to the Anthropic API with an API key" in capsys.readouterr().out
     assert not (folder / ai_summary.OUTPUT_NAME).exists()
 
 

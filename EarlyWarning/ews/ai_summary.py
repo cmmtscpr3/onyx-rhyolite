@@ -14,8 +14,13 @@ The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
 unchanged rows calls nothing.
 
-Credentials come from the environment (``ANTHROPIC_API_KEY``).  Without them
-the run says so and exits cleanly, leaving any earlier summary in place.
+Credentials come from the environment, and the Anthropic client finds them
+itself.  In the workflow that is Workload Identity Federation: GitHub issues
+the run a short-lived identity token, which the client exchanges for access,
+so no key is stored anywhere (``ANTHROPIC_FEDERATION_RULE_ID``,
+``ANTHROPIC_ORGANIZATION_ID`` and ``ANTHROPIC_IDENTITY_TOKEN_FILE``).  On a
+computer, ``ANTHROPIC_API_KEY`` works as well.  With neither, the run says so
+and exits cleanly, leaving any earlier summary in place.
 """
 
 from __future__ import annotations
@@ -84,6 +89,27 @@ SCHEMA = {
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 #: The windows the lists are built on, which the text may name: 12 weeks, 6 months, 26 weeks, 2 years.
 WINDOWS = frozenset({"2", "6", "12", "26"})
+
+
+def credentials() -> str | None:
+    """How this run would sign in, in words, or ``None`` when it cannot.
+
+    The client itself prefers a key over federation, and treats a key that is
+    set but empty as a key; so when federation is what is configured, an empty
+    key is taken out of the way here.
+    """
+    env = os.environ
+    if env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN"):
+        return "an API key"
+    federated = (
+        env.get("ANTHROPIC_FEDERATION_RULE_ID") and env.get("ANTHROPIC_ORGANIZATION_ID")
+        and (env.get("ANTHROPIC_IDENTITY_TOKEN") or env.get("ANTHROPIC_IDENTITY_TOKEN_FILE"))
+    )
+    if not federated:
+        return None
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        env.pop(name, None)
+    return "workload identity federation"
 
 
 def flags_digest(path: Path) -> str:
@@ -212,17 +238,20 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         except json.JSONDecodeError:
             pass
-    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
-        print("ANTHROPIC_API_KEY is not set: AI summary skipped. The page shows the tables without it.")
+    signed_in_with = credentials()
+    if signed_in_with is None:
+        print("No Anthropic credentials in the environment (workload identity federation settings, or "
+              "ANTHROPIC_API_KEY): AI summary skipped. The page shows the tables without it.")
         return 0
 
     import anthropic
 
-    client = anthropic.Anthropic()
     try:
+        client = anthropic.Anthropic()
         paragraphs, detail = generate(client, read_flags(flags_path))
     except anthropic.AuthenticationError:
-        print("The Anthropic API key was rejected: AI summary skipped. Check the ANTHROPIC_API_KEY secret.")
+        print(f"Signing in to the Anthropic API with {signed_in_with} was rejected: AI summary skipped. For federation, "
+              "the reason is in the Claude Console under Workload identity, history.")
         return 1
     except anthropic.RateLimitError:
         print("Rate limited by the Anthropic API after retries: AI summary skipped this run.")
@@ -232,6 +261,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except anthropic.APIConnectionError:
         print("Could not reach the Anthropic API: AI summary skipped this run.")
+        return 1
+    except anthropic.AnthropicError as error:      # e.g. the identity token file is missing or unreadable
+        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. {error}")
         return 1
     if paragraphs is None:
         print(f"No AI summary written: {detail}.")
