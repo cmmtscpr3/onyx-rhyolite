@@ -346,6 +346,7 @@ pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian 
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-06-23,41900,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-05-25,38600,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-07-06,44350,True
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-08-24,39850,True
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2019-03-18,31300,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020-06-15,27700,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020-10-26,29050,False

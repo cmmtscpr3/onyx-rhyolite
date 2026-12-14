@@ -1,42 +1,42 @@
 {
  "format": 2,
- "flags_digest": "4b67b1208cbb790f7b5bc159577fd8ace00306abe41aec0d39e6dd4bcee73f12",
+ "flags_digest": "2b6f0b0ed957cc27b309d97a4b99356fcf8467a1962c314883578e1d119cfa8b",
  "generated": "2026-12-14",
  "model": "claude-opus-5-5",
  "weekly": [
   {
    "topic": "Chillies",
-   "text": "Red chilli (modern markets) rose 21.6% over the last 12 weeks; bird's eye chilli (traditional markets) may have entered a new regime, +62.1% since 20 Jul 2026."
+   "text": "Bird's eye chilli may have entered a new regime, up 60.5% (traditional) and 69.8% (wholesale) since 20 Jul 2026; modern-market red chilli rose 20.4% over 12 weeks."
   },
   {
-   "topic": "Chicken, garlic, shallots",
-   "text": "Chicken wholesale fell 10.1% over 12 weeks; garlic and shallots also fell, all against long-run trends, and garlic (traditional markets) may have entered a new regime."
+   "topic": "Chicken",
+   "text": "Prices fell against their long-run trend over the last 12 weeks: wholesale 9.4%, traditional markets 6.7% and modern markets 3.0%."
   },
   {
-   "topic": "Eggs, beef, rice",
-   "text": "Eggs (traditional markets) were −11.1% on a year earlier, the lowest since Dec 2023; beef (traditional) at +9.1% and wholesale rice at +5.7% hit multi-year highs."
+   "topic": "Shallots and garlic",
+   "text": "Modern-market shallots may have entered a new regime, down 17.6% since 29 Jun 2026; garlic is falling against its long-run trend in modern and traditional markets."
   },
   {
-   "topic": "Sugar",
-   "text": "All three sugar series trended up, with wholesale rising 2.8% over the last 12 weeks."
+   "topic": "Eggs",
+   "text": "Traditional-market prices are down 10.6% on a year earlier, the lowest since Dec 2023, and modern-market prices down 7.5%, the lowest since May 2020."
   }
  ],
  "monthly": [
   {
-   "topic": "E-money values",
-   "text": "In Sep 2026 top-up value was +0.6% and transaction value +12.5% on a year earlier, the lowest since May 2022 and May 2020 respectively."
-  },
-  {
    "topic": "Consumer survey",
-   "text": "The current economic conditions index fell 2.6% over the last 6 months to 109.3, newly trending and against its long-run trend; business activity expectations also turned down."
+   "text": "Current economic conditions (IKE) fell 2.6% over the last 6 months, newly trending against its long-run trend; business activity expectations are also newly trending down."
   },
   {
    "topic": "Core inflation",
-   "text": "Month-on-month core inflation was 0.02% in Nov 2026, the lowest since Mar 2021, after 0.12% in Oct 2026."
+   "text": "The month-on-month rate was 0.02% in Nov 2026, the lowest since Mar 2021, against 0.12% in Oct 2026."
+  },
+  {
+   "topic": "Payment values",
+   "text": "E-money transaction value rose 12.5% on a year earlier in Sep 2026, lowest since May 2020; RTGS value fell 20.3% on a year earlier in Oct 2026."
   },
   {
    "topic": "E-money instruments",
-   "text": "Instrument counts may have entered a new regime since Jan 2026, still rising but more slowly; total instruments rose 9.6% over the 6 months to Sep 2026."
+   "text": "Instruments may have entered a new regime of slower growth since Jan 2026, though they still rose 9.6% over the 6 months to Sep 2026."
   }
  ]
 }
