@@ -1,42 +1,42 @@
 {
  "format": 2,
- "flags_digest": "593411ac387651a08c21d4eb5119c96cfe2f5a3df57b7f9186d85af91d0e2b8c",
+ "flags_digest": "4b67b1208cbb790f7b5bc159577fd8ace00306abe41aec0d39e6dd4bcee73f12",
  "generated": "2026-12-14",
  "model": "claude-opus-5-5",
  "weekly": [
   {
    "topic": "Chillies",
-   "text": "Bird's eye chilli in traditional markets may have entered a new regime, up 62.1% since 20 Jul, while red chilli in modern markets rose 21.6% in twelve weeks."
+   "text": "Red chilli in modern markets rose 21.6% over the last 12 weeks; bird's eye chilli in traditional markets may have entered a new regime, up 62.1% since 20 Jul 2026."
   },
   {
-   "topic": "Shallots and garlic",
-   "text": "Both are falling against the long-run trend; shallots in modern markets (−17.3% since 29 Jun) and garlic in traditional markets (−15.8% since 6 Jul) may have entered new regimes."
+   "topic": "Chicken, garlic, shallots",
+   "text": "Several prices fell against their long-run trends, led by wholesale chicken down 10.1% over the last 12 weeks; some garlic and shallot series may have entered new regimes."
   },
   {
-   "topic": "Chicken",
-   "text": "The wholesale price fell 10.1% over twelve weeks to 32,000 IDR per kg, against the long-run trend; chicken in modern markets fell 3.0%."
+   "topic": "Eggs",
+   "text": "Traditional-market eggs were −11.1% on a year earlier, the lowest since Dec 2023, while modern-market eggs edged down against their long-run trend."
   },
   {
-   "topic": "Beef and eggs",
-   "text": "Traditional-market beef rose 9.1% on a year earlier, the highest since Apr 2022, while traditional-market eggs fell 11.1%, the lowest since Dec 2023."
+   "topic": "Beef and rice",
+   "text": "Traditional-market beef was +9.1% on a year earlier, the highest since Apr 2022, and wholesale rice +5.7%, the highest since Sep 2024."
   }
  ],
  "monthly": [
   {
-   "topic": "Core inflation",
-   "text": "The month-on-month rate was 0.02% in Nov, the lowest since Mar 2021, after 0.12% in Oct."
+   "topic": "Payment values",
+   "text": "In Sep 2026, e-money transaction value was +12.5% on a year earlier, the lowest since May 2020; Oct 2026 RTGS value was −20.3%, the lowest since Jul 2023."
   },
   {
    "topic": "Consumer survey",
-   "text": "Current economic conditions (IKE) fell 2.6% over six months against the long-run trend, and business activity expectations are newly trending down."
+   "text": "Current economic conditions (IKE) fell 2.6% over the last 6 months to 109.3, newly trending against its long-run trend; business activity expectations also newly trend down."
   },
   {
-   "topic": "E-money",
-   "text": "In Sep, transaction value grew 12.5% on a year earlier, the lowest since May 2020, and top-up value 0.6%, the lowest since May 2022."
+   "topic": "Core inflation",
+   "text": "Month-on-month core inflation was 0.02% in Nov 2026, the lowest since Mar 2021; administered prices inflation may have entered a new regime since Dec 2025."
   },
   {
-   "topic": "RTGS",
-   "text": "Value fell 20.3% on a year earlier in Oct, the lowest change since Jul 2023."
+   "topic": "E-money growth",
+   "text": "E-money instruments and float may have entered new regimes in early 2026; instruments rose 7.6% from Jan to Sep 2026, with slower average monthly growth."
   }
  ]
 }
