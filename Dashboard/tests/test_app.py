@@ -130,12 +130,14 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert [tab.label for tab in at.tabs] == ["Overall", "Provinces", "Components"]
-    # The first tab offers the two headline rates and volatile food, and
-    # starts with all three on; the components tab offers BI's four series.
-    # The harness reports the options as labelled on screen.
+    # The first tab offers the two headline rates and volatile food on the same
+    # two measures, and starts with all four on; the components tab offers
+    # BI's four series.  The harness reports the options as labelled on screen.
     measures = at.multiselect(key="bps_inflation:headline:measures")
-    assert list(measures.options) == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
-    assert list(measures.value) == ["yoy", "mtm", "volatile_food"]
+    assert list(measures.options) == [
+        "Year-on-year", "Month-on-month", "Volatile food, month-on-month", "Volatile food, year-on-year",
+    ]
+    assert list(measures.value) == ["yoy", "mtm", "volatile_food", "volatile_food_yoy"]
     assert len(at.multiselect(key="bps_inflation:components:series").options) == 4
     # Two latest-value tables and the province table.
     assert len(at.dataframe) == 3
