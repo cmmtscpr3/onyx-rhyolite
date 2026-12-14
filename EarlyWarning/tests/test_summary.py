@@ -138,10 +138,20 @@ def test_rows_are_laid_out_for_the_page(rising):
     assert up["previous_change"] == "+" + f"{(value.iloc[-1] / value.iloc[-2] - 1) * 100:.1f}%"
     # ...and the line under it, where the trend window started.
     assert up["detail"] == f"12 weeks earlier: {value.iloc[-13]:,.0f} IDR per kg"
-    # The small chart: 52 weeks, the 12-week window in colour.
-    assert up["spark"].count(";") == 51 and up["spark_mark"] == 52 - 1 - 12 and up["spark_end"] == "2026-11-30"
+    # The small chart is the trend window itself: 13 readings, 12 weeks of change, all of it in colour.
+    assert up["spark"].count(";") == 12 and up["spark_mark"] == 0 and up["spark_end"] == "2026-11-30"
+    assert float(up["spark"].split(";")[0]) == pytest.approx(value.iloc[-13], rel=1e-5)
+    assert up["change"] == pytest.approx((value.iloc[-1] / value.iloc[-13] - 1) * 100, abs=0.05)
     regime = flags[flags["section"] == "regime"].iloc[0]
     assert regime["probability"] >= 0.9 and regime["detail"].startswith("Since ") and "Average change per week" in regime["detail"]
+    # The same series in another list shows the same chart and the same change; the move since the
+    # regime began is a figure of its own, in the line under the name.
+    assert regime["spark"] == up["spark"] and regime["change_text"] == up["change_text"]
+    since = (value.iloc[-1] / value.loc[rising.regime["start"]] - 1) * 100
+    assert f"({'+' if since > 0 else summary.MINUS}{abs(since):,.1f}%)" in regime["detail"]
+    # The chart is coloured from the regime's start, or throughout (-1) when it began before the chart does.
+    weeks_back = (value.index[-1] - rising.regime["start"]).days // 7
+    assert regime["spark_mark"] == (12 - weeks_back if weeks_back <= 12 else -1)
     assert list(built.coverage["period"]) == ["week"] and built.coverage["series_checked"].iloc[0] == 1
     assert len(built.series) == 1 and built.series["series_id"].iloc[0] == "test.series"
 
@@ -150,10 +160,10 @@ def test_a_missing_week_is_a_gap_in_the_chart_not_a_filled_point():
     values = 10_000 * np.exp(_noise(220, 0.002, 5))
     values[-13:] *= np.exp(0.01 * np.arange(13))
     item = _weekly(values)
-    item.x, item.value = item.x.drop(item.x.index[-30]), item.value.drop(item.value.index[-30])
+    item.x, item.value = item.x.drop(item.x.index[-5]), item.value.drop(item.value.index[-5])
     built = summary.build([item])
     spark = built.flags[built.flags["section"] == "up"].iloc[0]["spark"].split(";")
-    assert len(spark) == 52 and spark[-30] == "" and spark.count("") == 1
+    assert len(spark) == 13 and spark[-5] == "" and spark.count("") == 1
 
 
 def test_names_read_as_a_person_would_say_them():
@@ -185,6 +195,10 @@ def test_every_series_is_checked(built):
     assert list(built.coverage["series_checked"]) == [40, 30]
 
 
+def checked_frequency(series, row):
+    return series.loc[row["series_id"], "frequency"]
+
+
 def test_the_page_rows_follow_from_the_checks(built):
     flags, series = built.flags, built.series.set_index("series_id")
     assert set(flags["section"]) <= set(summary.SECTIONS) and set(flags["period"]) == {"month", "week"}
@@ -205,10 +219,24 @@ def test_the_page_rows_follow_from_the_checks(built):
     listed = lambda section: set(flags.loc[flags["section"] == section, "series_id"])
     assert listed("up") | listed("down") == set(series.index[series["trend_listed"].isin(["up", "down"])])
     assert listed("regime") == set(series.index[series["new_regime_probability"] >= summary.POSSIBLE_REGIME])
-    # Trend lists run from the largest move to the smallest.
-    for (period, section), rows in flags[flags["section"].isin(["up", "down"])].groupby(["period", "section"]):
-        sizes = rows["change"].astype(float).abs().tolist()
-        assert sizes == sorted(sizes, reverse=True), (period, section)
+    # Every list has the same two columns: the chart of the trend window and the change over it.
+    for row in flags.to_dict("records"):
+        checked, window = series.loc[row["series_id"]], summary.SETTINGS[checked_frequency(series, row)].trend
+        assert row["spark"].count(";") == window and row["spark_what"] == "level"
+        if checked["scale"] == "rate":
+            assert row["change"] == "" and row["change_text"] == "—"
+        else:
+            assert row["change"] == pytest.approx(checked["actual_change_pct"], abs=0.05)
+    # ...so a series in two lists shows one figure.
+    assert (flags.groupby("series_id")["change_text"].nunique() == 1).all()
+    # Every list runs from the largest move to the smallest, rows with no percentage last; among
+    # the outliers, sharp moves come before highs and lows.
+    for (period, section), rows in flags.groupby(["period", "section"]):
+        for _, part in rows.groupby(rows["tag"] != "sharp move") if section == "outlier" else [(None, rows)]:
+            blank = (part["change"] == "").tolist()
+            assert blank == sorted(blank), (period, section)
+            sizes = part.loc[part["change"] != "", "change"].astype(float).abs().tolist()
+            assert sizes == sorted(sizes, reverse=True), (period, section)
     # Confirmed starts are recorded for both detectors.
     assert set(built.changepoints["detector"]) == {summary.NG, summary.PELT}
 
@@ -237,3 +265,29 @@ def test_the_command_writes_the_four_files(tmp_path, monkeypatch, built):
     monkeypatch.setattr(summary, "from_dataset", lambda today: built)
     assert summary.main(["--today", TODAY.isoformat(), "--out", str(tmp_path)]) == 0
     assert (tmp_path / "flags.csv").exists() and (tmp_path / "series_outputs.csv").exists()
+
+
+def test_volatile_food_year_on_year_is_written_beside_the_summary(built, tmp_path):
+    frame = summary.volatile_food_year_on_year()
+    assert list(frame.columns) == ["date", "month_on_month", "year_on_year"]
+    by_month = frame.set_index("date")
+    # Twelve monthly rates compounded: nothing for the first eleven months, then every month.
+    assert by_month.index[0] == "2009-01-01" and by_month["year_on_year"].first_valid_index() == "2009-12-01"
+    assert by_month["year_on_year"].loc["2009-12-01":].notna().all()
+    year = by_month["month_on_month"].loc["2024-01-01":"2024-12-01"]
+    assert len(year) == 12
+    assert by_month.loc["2024-12-01", "year_on_year"] == pytest.approx(((1 + year / 100).prod() - 1) * 100, abs=0.006)
+    # Within rounding of the December rates Bank Indonesia reports.
+    for month, reported in {"2010-12-01": 17.74, "2019-12-01": 4.30, "2023-12-01": 6.73, "2024-12-01": 0.12}.items():
+        assert by_month.loc[month, "year_on_year"] == pytest.approx(reported, abs=0.03), month
+    # Written with the other files when it has been worked out, and only then.
+    summary.write(built, tmp_path / "without")
+    assert not (tmp_path / "without" / "volatile_food_yoy.csv").exists()
+    built.volatile_food = frame
+    try:
+        summary.write(built, tmp_path / "with")
+    finally:
+        built.volatile_food = pd.DataFrame()
+    written = pd.read_csv(tmp_path / "with" / "volatile_food_yoy.csv")
+    assert len(written) == len(frame) and written["year_on_year"].iloc[-1] == pytest.approx(frame["year_on_year"].iloc[-1])
+    assert written["date"].iloc[-1] == frame["date"].iloc[-1]

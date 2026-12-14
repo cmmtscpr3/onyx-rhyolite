@@ -52,7 +52,8 @@ def test_the_summary_on_file_loads_with_every_list_ranked():
             assert list(rows["rank"]) == list(range(1, len(rows) + 1)), (period, section)
             # Every row has a change to show, a line under its name and a chart.
             assert (rows["change_text"] != "").all() and (rows["detail"] != "").all()
-            assert (rows["spark"].str.count(";") >= 5).all()
+            # The chart is the window the header names: 6 months or 12 weeks of change.
+            assert (rows["spark"].str.count(";") == (6 if period == "month" else 12)).all(), (period, section)
     # Trend lists are in order of the size of the move, largest first.
     for period in summary.PERIODS:
         for section in ("up", "down"):
@@ -73,7 +74,7 @@ def test_a_list_shows_five_rows_and_folds_the_rest(tmp_path):
     assert shown.count("<tr><td>") == 5 and folded.count("<tr><td>") == 2
     assert "Show all 7" in folded
     assert '<span class="sum-count">7</span>' in shown
-    assert "Last 52 weeks" in shown and ">Change<" in shown
+    assert "Last 12 weeks" in shown and ">Change<" in shown
     # A short list has nothing to fold; an empty one says so.
     assert "<details" not in summary.section_html(_write(tmp_path, [_row(1, "Only one")]), "week", "up")
     empty = summary.section_html(found, "month", "regime")
@@ -96,7 +97,16 @@ def test_rows_carry_their_tags_their_latest_reading_and_the_line_under_it(tmp_pa
     # A monthly rate gives the two readings, with no percentage between them.
     outlier = summary.section_html(found, "month", "outlier")
     assert '<div class="sum-latest">Nov 2026: 0.02%, from 0.12% in Oct 2026</div>' in outlier
-    assert "Lowest level since Mar 2021." in outlier and "Last 2 years" in outlier and ">Latest<" in outlier
+    assert "Lowest level since Mar 2021." in outlier
+
+
+def test_every_list_has_the_same_three_headers(tmp_path):
+    rows = [_row(1, f"{period} {section}", period=period, section=section) for period in summary.PERIODS for section in summary.SECTIONS]
+    found = _write(tmp_path, rows)
+    for period, window in (("month", "Last 6 months"), ("week", "Last 12 weeks")):
+        for section in summary.SECTIONS:
+            headers = re.findall(r"<th[^>]*>([^<]*)</th>", summary.section_html(found, period, section))
+            assert headers == ["Series", window, "Change"], (period, section)
 
 
 def test_a_file_from_before_the_latest_value_was_carried_still_shows_the_date(tmp_path):
@@ -121,9 +131,14 @@ def test_the_small_chart_colours_the_part_the_flag_is_about(tmp_path):
     assert grey.count("M") == 2 and grey.count("L") == 1
     assert coloured.count("M") == 1 and coloured.count("L") == 1     # the last two points
     assert "stroke-dasharray" not in chart and chart.count("<circle") == 1
-    # A possible new regime marks its start with a dashed line.
+    # A possible new regime marks its start with a dashed line...
     (regime,) = _svg(summary.section_html(found, "week", "regime"))
     assert "stroke-dasharray" in regime
+    # ...unless it began before the chart does: then the whole chart is in colour and no line is drawn.
+    earlier = _write(tmp_path, [_row(1, "Garlic", section="regime", spark="1;2;3;4;5", mark=-1)])
+    (whole,) = _svg(summary.section_html(earlier, "week", "regime"))
+    grey, coloured = re.findall(r'<path d="([^"]*)"', whole)
+    assert "stroke-dasharray" not in whole and coloured.count("L") == 4 and "L" not in grey
     # The chart is described in words for anyone who cannot see it.
     assert 'alt="Rice, level: 1.00 IDR per kg in 2 Nov 2026, 5.00 IDR per kg in 30 Nov 2026"' in summary.section_html(found, "week", "up")
 

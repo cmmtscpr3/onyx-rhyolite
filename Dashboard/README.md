@@ -60,9 +60,13 @@ The BPS Inflation page reads the four CSVs uploaded by hand under
 Indonesia's disaggregation), parsed directly rather than through the
 collectors' sink, and shows them on three tabs. **Overall** puts the
 year-on-year and month-on-month rates on one axis, with BI's volatile food
-component (month-on-month) beside them, and a multiselect to show any of the
-three; it has no Show-as switch, since a percentage change of a rate
-says nothing. **Provinces** is a table that lists Indonesia and then the 38
+component beside them on the same two measures, and a multiselect to show any
+of the four; it has no Show-as switch, since a percentage change of a rate
+says nothing. BI's file carries volatile food month-on-month only, so its
+year-on-year rate is worked out by compounding the twelve monthly rates; the
+result is within 0.03 points of the December rates BI reports. The same
+series is saved as `EarlyWarning/data/summary/volatile_food_yoy.csv` by the
+`summary` workflow. **Provinces** is a table that lists Indonesia and then the 38
 provinces by their latest year-on-year rate, one column per month with the
 newest first, and **colours a cell red when the province's rate is above
 Indonesia's for that month and green when it is below**. **Components** is
@@ -76,9 +80,11 @@ Overview, is not a dataset's page: it lists what stands out across the monthly
 series (payments, consumer survey, inflation) and the weekly PIHPS prices. Each
 half has four lists: series **trending up**, series **trending down**,
 **possible new regimes** and **outliers to watch**, each row with the series,
-its latest reading (date, value and change from the reading before), a small
-chart of its recent history and the change it is listed for, largest move
-first; a list
+its latest reading (date, value and change from the reading before) and the
+line that says why it is listed. Every list has the same three columns:
+**Series**, **Last 6 months** (monthly) or **Last 12 weeks** (weekly), which is
+a small chart of that window, and **Change**, the percentage change over it,
+largest move first; a list
 shows five rows and folds the rest under *Show all*. Above them sits a short
 bulleted list for each half, written by Claude from exactly those rows: each
 bullet is one sentence led by its topic in bold. Nothing is worked out in

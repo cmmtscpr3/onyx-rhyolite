@@ -28,18 +28,17 @@ AI_FILE = "ai_summary.json"
 PERIODS = {"month": "Monthly series", "week": "Weekly series"}
 #: The same two halves as the AI file names them.
 AI_KEYS = {"month": "monthly", "week": "weekly"}
-#: The four lists in each half: heading and the header of the change column.
+#: The four lists in each half.
 SECTIONS = {
-    "up": ("Trending up", "Change"),
-    "down": ("Trending down", "Change"),
-    "regime": ("Possible new regimes", "Since start"),
-    "outlier": ("Outliers to watch", "Latest"),
+    "up": "Trending up",
+    "down": "Trending down",
+    "regime": "Possible new regimes",
+    "outlier": "Outliers to watch",
 }
-#: The chart column's header: what the small chart covers.
-CHART_HEADER = {
-    ("month", "outlier"): "Last 2 years", ("week", "outlier"): "Last 2 years",
-    "month": "Last 24 months", "week": "Last 52 weeks",
-}
+#: Every list has the same three columns.  The middle one is the small chart and names the window
+#: it covers; the last is the percentage change of the published figure over that same window.
+CHART_HEADER = {"month": "Last 6 months", "week": "Last 12 weeks"}
+HEADERS = ("Series", "Change")
 #: Rows shown before the rest fold under "Show all".
 TOP = 5
 SPARK_W, SPARK_H = 96, 28
@@ -156,14 +155,18 @@ def sparkline(row: dict, palette: str) -> str:
     """The row's small chart: the recent history, the part the flag is about in colour.
 
     Lines run point to point and a period with no reading is a gap.  For a
-    possible new regime a dashed line marks the start.
+    possible new regime a dashed line marks the start, when the start falls
+    inside the chart; a regime that began before the chart does is drawn in
+    colour throughout.
     """
     values = [float(v) if v != "" else None for v in str(row["spark"]).split(";")]
     present = [v for v in values if v is not None]
     if len(present) < 2:
         return ""
     chrome, colour = theme.CHROME[palette], theme.CATEGORICAL[palette][0]
-    n, mark = len(values), min(len(values) - 1, max(0, int(row["spark_mark"])))
+    n = len(values)
+    started_inside = int(row["spark_mark"]) >= 0          # -1: the coloured part began before the chart does
+    mark = min(n - 1, max(0, int(row["spark_mark"])))
     low, high = min(present), max(present)
     span = (high - low) or 1.0
 
@@ -198,7 +201,7 @@ def sparkline(row: dict, palette: str) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SPARK_W} {SPARK_H}" width="{SPARK_W}" height="{SPARK_H}">',
         f'<path d="{path(0, mark)}" stroke="{chrome["axis"]}" {stroke}/>',
     ]
-    if row["section"] == "regime":
+    if row["section"] == "regime" and started_inside:
         parts.append(
             f'<line x1="{x(mark):.1f}" x2="{x(mark):.1f}" y1="1" y2="{SPARK_H - 1}" stroke="{chrome["muted"]}" '
             'stroke-width="1" stroke-dasharray="2 2"/>'
@@ -246,10 +249,10 @@ def _row(row: dict, palette: str) -> str:
     )
 
 
-def _table(rows: list[dict], period: str, section: str, palette: str, *, header: bool) -> str:
-    chart = CHART_HEADER.get((period, section), CHART_HEADER[period])
+def _table(rows: list[dict], period: str, palette: str, *, header: bool) -> str:
     head = (
-        f'<thead><tr><th>Series</th><th class="sum-chart">{chart}</th><th class="sum-num">{SECTIONS[section][1]}</th></tr></thead>'
+        f'<thead><tr><th>{HEADERS[0]}</th><th class="sum-chart">{CHART_HEADER[period]}</th>'
+        f'<th class="sum-num">{HEADERS[1]}</th></tr></thead>'
         if header else ""
     )
     body = "".join(_row(row, palette) for row in rows)
@@ -259,18 +262,18 @@ def _table(rows: list[dict], period: str, section: str, palette: str, *, header:
 def section_html(summary: Summary, period: str, section: str, palette: str = "light", *, style: bool = True) -> str:
     """One list: its heading with the count, the first rows, and the rest under "Show all"."""
     rows = summary.rows(period, section).to_dict("records")
-    title = SECTIONS[section][0]
+    title = SECTIONS[section]
     parts = [f"<style>{_css(palette)}</style>"] if style else []
     parts.append('<div class="sum-card">')
     parts.append(f'<div class="sum-head"><span>{title}</span><span class="sum-count">{len(rows)}</span></div>')
     if not rows:
         parts.append('<p class="sum-none">None.</p>')
     else:
-        parts.append(_table(rows[:TOP], period, section, palette, header=True))
+        parts.append(_table(rows[:TOP], period, palette, header=True))
         if len(rows) > TOP:
             parts.append(
                 f'<details class="sum-more"><summary>Show all {len(rows)}</summary>'
-                f"{_table(rows[TOP:], period, section, palette, header=False)}</details>"
+                f"{_table(rows[TOP:], period, palette, header=False)}</details>"
             )
     parts.append("</div>")
     return "".join(parts)

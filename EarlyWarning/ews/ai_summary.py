@@ -66,15 +66,21 @@ The readers are analysts who will scan the tables underneath; your summary tells
 Below the summary the page lists, for the weekly series and for the monthly series: series trending up, series \
 trending down, series that may have entered a new regime, and outliers. You are given exactly those rows.
 
+Every row's `change` means the same thing: the actual percentage change of the published figure over the last 12 \
+weeks (weekly series) or 6 months (monthly series). `detail` says why the row is in its list.
+
 How the rows were chosen:
-- Trending up or down: a steady move over the last 12 weeks (weekly series) or 6 months (monthly series). The change \
-is the actual percentage change of the published figure over that window.
-- Possible new regime: the series' behaviour probably changed at the date given; the change is the move since then.
-- Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years.
+- Trending up or down: a steady move over that window.
+- Possible new regime: the series' behaviour probably changed at the date `detail` gives; `detail` also gives the \
+readings then and now and the percentage move since that date, which is a different figure from `change`.
+- Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years; `detail` gives \
+the move or the year-on-year change concerned.
 - A tag of "against long-run trend" means the series' whole history trends the other way; "newly trending" means it \
 was not trending one period earlier.
-- Every row also gives the date and value of the series' latest reading and its change from the reading before. \
-`change` is the figure the row is listed for; the change from the previous reading is one period's move.
+- Every row also gives the date and value of the series' latest reading and its change from the reading before, \
+which is one period's move.
+- When you quote a figure, say what it measures: over the last 12 weeks or 6 months, since the date given, on a year \
+earlier, or on the previous reading.
 
 Write, for the weekly series and for the monthly series, two to four points, the most important first. A reader \
 should be able to take in each point at a glance:

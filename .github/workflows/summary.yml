@@ -1,8 +1,9 @@
 # Update statistics and AI summary for the dashboard's "[Prototype] AI summary
 # and update statistics" page
 #
-# Runs after every collection, and whenever a dataset is changed by hand (the
-# inflation CSVs are uploaded, not collected).  It re-runs the checks on the
+# Runs after every collection, whenever a dataset is changed by hand (the
+# inflation CSVs are uploaded, not collected), and whenever the checks
+# themselves are changed.  It re-runs the checks on the
 # data as it now stands and, when the rows they list have changed, asks Claude
 # for a new two-paragraph summary of them.  The results are committed under
 # EarlyWarning/data/summary/, which the dashboard reads.
@@ -35,6 +36,7 @@ on:
     branches: [main]
     paths:
       - "Dataset/**"
+      - "EarlyWarning/ews/**"   # a change to the checks themselves: redo the rows and the text
   workflow_dispatch:
     inputs:
       force_ai:

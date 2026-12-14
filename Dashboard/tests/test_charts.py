@@ -366,9 +366,10 @@ def test_the_weekly_panel_survives_a_category_with_no_lots(bundle):
 
 def test_inflation_chart_toggles_its_measures(inflation):
     both = charts.inflation_chart(inflation)
-    # Volatile food, one of BI's components, is drawn beside the two headline rates.
-    assert [trace.name for trace in both.figure.data] == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
-    assert list(both.table["Series"]) == ["Year-on-year", "Month-on-month", "Volatile food, month-on-month"]
+    # Volatile food, one of BI's components, is drawn beside the two headline rates on both measures.
+    names = ["Year-on-year", "Month-on-month", "Volatile food, month-on-month", "Volatile food, year-on-year"]
+    assert [trace.name for trace in both.figure.data] == names
+    assert list(both.table["Series"]) == names
     volatile = both.figure.data[2]
     march = [y for x, y in zip(volatile.x, volatile.y) if pd.Timestamp(x) == pd.Timestamp("2024-03-01")]
     assert march and march[0] == pytest.approx(inflation.components.loc["2024-03-01", "volatile"])
@@ -385,6 +386,34 @@ def test_inflation_chart_toggles_its_measures(inflation):
     # Deselecting a measure never repaints the other.
     colours = {trace.name: trace.line.color for trace in both.figure.data}
     assert one.figure.data[0].line.color == colours["Month-on-month"]
+
+
+def test_year_on_year_compounds_twelve_monthly_rates():
+    index = pd.date_range("2020-01-01", periods=14, freq="MS", name="date")
+    steady = transform.year_on_year(pd.Series(1.0, index=index))
+    # One percent a month for a year is 12.68%, not 12%; the first eleven months have no rate.
+    assert steady.index[0] == pd.Timestamp("2020-12-01") and len(steady) == 3
+    assert steady.iloc[0] == pytest.approx((1.01 ** 12 - 1) * 100)
+    # Falls and rises offset as price levels do: +10% then -10% leaves prices 1% lower.
+    swing = transform.year_on_year(pd.Series([10.0, -10.0] + [0.0] * 10, index=index[:12]))
+    assert swing.iloc[0] == pytest.approx(-1.0)
+    # A month missing at source blanks every twelve-month span that would include it.
+    gap = transform.year_on_year(pd.Series(1.0, index=index).drop(index[12]))
+    assert list(gap.index) == [pd.Timestamp("2020-12-01")]
+    assert transform.year_on_year(pd.Series(dtype=float)).empty
+
+
+def test_volatile_food_year_on_year_matches_the_rates_bank_indonesia_reports(inflation):
+    """December rates from BI's annual reporting; the compounded figure is within rounding of each."""
+    yoy = charts.headline_frame(inflation)[charts.VOLATILE_FOOD_YOY].dropna()
+    assert yoy.index[0] == pd.Timestamp("2009-12-01") and yoy.index[-1] == inflation.components["volatile"].dropna().index[-1]
+    reported = {2010: 17.74, 2013: 11.83, 2014: 10.88, 2017: 0.71, 2019: 4.30, 2020: 3.62, 2021: 3.20, 2022: 5.61, 2023: 6.73, 2024: 0.12}
+    for year, rate in reported.items():
+        assert yoy.loc[f"{year}-12-01"] == pytest.approx(rate, abs=0.03), year
+    # The same compounding gives back the headline year-on-year rate on file.
+    headline = transform.year_on_year(inflation.national["mtm"])
+    both = headline.to_frame("compounded").join(inflation.national["yoy"], how="inner").dropna()
+    assert len(both) > 190 and (both["compounded"] - both["yoy"]).abs().max() < 0.01
 
 
 def test_components_chart_has_the_four_bi_series(inflation):

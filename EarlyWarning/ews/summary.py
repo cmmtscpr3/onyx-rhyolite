@@ -28,11 +28,15 @@ published level.
 Writes to ``EarlyWarning/data/summary/`` (``Dataset/`` is only read):
 
 * ``flags.csv``           -- the listed series, one row each, as the page shows them: the latest
-                             reading's date and value, its change from the reading before, and the
-                             figure and line that explain why the series is listed
+                             reading's date and value, its change from the reading before, the
+                             chart and percentage change over the last 6 months or 12 weeks (the
+                             same two columns in every list), and the line that says why the
+                             series is listed
 * ``coverage.csv``        -- series checked and the windows used, per frequency
 * ``series_outputs.csv``  -- one row per series: every number the checks produced
 * ``changepoints.csv``    -- every confirmed regime start either detector finds
+* ``volatile_food_yoy.csv`` -- volatile food inflation month by month: BI's month-on-month rate and
+                             the year-on-year rate compounded from it, as the dashboard draws it
 """
 
 from __future__ import annotations
@@ -63,13 +67,12 @@ class Settings:
     trend: int             # trend window: this many periods of change, so one more reading
     regime: int            # a regime is "new" if it began within this many periods
     history: int           # outlier check: the changes of this many past periods
-    chart: int             # readings in a row's small chart
     grid: str              # pandas frequency of the regular date grid
 
 
 SETTINGS = {
-    "monthly": Settings(period="month", stl_period=12, trend=6, regime=12, history=24, chart=24, grid="MS"),
-    "weekly": Settings(period="week", stl_period=52, trend=12, regime=26, history=104, chart=52, grid="7D"),
+    "monthly": Settings(period="month", stl_period=12, trend=6, regime=12, history=24, grid="MS"),
+    "weekly": Settings(period="week", stl_period=52, trend=12, regime=26, history=104, grid="7D"),
 }
 #: Regimes read off the run-length probabilities: a start within 2 periods counts as the same start.
 BOCD_TOL, BOCD_THRESHOLD, BOCD_HOLD = 2, 0.5, 8
@@ -414,10 +417,9 @@ def _as_of(ts, freq: str) -> str:
     return f"{ts:%b %Y}" if freq == "monthly" else f"{ts.day} {ts:%b %Y}"
 
 
-def _spark(series: pd.Series, n: int, s: Settings) -> tuple[str, str, int]:
+def _chart(series: pd.Series, n: int, s: Settings) -> pd.Series:
     """The last ``n`` periods on a regular grid; a period with no reading is left blank, not filled in."""
-    tail = series.dropna().asfreq(s.grid).iloc[-n:]
-    return ";".join("" if pd.isna(v) else f"{v:.6g}" for v in tail), _day(tail.index[-1]), len(tail)
+    return series.dropna().asfreq(s.grid).iloc[-n:]
 
 
 def _value_text(value: float, unit: str) -> str:
@@ -441,58 +443,84 @@ def _base(a: Analysis, section: str) -> dict:
     )
 
 
+def _window(a: Analysis, colour_from=None) -> dict:
+    """The two columns beside the series name, the same in all four lists.
+
+    The small chart is the published figure over the trend window (the last 6 months or 12 weeks), and
+    the change is the percentage change of that figure over the same window: from the reading ``trend``
+    readings before the latest, the one the trend test starts from.  So a series listed twice shows
+    the same chart and the same change both times; what a list is about goes in the row's detail.
+
+    A monthly rate of change (m-to-m inflation) can sit near zero, where a percentage change of it
+    means nothing: such a row shows a dash.
+
+    ``colour_from`` is the date from which the chart is drawn in colour.  ``spark_mark`` is that date's
+    place in the chart, 0 for the whole chart, or -1 when the date is before the chart begins.
+    """
+    s, item = SETTINGS[a.item.freq], a.item
+    chart = _chart(item.value, s.trend + 1, s)
+    mark = 0 if colour_from is None else int(chart.index.get_indexer([pd.Timestamp(colour_from)])[0])
+    latest = float(item.value.iloc[-1])
+    start = float(item.value.iloc[-s.trend - 1]) if len(item.value) > s.trend else float("nan")
+    if item.kind == "rate" or not start > 0:
+        change, text, size = "", "—", "—"
+    else:
+        moved = (latest / start - 1) * 100
+        change, text, size = round(moved, 1), _pct(moved), _pct(abs(moved)).lstrip("+")
+    return dict(
+        change=change, change_text=text, size_text=size,
+        spark=";".join("" if pd.isna(v) else f"{v:.6g}" for v in chart), spark_end=_day(chart.index[-1]),
+        spark_mark=mark, spark_unit=item.unit, spark_what="level",
+    )
+
+
 def _trend_row(a: Analysis) -> dict:
     s, item, t = SETTINGS[a.item.freq], a.item, a.trend
-    spark, end, n = _spark(item.value, s.chart, s)
     tags = (["newly trending"] if t["new"] else []) + (["against long-run trend"] if t["against_long_run"] else [])
     return dict(
-        _base(a, t["side"]), tag="|".join(tags), change=round(t["actual"], 1), change_text=_pct(t["actual"]),
-        size_text=_pct(abs(t["actual"])).lstrip("+"),
-        detail=f"{s.trend} {s.period}s earlier: {_value_text(t['from_value'], item.unit)}",
-        probability="", spark=spark, spark_end=end, spark_mark=max(0, n - 1 - s.trend), spark_unit=item.unit, spark_what="level",
+        _base(a, t["side"]), **_window(a), tag="|".join(tags),
+        detail=f"{s.trend} {s.period}s earlier: {_value_text(t['from_value'], item.unit)}", probability="",
     )
 
 
 def _regime_row(a: Analysis) -> dict:
-    """Which series are listed is decided by the probability of a new regime; the row shows the move
-    since the most likely start.  A monthly rate of change (m-to-m inflation) can sit near zero, where a
-    percentage change of it means nothing: such a row shows the two readings only."""
+    """Which series are listed is decided by the probability of a new regime; the detail gives the move
+    since the most likely start.  For a monthly rate of change the detail gives the two readings only."""
     s, item, r = SETTINGS[a.item.freq], a.item, a.regime
-    spark, end, n = _spark(item.value, s.chart, s)
     is_rate = item.kind == "rate"
-    detail = f"Since {_as_of(r['start'], item.freq)}: {_readings(r['start_value'], float(item.value.iloc[-1]), item.unit)}."
+    detail = f"Since {_as_of(r['start'], item.freq)}: {_readings(r['start_value'], float(item.value.iloc[-1]), item.unit)}"
+    detail += "." if is_rate else f" ({_pct(r['since'])})."
     if not is_rate and np.isfinite(r["drift_before"]) and np.isfinite(r["drift_after"]):
         detail += f" Average change per {s.period} {_pct(r['drift_before'], 2)} before, {_pct(r['drift_after'], 2)} since."
     return dict(
-        _base(a, "regime"), tag="", change="" if is_rate else r["since"], change_text="—" if is_rate else _pct(r["since"]),
-        size_text="—" if is_rate else _pct(abs(r["since"])).lstrip("+"), detail=detail,
-        probability=round(r["probability"], 4), spark=spark, spark_end=end, spark_mark=max(0, n - r["periods"]),
-        spark_unit=item.unit, spark_what="level",
+        _base(a, "regime"), **_window(a, colour_from=r["start"]), tag="", detail=detail,
+        probability=round(r["probability"], 4),
     )
+
+
+def _extreme_text(o: dict) -> str:
+    """The high or low as a sentence.  On a year-on-year change it leads with the figure, which the row
+    shows nowhere else; on a level the latest reading is already on the row."""
+    extreme = o["extreme"]
+    if o["measure_name"] == "level":
+        return extreme[0].upper() + extreme[1:] + "."
+    return f"Year-on-year change {_pct(o['latest'])}, the {extreme.replace(' ' + o['measure_name'], '')}."
 
 
 def _outlier_row(a: Analysis) -> dict:
     s, item, o = SETTINGS[a.item.freq], a.item, a.outlier
-    years = 104 if item.freq == "weekly" else 24
-    if item.kind == "log":
-        unit, shown = "%", _pct(o["latest"]) + " y/y"
-    else:
-        unit = "%" if item.group == "Inflation" or item.unit == "pp" else item.unit
-        shown = f"{o['latest']:.2f}%" if item.group == "Inflation" else f"{o['latest']:.1f}{'%' if item.unit == 'pp' else ''}"
-    spark, end, n = _spark(o["measure"], years, s)
     if o["sharp"]:
         tag = "sharp move"
         detail = (f"{_readings(float(item.value.iloc[-2]), float(item.value.iloc[-1]), item.unit)} in one {s.period}, "
                   f"{abs(o['z']):.1f} robust standard deviations from its usual change.")
         if o["extreme"]:
-            detail += " Also the " + o["extreme"] + "."
+            detail += " " + _extreme_text(o)
+        colour_from = item.value.index[-2]            # the latest change
     else:
         tag = f"{HIGH_LOW_YEARS}-year " + ("high" if o["extreme"].startswith("highest") else "low")
-        detail = o["extreme"][0].upper() + o["extreme"][1:] + "."
-    return dict(
-        _base(a, "outlier"), tag=tag, change=o["latest"], change_text=shown, size_text=shown.lstrip("+"), detail=detail,
-        probability="", spark=spark, spark_end=end, spark_mark=n - 1, spark_unit=unit, spark_what=o["measure_name"],
-    )
+        detail = _extreme_text(o)
+        colour_from = item.value.index[-1]            # the latest reading
+    return dict(_base(a, "outlier"), **_window(a, colour_from=colour_from), tag=tag, detail=detail, probability="")
 
 
 FLAG_COLUMNS = (
@@ -508,12 +536,15 @@ class Summary:
     coverage: pd.DataFrame
     series: pd.DataFrame
     changepoints: pd.DataFrame
+    #: Volatile food inflation with its compounded year-on-year rate; empty when not worked out.
+    volatile_food: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 def build(items: list[Item]) -> Summary:
     """Run the checks on every series and lay out what the page lists.
 
-    Every list is sorted by the size of the change, largest first.
+    Every list is sorted by the size of the change over the trend window, largest first (in the outlier
+    list, sharp moves before highs and lows); a row with no percentage goes last.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")           # the trend test and STL warn on very short or flat windows
@@ -532,10 +563,9 @@ def build(items: list[Item]) -> Summary:
             "outlier": [_outlier_row(a) for a in mine if a.outlier],
         }
         for section, rows in sections.items():
-            if section == "outlier":
-                rows.sort(key=lambda r: (r["tag"] != "sharp move", -abs(r["change"]), r["series_id"]))
-            else:
-                rows.sort(key=lambda r: (r["change"] == "", -abs(r["change"] or 0), r["series_id"]))
+            rows.sort(key=lambda r: (
+                section == "outlier" and r["tag"] != "sharp move", r["change"] == "", -abs(r["change"] or 0), r["series_id"],
+            ))
             for rank, r in enumerate(rows, 1):
                 r["rank"] = rank
             flags += rows
@@ -558,12 +588,36 @@ def build(items: list[Item]) -> Summary:
 # Running it
 
 
+def volatile_food_year_on_year() -> pd.DataFrame:
+    """Volatile food inflation, one row a month: BI's month-on-month rate and the year-on-year rate.
+
+    Bank Indonesia's file carries the monthly rate only.  The year-on-year rate is the twelve monthly
+    rates compounded, by the dashboard's own function, so the file and the chart cannot disagree.  The
+    first eleven months have no year-on-year rate.
+    """
+    paths.dashboard_importable()
+    from dashboard import data, transform  # noqa: PLC0415 - pandas only; see paths.dashboard_importable
+
+    components = data.load_bps_inflation().components
+    if "volatile" not in components.columns:
+        return pd.DataFrame(columns=["date", "month_on_month", "year_on_year"])
+    monthly = components["volatile"].dropna().astype(float)
+    yearly = transform.year_on_year(monthly).reindex(monthly.index)
+    return pd.DataFrame({
+        "date": monthly.index.strftime("%Y-%m-%d"),
+        "month_on_month": monthly.round(2).to_numpy(),
+        "year_on_year": yearly.round(2).to_numpy(),
+    })
+
+
 def from_dataset(today: dt.date) -> Summary:
     """The summary for the data under ``Dataset/`` as it stands: the Phase 1 pipeline, in memory, then the checks."""
     from . import run  # noqa: PLC0415 - keeps ``import ews.summary`` light for the tests of the pure parts
 
     observations = run.pipeline(today).observations
-    return build(items_from_observations(observations) + extra_items())
+    summary = build(items_from_observations(observations) + extra_items())
+    summary.volatile_food = volatile_food_year_on_year()
+    return summary
 
 
 def _csv(frame: pd.DataFrame, path: Path) -> None:
@@ -580,6 +634,8 @@ def write(summary: Summary, out: Path) -> None:
     _csv(summary.coverage, out / "coverage.csv")
     _csv(summary.series, out / "series_outputs.csv")
     _csv(summary.changepoints, out / "changepoints.csv")
+    if not summary.volatile_food.empty:
+        _csv(summary.volatile_food, out / "volatile_food_yoy.csv")
 
 
 def main(argv: list[str] | None = None) -> int:
