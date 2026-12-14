@@ -64,7 +64,9 @@ component beside them on the same two measures, and a multiselect to show any
 of the four; it has no Show-as switch, since a percentage change of a rate
 says nothing. BI's file carries volatile food month-on-month only, so its
 year-on-year rate is worked out by compounding the twelve monthly rates; the
-result is within 0.03 points of the December rates BI reports. **Provinces** is a table that lists Indonesia and then the 38
+result is within 0.03 points of the December rates BI reports. The same
+series is saved as `EarlyWarning/data/summary/volatile_food_yoy.csv` by the
+`summary` workflow. **Provinces** is a table that lists Indonesia and then the 38
 provinces by their latest year-on-year rate, one column per month with the
 newest first, and **colours a cell red when the province's rate is above
 Indonesia's for that month and green when it is below**. **Components** is

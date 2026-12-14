@@ -390,17 +390,17 @@ def test_inflation_chart_toggles_its_measures(inflation):
 
 def test_year_on_year_compounds_twelve_monthly_rates():
     index = pd.date_range("2020-01-01", periods=14, freq="MS", name="date")
-    steady = charts.year_on_year(pd.Series(1.0, index=index))
+    steady = transform.year_on_year(pd.Series(1.0, index=index))
     # One percent a month for a year is 12.68%, not 12%; the first eleven months have no rate.
     assert steady.index[0] == pd.Timestamp("2020-12-01") and len(steady) == 3
     assert steady.iloc[0] == pytest.approx((1.01 ** 12 - 1) * 100)
     # Falls and rises offset as price levels do: +10% then -10% leaves prices 1% lower.
-    swing = charts.year_on_year(pd.Series([10.0, -10.0] + [0.0] * 10, index=index[:12]))
+    swing = transform.year_on_year(pd.Series([10.0, -10.0] + [0.0] * 10, index=index[:12]))
     assert swing.iloc[0] == pytest.approx(-1.0)
     # A month missing at source blanks every twelve-month span that would include it.
-    gap = charts.year_on_year(pd.Series(1.0, index=index).drop(index[12]))
+    gap = transform.year_on_year(pd.Series(1.0, index=index).drop(index[12]))
     assert list(gap.index) == [pd.Timestamp("2020-12-01")]
-    assert charts.year_on_year(pd.Series(dtype=float)).empty
+    assert transform.year_on_year(pd.Series(dtype=float)).empty
 
 
 def test_volatile_food_year_on_year_matches_the_rates_bank_indonesia_reports(inflation):
@@ -411,7 +411,7 @@ def test_volatile_food_year_on_year_matches_the_rates_bank_indonesia_reports(inf
     for year, rate in reported.items():
         assert yoy.loc[f"{year}-12-01"] == pytest.approx(rate, abs=0.03), year
     # The same compounding gives back the headline year-on-year rate on file.
-    headline = charts.year_on_year(inflation.national["mtm"])
+    headline = transform.year_on_year(inflation.national["mtm"])
     both = headline.to_frame("compounded").join(inflation.national["yoy"], how="inner").dropna()
     assert len(both) > 190 and (both["compounded"] - both["yoy"]).abs().max() < 0.01
 

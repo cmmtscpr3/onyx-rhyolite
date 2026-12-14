@@ -305,25 +305,6 @@ def _inflation_chart(
     )
 
 
-def year_on_year(monthly: pd.Series) -> pd.Series:
-    """A year-on-year rate from month-on-month rates, in percent.
-
-    Twelve monthly rates compounded: the price level rises by each month's
-    rate in turn, so the year's change is the product of the twelve
-    ``1 + rate`` factors, less one.  A month needs itself and the eleven
-    before it, so the first eleven months have no rate, and a month missing
-    at source leaves the twelve rates that would include it blank rather than
-    compounding across the gap.
-    """
-    monthly = monthly.dropna()
-    if monthly.empty:
-        return monthly
-    regular = monthly.reindex(pd.date_range(monthly.index.min(), monthly.index.max(), freq="MS"))
-    factors = 1 + regular / 100
-    compounded = factors.rolling(12, min_periods=12).apply(lambda window: window.prod(), raw=True)
-    return ((compounded - 1) * 100).dropna().rename_axis(monthly.index.name)
-
-
 def headline_frame(inflation: data.Inflation) -> pd.DataFrame:
     """The headline rates with BI's volatile food component beside them, month-on-month as BI
     publishes it and year-on-year as compounded from that."""
@@ -331,7 +312,7 @@ def headline_frame(inflation: data.Inflation) -> pd.DataFrame:
     if "volatile" in inflation.components.columns and not inflation.components.empty:
         volatile = inflation.components["volatile"]
         frame = frame.join(volatile.rename(VOLATILE_FOOD), how="outer")
-        frame = frame.join(year_on_year(volatile).rename(VOLATILE_FOOD_YOY), how="outer")
+        frame = frame.join(transform.year_on_year(volatile).rename(VOLATILE_FOOD_YOY), how="outer")
     return frame
 
 

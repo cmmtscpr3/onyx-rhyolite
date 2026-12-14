@@ -33,6 +33,8 @@ Writes to ``EarlyWarning/data/summary/`` (``Dataset/`` is only read):
 * ``coverage.csv``        -- series checked and the windows used, per frequency
 * ``series_outputs.csv``  -- one row per series: every number the checks produced
 * ``changepoints.csv``    -- every confirmed regime start either detector finds
+* ``volatile_food_yoy.csv`` -- volatile food inflation month by month: BI's month-on-month rate and
+                             the year-on-year rate compounded from it, as the dashboard draws it
 """
 
 from __future__ import annotations
@@ -508,6 +510,8 @@ class Summary:
     coverage: pd.DataFrame
     series: pd.DataFrame
     changepoints: pd.DataFrame
+    #: Volatile food inflation with its compounded year-on-year rate; empty when not worked out.
+    volatile_food: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 def build(items: list[Item]) -> Summary:
@@ -558,12 +562,36 @@ def build(items: list[Item]) -> Summary:
 # Running it
 
 
+def volatile_food_year_on_year() -> pd.DataFrame:
+    """Volatile food inflation, one row a month: BI's month-on-month rate and the year-on-year rate.
+
+    Bank Indonesia's file carries the monthly rate only.  The year-on-year rate is the twelve monthly
+    rates compounded, by the dashboard's own function, so the file and the chart cannot disagree.  The
+    first eleven months have no year-on-year rate.
+    """
+    paths.dashboard_importable()
+    from dashboard import data, transform  # noqa: PLC0415 - pandas only; see paths.dashboard_importable
+
+    components = data.load_bps_inflation().components
+    if "volatile" not in components.columns:
+        return pd.DataFrame(columns=["date", "month_on_month", "year_on_year"])
+    monthly = components["volatile"].dropna().astype(float)
+    yearly = transform.year_on_year(monthly).reindex(monthly.index)
+    return pd.DataFrame({
+        "date": monthly.index.strftime("%Y-%m-%d"),
+        "month_on_month": monthly.round(2).to_numpy(),
+        "year_on_year": yearly.round(2).to_numpy(),
+    })
+
+
 def from_dataset(today: dt.date) -> Summary:
     """The summary for the data under ``Dataset/`` as it stands: the Phase 1 pipeline, in memory, then the checks."""
     from . import run  # noqa: PLC0415 - keeps ``import ews.summary`` light for the tests of the pure parts
 
     observations = run.pipeline(today).observations
-    return build(items_from_observations(observations) + extra_items())
+    summary = build(items_from_observations(observations) + extra_items())
+    summary.volatile_food = volatile_food_year_on_year()
+    return summary
 
 
 def _csv(frame: pd.DataFrame, path: Path) -> None:
@@ -580,6 +608,8 @@ def write(summary: Summary, out: Path) -> None:
     _csv(summary.coverage, out / "coverage.csv")
     _csv(summary.series, out / "series_outputs.csv")
     _csv(summary.changepoints, out / "changepoints.csv")
+    if not summary.volatile_food.empty:
+        _csv(summary.volatile_food, out / "volatile_food_yoy.csv")
 
 
 def main(argv: list[str] | None = None) -> int:

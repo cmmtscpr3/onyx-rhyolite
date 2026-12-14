@@ -30,7 +30,7 @@ python -m ews.run --today 2026-09-30    # check freshness as of another date
 python -m ews.run --out /tmp/ews        # write somewhere else
 python -m ews.summary                   # the update statistics, to EarlyWarning/data/summary/ (about 25 seconds)
 python -m ews.ai_summary                # the AI summary of them; needs ANTHROPIC_API_KEY when run by hand
-pytest                                  # 73 tests, about 2 minutes, offline against the real Dataset/
+pytest                                  # 74 tests, about 2 minutes, offline against the real Dataset/
 ```
 
 The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
@@ -92,6 +92,7 @@ cleanly.
 | `coverage.csv` | frequency | Series checked, latest readings, windows, and how many trends were left out |
 | `series_outputs.csv` | series | Every number the three checks produced, for review |
 | `changepoints.csv` | confirmed regime start | Every start the Bayesian detector and PELT find over the whole history |
+| `volatile_food_yoy.csv` | month | Volatile food inflation: BI's month-on-month rate and the year-on-year rate compounded from it (the product of twelve `1 + rate` factors, less one), as the dashboard's first inflation tab draws it |
 
 ## Concept notebooks (`notebooks/`)
 

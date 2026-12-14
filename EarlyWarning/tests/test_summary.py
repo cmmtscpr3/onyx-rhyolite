@@ -237,3 +237,29 @@ def test_the_command_writes_the_four_files(tmp_path, monkeypatch, built):
     monkeypatch.setattr(summary, "from_dataset", lambda today: built)
     assert summary.main(["--today", TODAY.isoformat(), "--out", str(tmp_path)]) == 0
     assert (tmp_path / "flags.csv").exists() and (tmp_path / "series_outputs.csv").exists()
+
+
+def test_volatile_food_year_on_year_is_written_beside_the_summary(built, tmp_path):
+    frame = summary.volatile_food_year_on_year()
+    assert list(frame.columns) == ["date", "month_on_month", "year_on_year"]
+    by_month = frame.set_index("date")
+    # Twelve monthly rates compounded: nothing for the first eleven months, then every month.
+    assert by_month.index[0] == "2009-01-01" and by_month["year_on_year"].first_valid_index() == "2009-12-01"
+    assert by_month["year_on_year"].loc["2009-12-01":].notna().all()
+    year = by_month["month_on_month"].loc["2024-01-01":"2024-12-01"]
+    assert len(year) == 12
+    assert by_month.loc["2024-12-01", "year_on_year"] == pytest.approx(((1 + year / 100).prod() - 1) * 100, abs=0.006)
+    # Within rounding of the December rates Bank Indonesia reports.
+    for month, reported in {"2010-12-01": 17.74, "2019-12-01": 4.30, "2023-12-01": 6.73, "2024-12-01": 0.12}.items():
+        assert by_month.loc[month, "year_on_year"] == pytest.approx(reported, abs=0.03), month
+    # Written with the other files when it has been worked out, and only then.
+    summary.write(built, tmp_path / "without")
+    assert not (tmp_path / "without" / "volatile_food_yoy.csv").exists()
+    built.volatile_food = frame
+    try:
+        summary.write(built, tmp_path / "with")
+    finally:
+        built.volatile_food = pd.DataFrame()
+    written = pd.read_csv(tmp_path / "with" / "volatile_food_yoy.csv")
+    assert len(written) == len(frame) and written["year_on_year"].iloc[-1] == pytest.approx(frame["year_on_year"].iloc[-1])
+    assert written["date"].iloc[-1] == frame["date"].iloc[-1]
