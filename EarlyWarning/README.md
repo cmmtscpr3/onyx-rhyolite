@@ -60,11 +60,16 @@ published level.
 
 | List | Rule |
 |---|---|
-| Trending up / down | Robust STL takes out the seasonal pattern, then a Mann-Kendall test (Hamed-Rao, 5%) on the last **6 months / 12 weeks**. A series is listed only if the published figure moved the same way over that window; the change shown is that actual percentage change. Month-on-month inflation rates are not trend-tested. |
-| Possible new regimes | Bayesian online changepoint detection (Normal-Gamma) on the Hampel-filtered series gives, after the latest reading, the probability that the series is in a regime that began in the last **12 months / 26 weeks**, against the old one continuing. Listed at **20%** or more; the row shows the move since the most likely start. |
-| Outliers to watch | The latest change is at least **3 robust standard deviations** from the median change of the past **2 years**, or the latest reading is the highest or lowest in at least **2 years** (judged on the year-on-year change for series in logs, on the level otherwise). |
+| Trending up / down | Robust STL takes out the seasonal pattern, then a Mann-Kendall test (Hamed-Rao, 5%) on the last **6 months / 12 weeks**. A series is listed only if the published figure moved the same way over that window. Month-on-month inflation rates are not trend-tested. |
+| Possible new regimes | Bayesian online changepoint detection (Normal-Gamma) on the Hampel-filtered series gives, after the latest reading, the probability that the series is in a regime that began in the last **12 months / 26 weeks**, against the old one continuing. Listed at **20%** or more; the line under the series name gives the readings and the move since the most likely start. |
+| Outliers to watch | The latest change is at least **3 robust standard deviations** from the median change of the past **2 years**, or the latest reading is the highest or lowest in at least **2 years** (judged on the year-on-year change for series in logs, on the level otherwise). The line under the series name gives the move or the year-on-year change concerned. |
 
-Every list is sorted by the size of the change, largest first. The detectors (`ews/detectors.py`) are the ones from
+Every row, in all four lists, carries the same two things beside the series: a small chart of the published figure
+over the last **6 months / 12 weeks**, and the percentage change of that figure over the same window. A series in two
+lists therefore shows the same chart and the same change in both; what the list is about is in the line under the
+name. A month-on-month inflation rate shows a dash for the change, since a percentage change of a rate near zero means
+nothing. Every list is sorted by the size of that change, largest first (among the outliers, sharp moves before highs
+and lows). The detectors (`ews/detectors.py`) are the ones from
 the time-series notebook, moved into the package unchanged: the Hampel filter with its floor, BOCD with the
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
@@ -74,8 +79,8 @@ few words over one sentence, written from the listed rows and nothing else. Ever
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
 
-Both run from `.github/workflows/summary.yml` after every collection and whenever a file under `Dataset/` is changed
-by hand. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
+Both run from `.github/workflows/summary.yml` after every collection, whenever a file under `Dataset/` is changed
+by hand, and whenever the checks under `EarlyWarning/ews/` are changed. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
 short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow
 carries the identifiers of the federation rule (not secrets); the rule itself, which says that runs from this
 repository's `main` may sign in as a service account, is managed in the Claude Console under Workload identity. The
