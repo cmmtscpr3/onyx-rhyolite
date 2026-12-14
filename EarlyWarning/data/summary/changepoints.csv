@@ -319,6 +319,7 @@ pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesia
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-15,42900,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-08-26,28250,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,51050,True
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-08-10,39400,True
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-03-30,41250,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-07-13,38050,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2021-08-30,31600,False
@@ -350,7 +351,7 @@ pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2020-10-26,29050,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2023-05-01,35850,False
 pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2024-03-18,43400,False
-pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2025-06-16,42100,False
+pihps.traditional.06_bawang_putih,"Garlic, traditional markets",weekly,PELT,2025-06-23,41900,False
 pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-04-22,35850,False
 pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-06-24,53100,False
 pihps.traditional.07_cabai_merah,"Red chilli, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-15,52300,False
@@ -512,7 +513,8 @@ pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2021-01-11
 pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2021-10-18,15650,False
 pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2022-03-28,19950,False
 pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2022-08-01,18750,False
-pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2024-11-25,18700,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2024-11-18,18500,False
+pihps.wholesale.09_minyak_goreng,"Cooking oil, wholesale",weekly,PELT,2026-03-30,20250,False
 pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-04-13,16850,False
 pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-07-27,13200,False
 pihps.wholesale.10_gula_pasir,"Sugar, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2021-12-13,12650,False
