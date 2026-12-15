@@ -20,11 +20,15 @@ FLAGS = [
     dict(period="month", section="outlier", rank=1, series_id="inflation.core", series="Core inflation, m-to-m",
          group="Inflation", as_of="Nov 2026", tag="2-year low", change="0.02", change_text="0.02%", size_text="0.02%",
          detail="Lowest level since Mar 2021."),
+    dict(period="month", section="up", rank=1, series_id="bi_emoney.value", series="E-money transaction value",
+         group="Payments", as_of="Sep 2026", tag="", change="12.5", change_text="+12.5%", size_text="12.5%",
+         detail="6 months earlier: 1,000 IDR billion a day"),
 ]
-GOOD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down 11.3% over 12 weeks, against the long-run trend."},
-                   {"topic": "Chillies", "text": "Red chilli in modern markets is up 19.7%."}],
-        "monthly": [{"topic": "Core inflation", "text": "At 0.02%, the lowest since Mar 2021."}]}
-BAD = {"weekly": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}], "monthly": GOOD["monthly"]}
+GOOD = {"consumption": [{"topic": "E-money", "text": "Transaction value is up 12.5% over 6 months."}],
+        "inflation": [{"topic": "Chicken", "text": "Wholesale prices are down 11.3% over 12 weeks, against the long-run trend."},
+                      {"topic": "Chillies", "text": "Red chilli in modern markets is up 19.7%."},
+                      {"topic": "Core inflation", "text": "At 0.02%, the lowest since Mar 2021."}]}
+BAD = {"consumption": GOOD["consumption"], "inflation": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}]}
 
 
 def _flags():
@@ -64,14 +68,18 @@ class FakeClient:
 
 def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
     shown = ai_summary.facts(_flags())
-    assert list(shown) == ["weekly", "monthly"]
-    assert [fact["series"] for fact in shown["weekly"]] == ["Chicken, wholesale", "Red chilli, modern markets"]
-    chicken = shown["weekly"][0]
+    # Grouped by theme, not by frequency: payments and the survey are consumption; inflation rates
+    # and food prices are inflation, monthly rows first.
+    assert list(shown) == ["consumption", "inflation"]
+    assert [fact["series"] for fact in shown["consumption"]] == ["E-money transaction value"]
+    assert [fact["series"] for fact in shown["inflation"]] == [
+        "Core inflation, m-to-m", "Chicken, wholesale", "Red chilli, modern markets"]
+    chicken = shown["inflation"][1]
     assert chicken == {"list": "Trending down", "series": "Chicken, wholesale", "group": "Food prices",
-                       "change": "−11.3%", "detail": "35,550 → 31,550 IDR per kg",
+                       "frequency": "weekly", "change": "−11.3%", "detail": "35,550 → 31,550 IDR per kg",
                        "latest_date": "30 Nov 2026", "tag": "against long-run trend"}
-    assert "tag" not in shown["weekly"][1]                       # no empty fields
-    assert shown["monthly"][0]["list"] == "Outlier to watch"
+    assert "tag" not in shown["inflation"][2]                    # no empty fields
+    assert shown["inflation"][0]["list"] == "Outlier to watch" and shown["inflation"][0]["frequency"] == "monthly"
     # Ids, ranks, chart data and the regime probability stay out of the prompt.
     text = json.dumps(shown)
     assert "pihps." not in text and "spark" not in text and "probability" not in text
@@ -83,19 +91,19 @@ def test_the_model_sees_the_latest_reading_and_its_change_from_the_one_before():
     # A monthly rate carries the two readings and no percentage between them.
     flags.loc[2, ["latest_value", "previous_as_of", "previous_value", "previous_change"]] = ["0.02%", "Oct 2026", "0.12%", ""]
     shown = ai_summary.facts(flags)
-    chicken, core = shown["weekly"][0], shown["monthly"][0]
+    chicken, core = shown["inflation"][1], shown["inflation"][0]
     assert chicken["latest_date"] == "30 Nov 2026" and chicken["latest_value"] == "31,550 IDR per kg"
     assert chicken["change_from_previous_reading"] == "+0.8% on 23 Nov 2026" and "previous_reading" not in chicken
     assert core["latest_value"] == "0.02%" and core["previous_reading"] == "0.12% in Oct 2026"
     assert "change_from_previous_reading" not in core
     # So a point may quote them, and the check lets it.
-    assert ai_summary.unsupported_figures("At 31,550 on 30 Nov 2026, up 0.8% on 23 Nov 2026.", shown["weekly"]) == []
+    assert ai_summary.unsupported_figures("At 31,550 on 30 Nov 2026, up 0.8% on 23 Nov 2026.", shown["inflation"]) == []
     assert "say which month they are for" in ai_summary.SYSTEM
 
 
 def test_a_figure_must_appear_in_the_rows_as_written():
-    rows = ai_summary.facts(_flags())["weekly"]
-    assert ai_summary.unsupported_figures(ai_summary._as_text(GOOD["weekly"]), rows) == []
+    rows = ai_summary.facts(_flags())["inflation"]
+    assert ai_summary.unsupported_figures(ai_summary._as_text(GOOD["inflation"]), rows) == []
     assert ai_summary.unsupported_figures("Down 11% to 31,550.", rows) == ["11"]           # rounded: not in the rows
     assert ai_summary.unsupported_figures("Down 11.3%, from 35,550 to 31,550.", rows) == []
     assert ai_summary.unsupported_figures("A fall of 4,000 IDR.", rows) == ["4000"]        # computed: not in the rows
@@ -111,7 +119,7 @@ def test_a_clean_draft_is_kept_and_asked_for_once():
     assert name == "beta" and request["model"] == "claude-opus-5-5"
     assert request["betas"] == ["server-side-fallback-2026-07-01"] and request["fallbacks"] == "default"
     assert request["output_config"]["format"]["type"] == "json_schema"
-    assert request["output_config"]["format"]["schema"]["required"] == ["weekly", "monthly"]
+    assert request["output_config"]["format"]["schema"]["required"] == ["consumption", "inflation"]
     assert "thinking" not in request and "temperature" not in request      # thinking is always on; no sampling settings
     assert "Chicken, wholesale" in request["messages"][0]["content"]
 
@@ -120,7 +128,7 @@ def test_a_draft_with_a_wrong_figure_is_sent_back_once_then_dropped():
     client = FakeClient(_response(BAD), _response(GOOD))
     paragraphs, _ = ai_summary.generate(client, _flags())
     assert paragraphs == GOOD and len(client.calls) == 2
-    assert "not in the rows: weekly points: 11" in client.calls[1][1]["messages"][0]["content"]
+    assert "not in the rows: inflation points: 11" in client.calls[1][1]["messages"][0]["content"]
 
     client = FakeClient(_response(BAD), _response(BAD))
     paragraphs, reason = ai_summary.generate(client, _flags())
@@ -133,12 +141,13 @@ def test_a_refusal_or_unreadable_reply_writes_nothing():
     assert paragraphs is None and "refusal" in reason and len(client.calls) == 1        # a refusal is not retried
     unusable = (
         "not json",
-        {"weekly": GOOD["weekly"]},                                              # one half missing
-        {"weekly": "A paragraph, not points.", "monthly": GOOD["monthly"]},
-        {"weekly": [], "monthly": GOOD["monthly"]},                              # a half with no point
-        {"weekly": [{"topic": "Chicken", "text": ""}], "monthly": GOOD["monthly"]},
-        {"weekly": [{"text": "No topic."}], "monthly": GOOD["monthly"]},
-        {"weekly": GOOD["weekly"] * 3, "monthly": GOOD["monthly"]},              # six points: more than a glance
+        {"inflation": GOOD["inflation"]},                                        # one half missing
+        {"inflation": "A paragraph, not points.", "consumption": GOOD["consumption"]},
+        {"inflation": [], "consumption": GOOD["consumption"]},                   # a half with no point
+        {"inflation": [{"topic": "Chicken", "text": ""}], "consumption": GOOD["consumption"]},
+        {"inflation": [{"text": "No topic."}], "consumption": GOOD["consumption"]},
+        {"inflation": GOOD["inflation"] * 2, "consumption": GOOD["consumption"]},  # six points: more than a glance
+        {"weekly": GOOD["inflation"], "monthly": GOOD["consumption"]},           # the old halves, by frequency
     )
     for payload in unusable:
         reply = _response(payload)
@@ -148,11 +157,19 @@ def test_a_refusal_or_unreadable_reply_writes_nothing():
     assert ai_summary.generate(FakeClient(cut_off, cut_off), _flags())[0] is None
 
 
+def test_every_group_of_series_belongs_to_a_theme():
+    """A group missing from the map would be filed under consumption without anyone deciding so."""
+    groups = {"Payments", "Food prices", "Consumer survey", "Inflation"}
+    assert groups == set(ai_summary.THEME_OF)
+    assert ai_summary.theme_of("Food prices") == ai_summary.theme_of("Inflation") == "inflation"
+    assert ai_summary.theme_of("Payments") == ai_summary.theme_of("Consumer survey") == "consumption"
+
+
 def test_points_are_tidied_and_the_schema_asks_for_a_topic_and_a_sentence():
-    untidy = {"weekly": [{"topic": " Chicken ", "text": " Down 11.3%. "}], "monthly": GOOD["monthly"]}
+    untidy = {"inflation": [{"topic": " Chicken ", "text": " Down 11.3%. "}], "consumption": GOOD["consumption"]}
     points, _ = ai_summary.generate(FakeClient(_response(untidy)), _flags())
-    assert points["weekly"] == [{"topic": "Chicken", "text": "Down 11.3%."}]
-    item = ai_summary.SCHEMA["properties"]["weekly"]["items"]
+    assert points["inflation"] == [{"topic": "Chicken", "text": "Down 11.3%."}]
+    item = ai_summary.SCHEMA["properties"]["inflation"]["items"]
     assert item["required"] == ["topic", "text"] and item["additionalProperties"] is False
     # The prompt asks for the direction once: in words or by the sign, not both.
     assert 'not "fell −11.3%"' in ai_summary.SYSTEM and "two to four points" in ai_summary.SYSTEM
@@ -246,9 +263,9 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
     assert ai_summary.main(["--summary", str(folder)]) == 0
     written = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
-    assert written["weekly"] == GOOD["weekly"] and written["monthly"] == GOOD["monthly"]
+    assert written["consumption"] == GOOD["consumption"] and written["inflation"] == GOOD["inflation"]
     assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
-    assert written["format"] == ai_summary.FORMAT == 2
+    assert written["format"] == ai_summary.FORMAT == 3
 
     # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
@@ -259,14 +276,14 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     extra.to_csv(folder / "flags.csv", index=False, lineterminator="\n")
     client.responses.append(_response(GOOD))
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 3
-    # A summary saved in the older shape (one paragraph per half) is written again, rows unchanged or not.
+    # A summary saved in an older shape (points or paragraphs per frequency) is written again, rows unchanged or not.
     saved = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
-    saved.pop("format")
-    saved.update(weekly="One paragraph.", monthly="Another.")
+    saved.pop("consumption"), saved.pop("inflation")
+    saved.update(format=2, weekly=GOOD["inflation"], monthly=GOOD["consumption"])
     (folder / ai_summary.OUTPUT_NAME).write_text(json.dumps(saved), encoding="utf-8")
     client.responses.append(_response(GOOD))
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 4
-    assert json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))["weekly"] == GOOD["weekly"]
+    assert json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))["inflation"] == GOOD["inflation"]
 
 
 def test_a_draft_that_fails_the_check_leaves_no_file(folder, monkeypatch, capsys):

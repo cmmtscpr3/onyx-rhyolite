@@ -53,8 +53,9 @@ The run takes about 5 seconds. It exits with code 1 if any check returns STOP.
 
 ## Update statistics and AI summary
 
-`ews/summary.py` looks at every series as it stands after a collection and lists the ones that stand out, separately
-for the monthly and the weekly series. It covers the 54 series of the pipeline (in logs, flows per day) plus 12
+`ews/summary.py` looks at every series as it stands after a collection and lists the ones that stand out, with the
+windows set separately for the monthly and the weekly series. The dashboard shows them in two halves: consumption
+(payments and the consumer survey) and inflation (inflation rates and PIHPS food prices). It covers the 54 series of the pipeline (in logs, flows per day) plus 12
 consumer-survey series and 4 inflation series, which it reads through the dashboard's loaders and analyses on their
 published level.
 
@@ -74,7 +75,8 @@ the time-series notebook, moved into the package unchanged: the Hampel filter wi
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 
-`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two to four short points on each half, each a topic of a
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two to four short points on each half, consumption and
+inflation, each a topic of a
 few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.

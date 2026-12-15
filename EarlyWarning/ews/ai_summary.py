@@ -4,8 +4,9 @@
     python -m ews.ai_summary                  # reads data/summary/flags.csv, writes data/summary/ai_summary.json
     python -m ews.ai_summary --force          # write a new one even if the flags have not changed
 
-Claude writes a few short points on the weekly series and a few on the
-monthly series, each a topic and one sentence, from the rows ``ews.summary``
+Claude writes a few short points on the consumption series (payments and the
+consumer survey) and a few on the inflation series (inflation rates and weekly
+food prices), each a topic and one sentence, from the rows ``ews.summary``
 listed and from nothing else.  Before anything is saved, every figure in the
 text is checked against those rows; a text with a figure that is not in them
 is thrown away and asked for once more, then given up on.  The page shows the
@@ -50,12 +51,22 @@ MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
 OUTPUT_NAME = "ai_summary.json"
-#: Shape of the saved file.  2: each half is a list of points, each a topic and one sentence
-#: (1 was one paragraph per half).  A file in an older shape is written again.
-FORMAT = 2
+#: Shape of the saved file.  3: one list of points for consumption and one for inflation, each
+#: point a topic and one sentence (2 had the same points per frequency, weekly and monthly; 1 was
+#: one paragraph per frequency).  A file in an older shape is written again.
+FORMAT = 3
 #: A half has at least one point and no more than this many.
 MAX_POINTS = 5
-PERIODS = {"week": "weekly", "month": "monthly"}
+#: The page's two halves, and the groups of series (``flags.csv``'s ``group``) each one holds.
+THEMES = {
+    "consumption": ("Payments", "Consumer survey"),
+    "inflation": ("Inflation", "Food prices"),
+}
+#: A group in no theme above is listed under consumption rather than dropped.
+DEFAULT_THEME = "consumption"
+THEME_OF = {group: theme for theme, groups in THEMES.items() for group in groups}
+#: The frequencies the rows come in, as the model is told them; monthly first.
+PERIODS = {"month": "monthly", "week": "weekly"}
 SECTION_NAMES = {
     "up": "Trending up", "down": "Trending down", "regime": "Possible new regime", "outlier": "Outlier to watch",
 }
@@ -63,11 +74,13 @@ SECTION_NAMES = {
 SYSTEM = """You write the short summary at the top of a dashboard page about Indonesian economic indicators. \
 The readers are analysts who will scan the tables underneath; your summary tells them where to look first.
 
-Below the summary the page lists, for the weekly series and for the monthly series: series trending up, series \
-trending down, series that may have entered a new regime, and outliers. You are given exactly those rows.
+Below the summary the page lists, for the consumption series (payment statistics and Bank Indonesia's consumer \
+survey) and for the inflation series (inflation rates and weekly food prices): series trending up, series trending \
+down, series that may have entered a new regime, and outliers. You are given exactly those rows.
 
 Every row's `change` means the same thing: the actual percentage change of the published figure over the last 12 \
-weeks (weekly series) or 6 months (monthly series). `detail` says why the row is in its list.
+weeks (weekly series) or 6 months (monthly series); each row's `frequency` says which. `detail` says why the row is \
+in its list.
 
 How the rows were chosen:
 - Trending up or down: a steady move over that window.
@@ -82,7 +95,7 @@ which is one period's move.
 - When you quote a figure, say what it measures: over the last 12 weeks or 6 months, since the date given, on a year \
 earlier, or on the previous reading.
 
-Write, for the weekly series and for the monthly series, two to four points, the most important first. A reader \
+Write, for the consumption series and for the inflation series, two to four points, the most important first. A reader \
 should be able to take in each point at a glance:
 - `topic`: one to three words naming what the point is about, such as a commodity, a group of series or a kind of \
 signal ("Chicken", "Chillies", "E-money", "Consumer survey").
@@ -101,8 +114,8 @@ Write counts and other small numbers as words.
 "fell −11.3%".
 - Write "y/y" as "on a year earlier".
 - Name series the way the rows name them, shortened only where the meaning stays clear.
-- The monthly sources publish with different lags. When a point's figures are for a month other than the newest \
-month among the monthly rows, say which month they are for.
+- The sources publish with different lags. When a point's figures are for a month other than the newest month \
+among the monthly rows, say which month they are for; say which week for weekly figures likewise.
 - Say "may have entered a new regime" or similar for the regime rows; they are possibilities, not findings.
 - If there are no rows at all for a half, give it one point with the topic "Nothing new" saying nothing stands out.
 - Plain text only: no bullet characters, bold or other markup."""
@@ -122,10 +135,10 @@ _POINTS = {
 SCHEMA = {
     "type": "object",
     "properties": {
-        "weekly": {**_POINTS, "description": "Two to four points on the weekly series, most important first."},
-        "monthly": {**_POINTS, "description": "Two to four points on the monthly series, most important first."},
+        "consumption": {**_POINTS, "description": "Two to four points on the consumption series, most important first."},
+        "inflation": {**_POINTS, "description": "Two to four points on the inflation series, most important first."},
     },
-    "required": ["weekly", "monthly"],
+    "required": list(THEMES),
     "additionalProperties": False,
 }
 
@@ -244,16 +257,23 @@ def read_flags(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, keep_default_na=False, dtype=str)
 
 
+def theme_of(group: str) -> str:
+    return THEME_OF.get(group, DEFAULT_THEME)
+
+
 def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
-    """The rows as the model sees them: what the page prints, nothing more."""
-    out: dict[str, list[dict]] = {name: [] for name in PERIODS.values()}
-    for row in flags.sort_values(["period", "section", "rank"], key=lambda c: c.astype(int) if c.name == "rank" else c).to_dict("records"):
+    """The rows as the model sees them, by theme: what the page prints, nothing more."""
+    out: dict[str, list[dict]] = {name: [] for name in THEMES}
+    order = {period: place for place, period in enumerate(PERIODS)}
+    ordered = flags.assign(_period=flags["period"].map(order), _rank=pd.to_numeric(flags["rank"], errors="coerce"))
+    for row in ordered.sort_values(["_period", "section", "_rank"]).to_dict("records"):
         if row["period"] not in PERIODS:
             continue
         fact = {
             "list": SECTION_NAMES.get(row["section"], row["section"]),
             "series": row["series"],
             "group": row["group"],
+            "frequency": PERIODS[row["period"]],
             "change": row["change_text"],
             "detail": row["detail"],
             "latest_date": row["as_of"],
@@ -266,7 +286,7 @@ def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
             fact["previous_reading"] = f"{row['previous_value']} in {row['previous_as_of']}"
         if row["tag"]:
             fact["tag"] = row["tag"].replace("|", ", ")
-        out[PERIODS[row["period"]]].append(fact)
+        out[theme_of(row["group"])].append(fact)
     return out
 
 
@@ -287,8 +307,8 @@ def unsupported_figures(text: str, rows: list[dict]) -> list[str]:
     return sorted(_numbers(text) - allowed)
 
 
-def _request(facts_by_period: dict[str, list[dict]], feedback: str = "") -> list[dict]:
-    content = "The rows on the page today:\n\n" + json.dumps(facts_by_period, ensure_ascii=False, indent=1)
+def _request(facts_by_theme: dict[str, list[dict]], feedback: str = "") -> list[dict]:
+    content = "The rows on the page today:\n\n" + json.dumps(facts_by_theme, ensure_ascii=False, indent=1)
     if feedback:
         content += "\n\n" + feedback
     return [{"role": "user", "content": content}]
@@ -322,7 +342,7 @@ def _points(response) -> dict[str, list[dict[str, str]]] | None:
     except json.JSONDecodeError:
         return None
     out: dict[str, list[dict[str, str]]] = {}
-    for name in PERIODS.values():
+    for name in THEMES:
         points = data.get(name) if isinstance(data, dict) else None
         if not isinstance(points, list) or not 1 <= len(points) <= MAX_POINTS:
             return None
@@ -344,17 +364,17 @@ def _as_text(points: list[dict[str, str]]) -> str:
 
 def generate(client, flags: pd.DataFrame) -> tuple[dict[str, list[dict[str, str]]] | None, str]:
     """The points for each half and the model that wrote them, or ``None`` with the reason nothing was kept."""
-    facts_by_period = facts(flags)
+    facts_by_theme = facts(flags)
     feedback, reason = "", "no response"
     for _ in range(2):
-        response = _call(client, _request(facts_by_period, feedback))
+        response = _call(client, _request(facts_by_theme, feedback))
         points = _points(response)
         if points is None:
             reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
             if response.stop_reason == "refusal":
                 break
             continue
-        wrong = {name: unsupported_figures(_as_text(points[name]), facts_by_period[name]) for name in PERIODS.values()}
+        wrong = {name: unsupported_figures(_as_text(points[name]), facts_by_theme[name]) for name in THEMES}
         wrong = {name: figures for name, figures in wrong.items() if figures}
         if not wrong:
             return points, response.model

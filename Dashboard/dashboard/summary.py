@@ -3,9 +3,13 @@
 The numbers are not worked out here.  ``EarlyWarning/ews/summary.py`` runs the
 checks (trend, possible new regimes, outliers) after each collection and
 writes the rows to list to ``EarlyWarning/data/summary/flags.csv``;
-``EarlyWarning/ews/ai_summary.py`` writes the two paragraphs next to it.  This
+``EarlyWarning/ews/ai_summary.py`` writes the AI points next to it.  This
 module reads both and lays the rows out, as HTML with a small inline chart per
 row, for the Streamlit page and for the offline export alike.
+
+The page is in two halves, consumption and inflation, as the AI points are.
+The inflation half holds monthly inflation rates and weekly food prices, so a
+list there gives each frequency its own small table, headed by its own window.
 """
 
 from __future__ import annotations
@@ -24,10 +28,20 @@ from . import paths, theme
 TITLE = "[Prototype] AI summary and update statistics"
 FLAGS_FILE = "flags.csv"
 AI_FILE = "ai_summary.json"
-#: The page's two halves, as the file names them and as the page heads them.
+#: The page's two halves, as the AI file names them and as the page heads them.
+THEMES = {"consumption": "Consumption", "inflation": "Inflation"}
+#: The groups of series (``flags.csv``'s ``group``) in each half; ``ews.ai_summary`` groups the
+#: same way.  A group missing here is listed under consumption rather than dropped.
+THEME_GROUPS = {
+    "consumption": ("Payments", "Consumer survey"),
+    "inflation": ("Inflation", "Food prices"),
+}
+DEFAULT_THEME = "consumption"
+#: The frequencies, as ``flags.csv`` names them; monthly rows come first in a list.
 PERIODS = {"month": "Monthly series", "week": "Weekly series"}
-#: The same two halves as the AI file names them.
-AI_KEYS = {"month": "monthly", "week": "weekly"}
+#: An AI file written before the halves were themes holds one list of points per frequency;
+#: it is shown under these headings until the next run writes it again.
+LEGACY_AI = {"monthly": "Monthly series", "weekly": "Weekly series"}
 #: The four lists in each half.
 SECTIONS = {
     "up": "Trending up",
@@ -49,16 +63,25 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 class Summary:
     """The rows to list and, when one was written for exactly these rows, the AI text.
 
-    ``ai`` holds, for ``"monthly"`` and ``"weekly"``, a list of points, each a
-    ``topic`` and one sentence of ``text``.
+    ``ai`` maps each heading the text goes under ("Consumption", "Inflation")
+    to a list of points, each a ``topic`` and one sentence of ``text``.
     """
 
     flags: pd.DataFrame
     ai: dict[str, list[dict[str, str]]] | None
 
-    def rows(self, period: str, section: str) -> pd.DataFrame:
-        chosen = self.flags[(self.flags["period"] == period) & (self.flags["section"] == section)]
-        return chosen.sort_values("rank")
+    def rows(self, theme: str, section: str) -> pd.DataFrame:
+        """One list of one half: monthly rows, then weekly, each in rank order."""
+        chosen = self.flags[(self.flags["theme"] == theme) & (self.flags["section"] == section)]
+        order = chosen["period"].map({period: place for place, period in enumerate(PERIODS)}).fillna(len(PERIODS))
+        return chosen.assign(_order=order).sort_values(["_order", "rank"]).drop(columns="_order")
+
+
+def theme_of(group: str) -> str:
+    for theme, groups in THEME_GROUPS.items():
+        if group in groups:
+            return theme
+    return DEFAULT_THEME
 
 
 def stamp(root: Path = paths.SUMMARY) -> str:
@@ -85,6 +108,7 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
     flags = pd.read_csv(path, keep_default_na=False, dtype=str)
     flags["rank"] = pd.to_numeric(flags["rank"], errors="coerce").fillna(0).astype(int)
     flags["spark_mark"] = pd.to_numeric(flags["spark_mark"], errors="coerce").fillna(0).astype(int)
+    flags["theme"] = flags["group"].map(theme_of) if "group" in flags else DEFAULT_THEME
     ai = None
     ai_path = Path(root) / AI_FILE
     if ai_path.exists():
@@ -93,9 +117,11 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
         except json.JSONDecodeError:
             data = {}
         if isinstance(data, dict) and data.get("flags_digest") == hashlib.sha256(path.read_bytes()).hexdigest():
-            points = {key: _points(data.get(key)) for key in AI_KEYS.values()}
-            if all(points.values()):
-                ai = points
+            for headings in (THEMES, LEGACY_AI):
+                points = {heading: _points(data.get(key)) for key, heading in headings.items()}
+                if all(points.values()):
+                    ai = points
+                    break
     return Summary(flags=flags, ai=ai)
 
 
@@ -251,7 +277,7 @@ def _row(row: dict, palette: str) -> str:
 
 def _table(rows: list[dict], period: str, palette: str, *, header: bool) -> str:
     head = (
-        f'<thead><tr><th>{HEADERS[0]}</th><th class="sum-chart">{CHART_HEADER[period]}</th>'
+        f'<thead><tr><th>{HEADERS[0]}</th><th class="sum-chart">{CHART_HEADER.get(period, "")}</th>'
         f'<th class="sum-num">{HEADERS[1]}</th></tr></thead>'
         if header else ""
     )
@@ -259,9 +285,24 @@ def _table(rows: list[dict], period: str, palette: str, *, header: bool) -> str:
     return f'<table class="sum-table">{head}<tbody>{body}</tbody></table>'
 
 
-def section_html(summary: Summary, period: str, section: str, palette: str = "light", *, style: bool = True) -> str:
+def _tables(rows: list[dict], palette: str, *, after: str = "") -> str:
+    """One table per run of rows of one frequency, each headed by its own window.
+
+    ``after`` is the frequency of the row just above, when the rows carry on a
+    list: a run of that same frequency needs no second header.
+    """
+    parts, start = [], 0
+    for end in range(1, len(rows) + 1):
+        if end == len(rows) or rows[end]["period"] != rows[start]["period"]:
+            period = rows[start]["period"]
+            parts.append(_table(rows[start:end], period, palette, header=not (start == 0 and period == after)))
+            start = end
+    return "".join(parts)
+
+
+def section_html(summary: Summary, theme: str, section: str, palette: str = "light", *, style: bool = True) -> str:
     """One list: its heading with the count, the first rows, and the rest under "Show all"."""
-    rows = summary.rows(period, section).to_dict("records")
+    rows = summary.rows(theme, section).to_dict("records")
     title = SECTIONS[section]
     parts = [f"<style>{_css(palette)}</style>"] if style else []
     parts.append('<div class="sum-card">')
@@ -269,11 +310,11 @@ def section_html(summary: Summary, period: str, section: str, palette: str = "li
     if not rows:
         parts.append('<p class="sum-none">None.</p>')
     else:
-        parts.append(_table(rows[:TOP], period, palette, header=True))
+        parts.append(_tables(rows[:TOP], palette))
         if len(rows) > TOP:
             parts.append(
                 f'<details class="sum-more"><summary>Show all {len(rows)}</summary>'
-                f"{_table(rows[TOP:], period, palette, header=False)}</details>"
+                f"{_tables(rows[TOP:], palette, after=rows[TOP - 1]['period'])}</details>"
             )
     parts.append("</div>")
     return "".join(parts)
@@ -289,29 +330,29 @@ def _plain(text: str) -> str:
     return text
 
 
-def ai_markdown(summary: Summary, period: str) -> str:
-    """The AI text for one half as a plain bulleted list, each point led by its topic in bold.
+def ai_markdown(summary: Summary, heading: str) -> str:
+    """The AI text under one heading as a plain bulleted list, each point led by its topic in bold.
 
     Empty when no text was written for the rows on screen.
     """
-    if summary.ai is None:
+    if summary.ai is None or heading not in summary.ai:
         return ""
-    lines = [f"**{PERIODS[period]}**", ""]
-    for point in summary.ai[AI_KEYS[period]]:
+    lines = [f"**{heading}**", ""]
+    for point in summary.ai[heading]:
         lead = f"**{_plain(point['topic'])}:** " if point["topic"] else ""
         lines.append(f"- {lead}{_plain(point['text'])}")
     return "\n".join(lines)
 
 
-def ai_html(summary: Summary, period: str) -> str:
+def ai_html(summary: Summary, heading: str) -> str:
     """The same bulleted list as markup, for the offline export."""
-    if summary.ai is None:
+    if summary.ai is None or heading not in summary.ai:
         return ""
     items = []
-    for point in summary.ai[AI_KEYS[period]]:
+    for point in summary.ai[heading]:
         lead = f"<b>{html.escape(point['topic'])}:</b> " if point["topic"] else ""
         items.append(f"<li>{lead}{html.escape(point['text'])}</li>")
-    return f"<p>{PERIODS[period]}</p><ul>{''.join(items)}</ul>"
+    return f"<p>{html.escape(heading)}</p><ul>{''.join(items)}</ul>"
 
 
 def export_html(summary: Summary | None, palette: str = "light") -> str:
@@ -321,10 +362,10 @@ def export_html(summary: Summary | None, palette: str = "light") -> str:
     parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
     if summary.ai is not None:
         parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
-        parts += [ai_html(summary, period) for period in PERIODS]
+        parts += [ai_html(summary, heading) for heading in summary.ai]
         parts.append("</div>")
-    for period, heading in PERIODS.items():
+    for theme, heading in THEMES.items():
         parts.append(f'<h3 class="sum-h">{heading}</h3><div class="sum-grid">')
-        parts += [section_html(summary, period, section, palette, style=False) for section in SECTIONS]
+        parts += [section_html(summary, theme, section, palette, style=False) for section in SECTIONS]
         parts.append("</div>")
     return "".join(parts)

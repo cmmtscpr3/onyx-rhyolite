@@ -5,7 +5,7 @@
 # inflation CSVs are uploaded, not collected), and whenever the checks
 # themselves are changed.  It re-runs the checks on the
 # data as it now stands and, when the rows they list have changed, asks Claude
-# for a new two-paragraph summary of them.  The results are committed under
+# for a new summary of them: a few points on consumption and a few on inflation.  The results are committed under
 # EarlyWarning/data/summary/, which the dashboard reads.
 #
 # The AI summary signs in to the Claude API with Workload Identity Federation:

@@ -50,6 +50,6 @@ def test_export_carries_the_summary_after_the_freshness_table(html):
     assert html.index('id="overview"') < html.index('id="summary"') < html.index('id="bps_inflation"')
     section = html[html.index('id="summary"'):html.index('id="bps_inflation"')]
     assert "[Prototype] AI summary and update statistics" in section
-    for heading in ("Monthly series", "Weekly series", "Trending up", "Possible new regimes", "Outliers to watch"):
+    for heading in ("Consumption", "Inflation", "Trending up", "Possible new regimes", "Outliers to watch"):
         assert heading in section, heading
     assert section.count('class="sum-card"') == 8
