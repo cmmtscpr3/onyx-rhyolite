@@ -7,8 +7,7 @@ are Bank Indonesia's components, whose year-on-year rates are compounded from
 the monthly ones.  The second gives the provinces' year-on-year rates month by
 month: red where a province runs above the national rate, green where it runs
 below, white where it is level, showing the last 6 months, 1, 3 or 5 years,
-or every month.  The Show-as switch the other pages carry is left out, since a
-percentage change of a rate says nothing.
+or every month.
 """
 
 from __future__ import annotations

@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from .. import catalogue, charts, data, transform, ui
+from .. import catalogue, charts, data, ui
 
 KEY = "pihps"
-#: PIHPS publishes one column per week, so changes are week on week.
-FREQUENCY = "weekly"
 
 
 def render() -> None:
@@ -31,7 +29,7 @@ def render() -> None:
     # and the long commodity list on its own row underneath rather than
     # squeezed in beside the rest.
     with st.container(border=True):
-        left, middle, right = st.columns([3, 3, 2], vertical_alignment="bottom")
+        left, right = st.columns([6, 2], vertical_alignment="bottom")
         # "Market" is already in the control's own label, and repeating it in
         # every option pushed the last one off the end of the cell.
         market = ui.choice(
@@ -40,13 +38,6 @@ def render() -> None:
             list(data.MARKETS),
             f"{KEY}:market",
             format_func=lambda name: name.replace(" Market", ""),
-        )
-        mode = ui.choice(
-            middle,
-            "Show as",
-            transform.show_as_options(FREQUENCY),
-            f"{KEY}:mode",
-            help=transform.show_as_help(FREQUENCY),
         )
         since = ui.since_control(right, "From", ui.years_available(pihps["week"].drop_duplicates()), f"{KEY}:since")
         chosen = st.multiselect(
@@ -62,6 +53,6 @@ def render() -> None:
     if len(chosen) > 8:
         st.caption("Varieties share their group's colour and differ by dash; click a legend entry to isolate one.")
     chart = charts.pihps_chart(
-        pihps, market=market, commodities=chosen, mode=mode, since_year=since, palette=ui.palette()
+        pihps, market=market, commodities=chosen, since_year=since, palette=ui.palette()
     )
     ui.show_chart(chart, f"{KEY}:{market}")

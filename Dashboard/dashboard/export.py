@@ -118,14 +118,16 @@ def _latest_table_html(table: pd.DataFrame, unit: str, decimals: int | None = No
         f"<th class=num>Value ({html.escape(unit)})</th><th class=num>vs previous</th><th class=num>vs year earlier</th></tr>"
     )
     rows = []
-    for row in table.itertuples(index=False):
+    for row in table.to_dict("records"):
+        previous = transform.format_compared(row["vs previous"], row["Previous"], unit, decimals)
+        year_earlier = transform.format_compared(row["vs year earlier"], row["Year earlier"], unit, decimals)
         rows.append(
             "<tr>"
-            f"<td>{html.escape(str(row.Series))}</td>"
-            f"<td>{row.Latest:%d %b %Y}</td>"
-            f"<td class=num>{html.escape(transform.format_number(row.Value, unit, decimals))}</td>"
-            f"<td class=num>{html.escape(transform.format_change(row._3, unit, decimals))}</td>"
-            f"<td class=num>{html.escape(transform.format_change(row._4, unit, decimals))}</td>"
+            f"<td>{html.escape(str(row['Series']))}</td>"
+            f"<td>{row['Latest']:%d %b %Y}</td>"
+            f"<td class=num>{html.escape(transform.format_number(row['Value'], unit, decimals))}</td>"
+            f"<td class=num>{html.escape(previous)}</td>"
+            f"<td class=num>{html.escape(year_earlier)}</td>"
             "</tr>"
         )
     return f'<div class=tablewrap><table class=latest><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'

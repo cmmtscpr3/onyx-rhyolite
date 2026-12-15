@@ -86,25 +86,13 @@ def test_summary_page_heads_its_two_halves_and_lists_four_things_in_each():
         assert sum(title in block for block in blocks) == 2, title
 
 
-@pytest.mark.parametrize(
-    "page, bar, expected",
-    [
-        ("pihps", "", "Week-on-week % change"),
-        ("spip", "spip:E-money:", "Month-on-month % change"),
-        ("ecommerce", "", "Month-on-month % change"),
-        # ASPI's QRIS shares the payment page, on a tab of its own, and keeps
-        # the comparison its own cadence calls for.
-        ("spip", "spip:QRIS:", "Month-on-month % change"),
-    ],
-)
-def test_show_as_offers_levels_and_the_frequencys_own_comparison(page, bar, expected):
+@pytest.mark.parametrize("page", PAGES)
+def test_charts_show_levels_with_no_switch_to_a_percent_change(page):
     at = AppTest.from_function(_page_script, kwargs={"page_name": page, "root": str(ROOT)}, default_timeout=300)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
-    shown = [control for control in at.segmented_control if control.label == "Show as" and control.key.startswith(bar)]
-    assert shown, f"{page} has no Show-as control under {bar!r}"
-    for control in shown:
-        assert list(control.options) == ["Level", expected]
+    assert not [control for control in at.segmented_control if control.label == "Show as"]
+    assert not [control for control in at.radio if control.label == "Show as"]
 
 
 def test_spip_page_groups_charts_by_category_tabs():
@@ -152,7 +140,7 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     assert not [caption for caption in at.caption if caption.value.startswith("Red:")]
     # The latest-value table and the province table.
     assert len(at.dataframe) == 2
-    # No Show-as: a percentage change of a rate says nothing.
+    # No Show-as: every chart shows the values as published.
     assert not [control for control in at.segmented_control if control.label == "Show as"]
 
 

@@ -37,7 +37,6 @@ def test_year_earlier_aligns_by_date_not_position():
     ],
 )
 def test_the_comparison_follows_the_publication_frequency(frequency, label):
-    assert transform.show_as_options(frequency) == ("Level", label)
     assert transform.comparison(frequency).label == label
 
 
@@ -84,18 +83,34 @@ def test_since_slices_from_january():
     assert transform.since(frame, None).equals(frame)
 
 
-def test_latest_table_percent_and_points():
+def test_latest_table_gives_percent_changes_and_the_earlier_values():
     frame = monthly([100.0] * 12 + [110.0] * 11 + [121.0])
-    table = transform.latest_table(frame, "monthly", {"a": "Series A"}, "IDR billion")
-    row = table.iloc[0]
-    assert row["Series"] == "Series A"
-    assert row["Latest"] == dt.date(2025, 12, 1)
-    assert row["Value"] == 121.0
-    assert row["vs previous"] == pytest.approx(10.0)
-    assert row["vs year earlier"] == pytest.approx(21.0)
-    points = transform.latest_table(frame, "monthly", {}, "index").iloc[0]
-    assert points["vs previous"] == pytest.approx(11.0)
-    assert points["vs year earlier"] == pytest.approx(21.0)
+    for unit in ("IDR billion", "index", "percent"):
+        row = transform.latest_table(frame, "monthly", {"a": "Series A"}, unit).iloc[0]
+        assert row["Series"] == "Series A"
+        assert row["Latest"] == dt.date(2025, 12, 1)
+        assert row["Value"] == 121.0
+        # Every unit is compared in percent, indices and rates included.
+        assert row["vs previous"] == pytest.approx(10.0)
+        assert row["vs year earlier"] == pytest.approx(21.0)
+        assert row["Previous"] == 110.0
+        assert row["Year earlier"] == 100.0
+
+
+def test_percent_change_measures_against_the_size_of_the_earlier_value():
+    assert transform.percent_change(105.0, 100.0) == pytest.approx(5.0)
+    # A negative base: a rise from -2 to -1 is a rise, of half its size.
+    assert transform.percent_change(-1.0, -2.0) == pytest.approx(50.0)
+    assert np.isnan(transform.percent_change(1.0, 0.0))
+    assert np.isnan(transform.percent_change(1.0, np.nan))
+
+
+def test_format_compared_puts_the_earlier_value_beside_the_percent():
+    assert transform.format_compared(5.0, 16350.0, "IDR") == "+5.0% (16,350)"
+    assert transform.format_compared(-2.345, 3.1, "percent") == "-2.3% (3.1)"
+    assert transform.format_compared(np.nan, np.nan) == "–"
+    # A zero base has no percent change, but the earlier value still shows.
+    assert transform.format_compared(np.nan, 0.0, "IDR") == "– (0.0)"
 
 
 def test_latest_table_skips_empty_series():

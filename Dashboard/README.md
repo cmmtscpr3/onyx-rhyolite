@@ -26,25 +26,15 @@ python Dashboard/export_html.py                 # Dashboard/dist/indonesia-indic
 | Other sources | Magpie IQ e-commerce GMV | `ecommerce_gmv` |
 | Other sources | ibid vehicle auctions: lots in auction and lots sold each week, then lots and listed price by brand and model, and by grade and model year within one of them | `ibid_car_data`, `ibid_motor_data` |
 
-Every line chart has a **Show as** switch with two settings: the level as
-published, or the % change over the interval that dataset's own publication
-frequency calls for.
-
-| Frequency | Compared with | Pages |
-|---|---|---|
-| weekly | a week earlier | PIHPS food prices |
-| monthly | a month earlier | SPIP, SEKI deposits, Survei Konsumen, OJK, e-commerce GMV, QRIS (its tab of the payment page) |
-| quarterly or rarer | a year earlier | SEKI GDP, SPIP cash intensity |
-
-A quarterly series has too few observations either side for a shorter
-comparison to say much, which is why it is the one case that still looks back a
-year. Comparisons are made by date rather than by position, so a period a
-source did not publish leaves a gap instead of being silently compared against
-an older observation, and none of them is seasonally adjusted. A chart carries
-one unit and one y-axis; the change is how series of different scale are put
-side by side. Under each chart a table gives the latest value per series and
-its change on the previous observation and on a year earlier (percentages,
-or points for series that are already percentages or indices). Plotly's range
+Every line chart shows the values as published; there is no switch to a
+percentage change. A chart carries one unit and one y-axis. Under each chart a
+table gives the latest value per series and its change on the previous
+observation and on a year earlier, always as a percentage of the earlier value
+with that value beside it, for example `+5.0% (16,350)`. The year-earlier
+reading is found by date rather than by position (52 weeks back for weekly
+data), so a period a source did not publish leaves a dash instead of being
+silently compared against an older observation; none of it is seasonally
+adjusted. Plotly's range
 buttons (1y / 3y / 5y / All) and the slider under the x-axis zoom the time span.
 
 Every page keeps what a reader can change in **one bordered filter bar**,
