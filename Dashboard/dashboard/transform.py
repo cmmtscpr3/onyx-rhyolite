@@ -243,11 +243,11 @@ def weekly_lots(lots: pd.DataFrame, date: str = "auction_date", seen: str = "fir
     can be compared with each other, and the frame says which those are
     rather than leaving a reader to trust a truncated end.
     """
-    columns = ["lots", "held", "complete"]
+    columns = ["lots", "sold", "complete"]
     if lots.empty:
         return pd.DataFrame(columns=columns, index=pd.DatetimeIndex([], name="week"))
     weeks = lots[date].dt.to_period("W-SUN").dt.start_time
-    table = lots.assign(week=weeks).groupby("week").agg(lots=(date, "size"), held=("sold", "sum"))
+    table = lots.assign(week=weeks).groupby("week").agg(lots=(date, "size"), sold=("sold", "sum"))
     reach = lots.groupby(lots[seen].dt.tz_localize(None).dt.normalize())[date].agg(["min", "max"])
     spans = list(zip(reach["min"], reach["max"]))
     scraped = lambda day: any(low <= day <= high for low, high in spans)  # noqa: E731

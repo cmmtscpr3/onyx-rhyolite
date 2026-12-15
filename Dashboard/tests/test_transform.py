@@ -178,7 +178,7 @@ def test_weekly_lots_counts_auction_weeks_and_flags_the_part_scraped_ones():
 
 def test_weekly_lots_is_empty_rather_than_broken_without_lots():
     table = transform.weekly_lots(pd.DataFrame(columns=["auction_date", "sold", "first_seen"]))
-    assert table.empty and list(table.columns) == ["lots", "held", "complete"]
+    assert table.empty and list(table.columns) == ["lots", "sold", "complete"]
 
 
 def test_is_worse_follows_the_direction_that_signals_a_worse_outcome():
