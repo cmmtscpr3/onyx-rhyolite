@@ -19,11 +19,16 @@ Also: ``sold`` is Python's ``True``/``False``, ``price_idr`` is a bare integer,
 and row order is ``(page, position)`` ascending -- which is unique across both
 files as uploaded, so sorting on it reproduces them exactly.
 
-**Accumulating, never replacing.**  A listing is matched on its id, so a
-re-scrape updates the mutable facts of a vehicle already on file and appends
-the ones it has not seen.  Nothing is ever dropped: a vehicle that has been
-sold and has left the site keeps its row, which is the point -- that is what
-turns a listings page into a resale price series.
+**Accumulating, one row per vehicle.**  A listing is matched on its id, so a
+re-scrape updates the mutable facts of a lot already on file and appends the
+ones it has not seen.  A lot that has left the site keeps its row.
+
+Then the file is deduplicated by vehicle: ibid puts the same vehicle up again
+and again, each time as a new lot, and ``year_build`` (``2019 | AT | B3753PIC``:
+model year, transmission and plate) names the vehicle.  Only each vehicle's
+most recent lot is kept -- the latest auction date, then the newest lot id,
+which ibid issues in order, then the latest first sighting.  Lots with no
+``year_build`` cannot be matched to a vehicle and are all kept.
 
 **Two columns are frozen at first sight**, and this is what makes a re-run a
 no-op rather than a rewrite:
@@ -45,7 +50,9 @@ a vehicle that sells at an unchanged price still registers as a revision.
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import io
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -66,8 +73,70 @@ FROZEN_COLUMNS = ("page", "position", "scraped_at_utc")
 #: cost data that was successfully read before.
 STICKY_WHEN_BLANK = True
 
+#: Except these: an empty ``sold_label`` is a real reading (no marker and no
+#: orange price), and keeping an old "Terjual" beside ``sold=False`` would make
+#: the two columns disagree.
+FOLLOWS_THE_SITE = ("sold_label",)
+
 #: Identifies a listings table, so this sink cannot be pointed at a series CSV.
 _REQUIRED_COLUMNS = ("url", "price_idr", "sold")
+
+
+#: ``'18 Agt 2026'``: the auction date at the start of ``listed_left``, with
+#: Indonesian month abbreviations.  Anything else (``'Segera Dilelang'``,
+#: coming soon) is no date.
+_AUCTION_DATE = re.compile(r"^\s*(\d{1,2})\s+([A-Za-z]{3,4})\.?\s+(\d{4})")
+MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6,
+    "jul": 7, "agt": 8, "agu": 8, "agus": 8, "aug": 8, "sep": 9, "sept": 9,
+    "okt": 10, "oct": 10, "nov": 11, "des": 12, "dec": 12,
+}
+
+
+def auction_date(text: str) -> dt.date | None:
+    """``'18 Agt 2026'`` -> 2026-08-18; no date -> ``None``."""
+    match = _AUCTION_DATE.match(text or "")
+    if not match:
+        return None
+    day, month_name, year = match.groups()
+    month = MONTHS.get(month_name.lower())
+    if month is None:
+        return None
+    try:
+        return dt.date(int(year), month, int(day))
+    except ValueError:
+        return None
+
+
+def vehicle_key(row: dict[str, str]) -> str:
+    """The vehicle a row is a lot of: its ``year_build``, or the lot itself."""
+    build = " ".join(str(row.get("year_build") or "").split()).upper()
+    return build or f"lot:{listing_id(row.get('url', ''))}"
+
+
+def _recency(row: dict[str, str]) -> tuple[dt.date, int, str]:
+    """How recent a lot is: auction date, then lot id, then first sighting.
+
+    An undated lot ranks below every dated one, so a lot whose date could not
+    be read never displaces one whose date is known.
+    """
+    lot = listing_id(row.get("url", ""))
+    return (
+        auction_date(row.get("listed_left", "")) or dt.date.min,
+        int(lot) if lot.isdigit() else -1,
+        row.get("scraped_at_utc", ""),
+    )
+
+
+def latest_per_vehicle(rows: Iterable[dict[str, str]]) -> list[dict[str, str]]:
+    """Each vehicle's most recent lot, and nothing older."""
+    latest: dict[str, dict[str, str]] = {}
+    for row in rows:
+        key = vehicle_key(row)
+        current = latest.get(key)
+        if current is None or _recency(row) > _recency(current):
+            latest[key] = row
+    return list(latest.values())
 
 
 class NotAListingsTable(SchemaError):
@@ -88,6 +157,8 @@ class ListingReport:
     unchanged: int = 0
     #: Same auction id seen twice in one scrape; the later sighting is kept.
     duplicates: int = 0
+    #: Lots on file dropped because a newer lot of the same vehicle is kept.
+    superseded: int = 0
     total: int = 0
     written: bool = False
     created: bool = False
@@ -97,7 +168,7 @@ class ListingReport:
 
     @property
     def changed(self) -> bool:
-        return bool(self.added or self.revised)
+        return bool(self.added or self.revised or self.superseded)
 
     def describe(self) -> str:
         if self.created:
@@ -109,6 +180,8 @@ class ListingReport:
             parts.append(f"{self.added} new")
         if self.revised:
             parts.append(f"{self.revised} updated")
+        if self.superseded:
+            parts.append(f"{self.superseded} older lot(s) of the same vehicle dropped")
         if self.duplicates:
             parts.append(f"{self.duplicates} duplicate(s) collapsed")
         return f"{self.path.name}: {', '.join(parts)} ({self.total} listings)"
@@ -175,7 +248,8 @@ def upsert(
     dry_run: bool = False,
     backups=None,
 ) -> ListingReport:
-    """Merge ``listings`` into ``path``, keyed on the auction id.
+    """Merge ``listings`` into ``path``, keyed on the auction id, then keep
+    only each vehicle's most recent lot.
 
     Listings already on file keep their frozen columns and their row if nothing
     substantive changed; the file is rewritten only when something actually
@@ -192,7 +266,11 @@ def upsert(
         )
 
     index = {listing_id(row.get("url", "")): row for row in rows}
+    on_file = set(index)
     report = ListingReport(path=path, created=created)
+    added: set[str] = set()
+    revised: set[str] = set()
+    revisions: list[tuple[str, str, str, str]] = []
 
     listings, report.duplicates = deduplicate(listings)
     for listing in listings:
@@ -200,7 +278,7 @@ def upsert(
         current = index.get(listing.key)
         if current is None:
             index[listing.key] = candidate
-            report.added += 1
+            added.add(listing.key)
             continue
         # Provenance stays as first recorded; everything else follows the site.
         for name in FROZEN_COLUMNS:
@@ -208,6 +286,8 @@ def upsert(
                 candidate[name] = current.get(name, candidate[name])
         if STICKY_WHEN_BLANK:
             for name in columns:
+                if name in FOLLOWS_THE_SITE:
+                    continue
                 if not candidate.get(name, "") and current.get(name, ""):
                     candidate[name] = current[name]
         differences = [
@@ -219,11 +299,18 @@ def upsert(
             report.unchanged += 1
             continue
         for name, was, now in differences:
-            report.revisions.append((listing.key, name, was, now))
+            revisions.append((listing.key, name, was, now))
         index[listing.key] = candidate
-        report.revised += 1
+        revised.add(listing.key)
 
-    merged = list(index.values())
+    merged = latest_per_vehicle(index.values())
+    kept = {listing_id(row.get("url", "")) for row in merged}
+    # Counted against what survives: a lot that is new to the file but older
+    # than the vehicle's lot already on file is neither added nor revised.
+    report.added = len(added & kept)
+    report.revised = len(revised & kept)
+    report.revisions = [r for r in revisions if r[0] in kept]
+    report.superseded = len(on_file - kept)
     report.total = len(merged)
     payload = render(columns, merged)
     on_disk = path.read_bytes() if path.exists() else b""

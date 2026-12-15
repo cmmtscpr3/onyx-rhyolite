@@ -127,12 +127,14 @@ def test_pihps_prices_are_numbers_and_dashes_are_missing(pihps):
 
 def test_lots_parse_dates_plates_and_cities(lots):
     assert set(lots["category"]) == {"cars", "motorcycles"}
-    assert lots.attrs["dropped_undated"] == 30
+    # The files grow with every scrape, so these are shares, not counts.
+    assert lots.attrs["dropped_undated"] < 0.01 * len(lots)
     assert lots.attrs["dropped_stray"] <= 5
     assert lots["auction_date"].min() >= pd.Timestamp("2026-07-01")
     cars = lots[lots["category"] == "cars"]
-    assert 5500 <= len(cars) <= 5568
-    assert cars["plate"].nunique() >= 4700
+    assert len(cars) >= 5500
+    # One row per vehicle: the collector keeps each vehicle's latest lot only.
+    assert cars["plate"].nunique() >= 0.99 * len(cars)
     assert (lots["city"] == "").mean() < 0.01
     assert "JAKARTA" in set(lots["city"]) and "JAKARTA B" not in set(lots["city"])
     assert lots["model_year"].isna().mean() < 0.01

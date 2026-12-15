@@ -830,7 +830,7 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
     """The lots ibid put up each week and, of those, the ones it sold.
 
     The two counts together are the weekly sold volume: the lower line is the
-    lots ibid marks Terjual (sold) and the band above it the lots it does not,
+    lots sold (marked Terjual, or priced in orange) and the band above it the rest,
     still to be auctioned or not sold, so the week a scrape caught mid-flight
     is visibly mid-flight rather than a collapse in sales.
     """
@@ -857,6 +857,6 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
         "Lots in auction and lots sold each week" + (f", {scope}" if scope else ""),
         figure,
         table,
-        "Lots sold are the lots ibid marks Terjual (sold). Hollow markers: a week the scrapes saw only in part.",
+        "Lots sold are the lots ibid marks Terjual (sold) or prices in orange. Hollow markers: a week the scrapes saw only in part.",
         "lots",
     )

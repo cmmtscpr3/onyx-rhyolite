@@ -530,3 +530,52 @@ def test_ibid_passes_the_extracted_image_through_untouched(ibid_cards):
     row = ibid_cards["page_1"][0]
     listing = ibid.rows_to_listings([row], page=1, stamp="s")[0]
     assert listing.image == (row.get("image") or "")
+
+
+# ------------------------------------------------------------- ibid: sold rule
+
+_CARD = {"terjual": False, "ended": False, "price_class": "mb-1 h6 text-ibid-purple",
+         "price_colour": "rgb(141, 62, 150)"}
+
+
+@pytest.mark.parametrize(
+    "overrides, expected",
+    [
+        ({}, (False, "")),
+        ({"terjual": True}, (True, "Terjual")),
+        # The marker wins whatever colour the price is.
+        ({"terjual": True, "price_class": "mb-1 h6 text-ibid-purple"}, (True, "Terjual")),
+        ({"price_class": "mb-1 h6 text-ibid-orange"}, (True, "Orange price")),
+        # Orange by its rendered colour alone, in case the class is renamed.
+        ({"price_class": "", "price_colour": "rgb(252, 127, 93)"}, (True, "Orange price")),
+        # Telah berakhir is a different marker: an ended auction is not a sale.
+        ({"ended": True}, (False, "Telah berakhir")),
+        ({"ended": True, "terjual": True}, (True, "Terjual")),
+        # An ended auction with an orange price is still a sale.
+        ({"ended": True, "price_class": "text-ibid-orange"}, (True, "Orange price")),
+    ],
+)
+def test_ibid_sold_is_the_terjual_marker_or_else_an_orange_price(overrides, expected):
+    assert ibid.sold_state(dict(_CARD, **overrides)) == expected
+
+
+def test_ibid_reads_cards_recorded_before_the_markers_were_told_apart(ibid_cards):
+    """The recorded fixture carries ``sold``/``sold_label``: read as Terjual."""
+    assert ibid.sold_state(ibid_cards["page_40"][0]) == (True, "Terjual")
+    assert ibid.sold_state(ibid_cards["page_1"][0]) == (False, "")
+
+
+def test_ibid_extraction_tells_terjual_from_telah_berakhir():
+    assert "terjual" in ibid.SELECTORS["sold_alt"]
+    assert "berakhir" not in ibid.SELECTORS["sold_alt"]
+    assert "berakhir" in ibid.SELECTORS["ended_alt"]
+    for field in ("terjual:", "ended:", "price_class:", "price_colour:"):
+        assert field in ibid.EXTRACT_JS
+
+
+def test_ibid_drives_playwright_synchronously():
+    import inspect
+
+    assert not inspect.iscoroutinefunction(ibid.scrape_category)
+    assert "sync_playwright" in inspect.getsource(ibid.scrape_category)
+    assert "asyncio" not in inspect.getsource(ibid)

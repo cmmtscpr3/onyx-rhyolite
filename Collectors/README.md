@@ -132,7 +132,10 @@ newest dates are months apart.
 duplicated reading, because a payload listing the same `(series_id, ref_date)` twice is a
 defect and nothing marks the later copy as better; the listings sink keeps the **later**
 sighting, because a paginated scrape can legitimately see a listing twice while inventory
-shifts and a vehicle that sold mid-scrape should end up sold. Either way the count is reported
+shifts and a vehicle that sold mid-scrape should end up sold. The listings sink then keeps
+one row per **vehicle**: ibid puts a vehicle up again as a new lot, so after every merge
+only each `year_build`'s (model year, transmission, plate) most recent lot survives -- the
+latest auction date, then the newest lot id. Either way the count is reported
 separately from revisions — it used to be counted as a revision against a file it never
 touched.
 
@@ -196,10 +199,12 @@ plausible.
 HTML. They are detected and raised on, so a block page can never be parsed into
 an empty dataset.
 
-**Listings accumulate, and two columns are frozen.** A re-scrape of ibid updates the
-price and sold status of a vehicle already on file and appends the ones it has not
-seen. Nothing is ever dropped — a vehicle that sold and left the site keeps its row,
-which is the point: that is what turns a listings page into a resale price series.
+**Listings accumulate per vehicle, and two columns are frozen.** A re-scrape of ibid
+updates the price and sold status of a lot already on file and appends the ones it has
+not seen; a lot that sold and left the site keeps its row. Each vehicle keeps only its
+most recent lot, matched on `year_build`. A lot is sold when its card carries ibid's
+Terjual marker or, without it, prints its price in orange; Telah berakhir (auction
+ended) is a different marker and is only recorded in `sold_label`.
 `scraped_at_utc` records when a listing was *first* seen and `page`/`position` record
 where it sat in the scrape that found it, so all three are written once and never
 refreshed. Stamping them afresh each run would rewrite both files and drop an

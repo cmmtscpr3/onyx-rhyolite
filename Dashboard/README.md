@@ -95,10 +95,12 @@ shown only when it was written from the rows on screen; otherwise the page
 says it has not been written yet. See `EarlyWarning/README.md` for the checks.
 
 The ibid page is the exception to the one-line-chart-per-group rule. Its rows
-are lots, not a series, so its one chart over time is drawn from the auction
-dates: each tab opens on the **lots in auction each week against the lots
-sold**, which is as close to a weekly sold volume as the listings get. A lot
-is sold when ibid marks it Terjual (sold); the lines part where the auctions
+are vehicles, each at its most recent lot, not a series, so its one chart over
+time is drawn from the auction dates: each tab opens on the **lots in auction
+each week against the lots sold**, which is as close to a weekly sold volume as
+the listings get. A lot is sold when ibid marks it Terjual (sold) or, without
+that marker, prints its price in orange; Telah berakhir (auction ended) does not
+count as sold. The lines part where the auctions
 are still to come, where a lot did not sell, and where a lot dropped off the
 site before a scrape could see it sold. A filter above the breakdowns picks
 **All lots** or **Sold lots**. Weeks the scrapes did not cover day by day -- taking their

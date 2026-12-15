@@ -692,8 +692,8 @@ DATASETS: tuple[Dataset, ...] = (
         late_after_days=5,
         notes=(
             "Every lot the scraper has seen, cars and motorcycles, with the price shown on its card. That is the listed price, not a confirmed hammer price.",
-            "Rows are lots, not vehicles: a vehicle put up again after an auction is a new lot, so many plates appear in more than one lot.",
-            "A lot is sold when ibid marks it Terjual (sold). Some labels look wrong: a vehicle can be marked sold and still be put up again a few days later.",
+            "One row per vehicle: ibid puts a vehicle up again as a new lot, and the collector keeps only its most recent lot by auction date, matching vehicles on model year, transmission and plate. So a week counts the vehicles whose latest lot fell in it, and earlier lots of a vehicle put up again are gone.",
+            "A lot is sold when ibid marks it Terjual (sold) or, without that marker, prints its price in orange. Telah berakhir (auction ended) is a different marker and does not count as sold.",
             "A lot keeps the label its last sighting gave it, so one that dropped off the site before a scrape could see it sold stays unsold on file: that, auctions still to come and lots that did not sell are the gap between the lots in auction each week and the lots sold.",
             "Scraped every Monday and Thursday by the weekly collection since December 2026, every Saturday from 19 September 2026 before that; the two scrapes before that (17 August and 15 September) were run by hand and reach back to auctions in mid July 2026.",
             "On the overview it is dated by its last scrape, not its latest auction, which can lie a few days past the scrape that saw it.",

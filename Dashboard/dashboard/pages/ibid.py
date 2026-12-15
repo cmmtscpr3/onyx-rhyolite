@@ -55,7 +55,7 @@ def _filters(lots, category: str) -> tuple[charts.Breakdown, str, charts.Breakdo
                 [ALL_LOTS, SOLD_LOTS],
                 f"{KEY}:{category}:sold",
                 help=(
-                    "Sold lots keeps only the lots ibid marks Terjual (sold); All lots also counts the ones "
+                    "Sold lots keeps only the lots ibid marks Terjual (sold) or prices in orange; All lots also counts the ones "
                     "still to be auctioned and the ones that did not sell. Everything below this bar is scoped by it."
                 ),
             )
@@ -98,7 +98,7 @@ def _category(lots, category: str) -> None:
     fourth.metric(
         "Share sold",
         f"{every_lot['sold'].mean():.0%}" if not every_lot.empty else "–",
-        help="The share of all lots in scope that ibid marks Terjual (sold), whichever lots the bar above keeps.",
+        help="The share of all lots in scope that ibid marks Terjual (sold) or prices in orange, whichever lots the bar above keeps.",
     )
 
     key = f"{KEY}:{category}:{top.key}:{spec.key}:{scope or 'all'}"

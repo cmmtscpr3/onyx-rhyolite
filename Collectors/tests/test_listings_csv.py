@@ -296,3 +296,96 @@ def test_a_real_value_still_replaces_a_blank_one(tmp_path):
     assert blank is not None
     listings_csv.upsert(target, [_listing_from(blank, sold=True, sold_label="Terjual")])
     assert _row(target, listing_id(blank["url"]))["sold_label"] == "Terjual"
+
+
+# ------------------------------------------------------- one row per vehicle
+
+BUILD = "2019 | AT | B3753PIC"
+
+
+def _lot(lot_id, date, *, build=BUILD, seen="2026-09-15T00:00:00", **extra):
+    return Listing(
+        url=f"https://www.ibid.astra.co.id/detail-lelang/motor/honda-beat/{lot_id}",
+        page=1,
+        position=1,
+        year_build=build,
+        listed_raw=date,
+        listed_left=date,
+        scraped_at=seen,
+        **extra,
+    )
+
+
+def _ids(path):
+    _, rows = listings_csv.read_csv(path)
+    return sorted(listing_id(r["url"]) for r in rows)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("18 Agt 2026", "2026-08-18"),
+        ("07 Okt 2026", "2026-10-07"),
+        ("08 Des 2026", "2026-12-08"),
+        ("12 Mei 2026", "2026-05-12"),
+        ("Segera Dilelang", None),
+        ("", None),
+    ],
+)
+def test_auction_dates_are_read_with_indonesian_months(text, expected):
+    got = listings_csv.auction_date(text)
+    assert (got.isoformat() if got else None) == expected
+
+
+@pytest.mark.parametrize("source", REAL, ids=lambda p: p.name)
+def test_the_real_files_hold_one_row_per_vehicle(source):
+    _, rows = listings_csv.read_csv(source)
+    keys = [listings_csv.vehicle_key(r) for r in rows]
+    assert len(keys) == len(set(keys))
+
+
+def test_only_the_vehicles_most_recent_lot_is_kept(tmp_path):
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("100", "15 Sep 2026"), _lot("200", "20 Okt 2026")])
+    assert _ids(target) == ["200"]
+
+    report = listings_csv.upsert(target, [_lot("300", "08 Des 2026", sold=True, sold_label="Terjual")])
+    assert (report.added, report.superseded, report.total) == (1, 1, 1)
+    assert _ids(target) == ["300"]
+
+
+def test_an_older_lot_seen_again_does_not_displace_the_newer_one(tmp_path):
+    """The Terjual archive keeps old lots on the site for weeks."""
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("300", "08 Des 2026")])
+    before = target.read_bytes()
+    report = listings_csv.upsert(target, [_lot("200", "20 Okt 2026", sold=True)])
+    assert (report.added, report.superseded, report.written) == (0, 0, False)
+    assert target.read_bytes() == before
+
+
+def test_a_same_day_relisting_keeps_the_newer_lot_id(tmp_path):
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("201", "24 Nov 2026"), _lot("200", "24 Nov 2026", sold=True)])
+    assert _ids(target) == ["201"]
+
+
+def test_an_undated_lot_never_displaces_a_dated_one(tmp_path):
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("100", "20 Okt 2026"), _lot("900", "Segera Dilelang")])
+    assert _ids(target) == ["100"]
+
+
+def test_lots_with_no_build_are_never_merged(tmp_path):
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("100", "20 Okt 2026", build=""), _lot("200", "21 Okt 2026", build="")])
+    assert _ids(target) == ["100", "200"]
+
+
+def test_a_lost_sold_marker_clears_the_label_too(tmp_path):
+    """sold_label follows the site even when blank, so it never contradicts sold."""
+    target = tmp_path / "lots.csv"
+    listings_csv.upsert(target, [_lot("300", "08 Des 2026", sold=True, sold_label="Terjual")])
+    listings_csv.upsert(target, [_lot("300", "08 Des 2026", sold=False, sold_label="")])
+    _, rows = listings_csv.read_csv(target)
+    assert (rows[0]["sold"], rows[0]["sold_label"]) == ("False", "")
