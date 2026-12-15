@@ -83,9 +83,11 @@ line that says why it is listed. Every list has the same three columns:
 a small chart of that window, and **Change**, the percentage change over it,
 largest move first. A list holding both frequencies, as the inflation half
 does, gives the monthly rows and then the weekly ones a table each, under their
-own header; a list shows five rows and folds the rest under *Show all*. Above them sits a short
-bulleted list for each half, written by Claude from exactly those rows: each
-bullet is one sentence led by its topic in bold. Nothing is worked out in
+own header; a list shows five rows and folds the rest under *Show all*. Above them sits an
+**overall assessment**, a short paragraph by Claude reading the whole picture
+from every series checked (not only the listed ones), and then a short bulleted
+list for each half, written from exactly those rows: each bullet is one
+sentence led by its topic in bold. Nothing is worked out in
 the app: `EarlyWarning/ews/summary.py` runs the checks and
 `EarlyWarning/ews/ai_summary.py` writes the text, both from the `summary`
 workflow after each collection, and the page reads their files. The text is

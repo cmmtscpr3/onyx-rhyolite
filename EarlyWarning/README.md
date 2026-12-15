@@ -75,11 +75,15 @@ the time-series notebook, moved into the package unchanged: the Hampel filter wi
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 
-`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for two to four short points on each half, consumption and
-inflation, each a topic of a
-few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against those rows before it is saved; a reply with a figure that
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for an **overall assessment** of where the economy stands
+(three to five sentences) and for two to four short points on each half, consumption and inflation. The assessment is
+written from every series checked (`series_outputs.csv`: latest value, change on the previous reading, change over the
+window, change on a year earlier, trend), not only the listed rows, so that it weighs whether a signal is broad or
+narrow; it may connect and interpret the indicators, hedged, but names no causes that are not in the data, makes no
+forecast and gives no advice. The points are each a topic of a
+few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against what the model was given before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
-dashboard never shows it beside other rows, and a run with unchanged rows calls nothing.
+dashboard never shows it beside other rows, and a run with unchanged rows and series figures calls nothing.
 
 Both run from `.github/workflows/summary.yml` after every collection, whenever a file under `Dataset/` is changed
 by hand, and whenever the checks under `EarlyWarning/ews/` are changed. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a

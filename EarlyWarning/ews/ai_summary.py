@@ -4,13 +4,19 @@
     python -m ews.ai_summary                  # reads data/summary/flags.csv, writes data/summary/ai_summary.json
     python -m ews.ai_summary --force          # write a new one even if the flags have not changed
 
-Claude writes a few short points on the consumption series (payments and the
-consumer survey) and a few on the inflation series (inflation rates and weekly
-food prices), each a topic and one sentence, from the rows ``ews.summary``
-listed and from nothing else.  Before anything is saved, every figure in the
-text is checked against those rows; a text with a figure that is not in them
-is thrown away and asked for once more, then given up on.  The page shows the
-tables either way.
+Claude writes a short assessment of where the economy stands, as these
+indicators show it, then a few short points on the consumption series
+(payments and the consumer survey) and a few on the inflation series
+(inflation rates and weekly food prices), each a topic and one sentence.  The
+points come from the rows ``ews.summary`` listed and from nothing else; the
+assessment weighs every series checked (``series_outputs.csv``: latest value,
+change over the window, change on a year earlier, trend), so that a reading
+of the whole picture does not rest only on what happened to stand out.  It
+reads the data and connects the indicators; it names no outside causes, makes
+no forecast and gives no advice.  Before anything is saved, every figure in
+the text is checked against what the model was given; a text with a figure
+that is not in it is thrown away and asked for once more, then given up on.
+The page shows the tables either way.
 
 The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
@@ -45,16 +51,20 @@ from pathlib import Path
 import pandas as pd
 
 from . import paths
+from . import summary as summary_text
 
 MODEL = "claude-opus-5-5"
 #: Server-side fallback: if the model declines a request, the API re-runs it on a fallback model.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
 OUTPUT_NAME = "ai_summary.json"
-#: Shape of the saved file.  3: one list of points for consumption and one for inflation, each
-#: point a topic and one sentence (2 had the same points per frequency, weekly and monthly; 1 was
-#: one paragraph per frequency).  A file in an older shape is written again.
-FORMAT = 3
+#: Shape of the saved file.  4: an ``assessment`` paragraph, then one list of points for
+#: consumption and one for inflation, each point a topic and one sentence (3 had the points
+#: only; 2 had them per frequency, weekly and monthly; 1 was one paragraph per frequency).
+#: A file in an older shape is written again.
+FORMAT = 4
+#: The series file ``ews.summary`` writes beside ``flags.csv``: every series checked.
+SERIES_NAME = "series_outputs.csv"
 #: A half has at least one point and no more than this many.
 MAX_POINTS = 5
 #: The page's two halves, and the groups of series (``flags.csv``'s ``group``) each one holds.
@@ -74,7 +84,7 @@ SECTION_NAMES = {
 SYSTEM = """You write the short summary at the top of a dashboard page about Indonesian economic indicators. \
 The readers are analysts who will scan the tables underneath; your summary tells them where to look first.
 
-Below the summary the page lists, for the consumption series (payment statistics and Bank Indonesia's consumer \
+Below your summary the page lists, for the consumption series (payment statistics and Bank Indonesia's consumer \
 survey) and for the inflation series (inflation rates and weekly food prices): series trending up, series trending \
 down, series that may have entered a new regime, and outliers. You are given exactly those rows.
 
@@ -95,8 +105,20 @@ which is one period's move.
 - When you quote a figure, say what it measures: over the last 12 weeks or 6 months, since the date given, on a year \
 earlier, or on the previous reading.
 
-Write, for the consumption series and for the inflation series, two to four points, the most important first. A reader \
-should be able to take in each point at a glance:
+You are also given every series that was checked, listed or not, with its latest figures: the latest value, its change \
+on the previous reading, its change over the last 6 months or 12 weeks (`change_over_window`), its change on a year \
+earlier where there is one, and the direction of its trend over that window and over its whole history.
+
+First write `assessment`: your reading of where the Indonesian economy stands as these indicators show it, in three to \
+five sentences and at most 110 words. Cover household demand and consumption (payments, the consumer survey) and \
+inflation (headline, core and the components, food prices), and how the two fit together. Weigh the whole list of \
+series, not only the listed rows: say whether a signal is broad or narrow (one commodity or many, one survey index or \
+all of them), and say so when indicators point different ways. Interpretation is welcome, but hedge it ("suggests", \
+"points to", "is consistent with") and keep it to what the figures show. Quote only a few figures, the ones that carry \
+the argument. Do not repeat the points below word for word.
+
+Then write, for the consumption series and for the inflation series, two to four points about the listed rows, the \
+most important first. A reader should be able to take in each point at a glance:
 - `topic`: one to three words naming what the point is about, such as a commodity, a group of series or a kind of \
 signal ("Chicken", "Chillies", "E-money", "Consumer survey").
 - `text`: one sentence of at most 28 words that reads naturally under that topic. Do not repeat the topic as the \
@@ -107,7 +129,9 @@ series moving together. Put related series in one point, not one point each. Rou
 deserves at most one short point, and none if there is something more important to say.
 
 Rules:
-- Use only the rows you are given. Do not explain why something moved, do not forecast, and do not give advice.
+- Use only the data you are given: the points use only the listed rows; the assessment may also use the full list \
+of series. Do not name causes that are not in the data (weather, holidays, policy decisions, world events), do not \
+forecast, and do not give advice or policy recommendations.
 - Copy the digits of every figure exactly as they appear in the rows. Do not round, combine or compute new figures. \
 Write counts and other small numbers as words.
 - Give a direction once: either in words or with the sign, never both. Write "fell 11.3%" or "−11.3%", not \
@@ -118,7 +142,7 @@ Write counts and other small numbers as words.
 among the monthly rows, say which month they are for; say which week for weekly figures likewise.
 - Say "may have entered a new regime" or similar for the regime rows; they are possibilities, not findings.
 - If there are no rows at all for a half, give it one point with the topic "Nothing new" saying nothing stands out.
-- Plain text only: no bullet characters, bold or other markup."""
+- Plain text only: no bullet characters, bold or other markup; the assessment is one paragraph."""
 
 _POINTS = {
     "type": "array",
@@ -135,10 +159,14 @@ _POINTS = {
 SCHEMA = {
     "type": "object",
     "properties": {
+        "assessment": {
+            "type": "string",
+            "description": "Three to five sentences, at most 110 words: where the economy stands as these indicators show it.",
+        },
         "consumption": {**_POINTS, "description": "Two to four points on the consumption series, most important first."},
         "inflation": {**_POINTS, "description": "Two to four points on the inflation series, most important first."},
     },
-    "required": list(THEMES),
+    "required": ["assessment", *THEMES],
     "additionalProperties": False,
 }
 
@@ -290,6 +318,69 @@ def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
     return out
 
 
+def _signed(value: float, unit: str) -> str:
+    """A change in the series' own unit: a percentage, or points for indices and rates."""
+    if unit == "%":
+        return summary_text.pct(value)
+    word = "percentage points" if unit == "pp" else "points"
+    return f"{summary_text.pct(value, 2).rstrip('%')} {word}"
+
+
+def snapshot(series: pd.DataFrame) -> dict[str, list[dict]]:
+    """Every series checked, by theme, with the figures an assessment of the whole picture needs."""
+    out: dict[str, list[dict]] = {name: [] for name in THEMES}
+    if series is None or series.empty:
+        return out
+    windows = {"monthly": "last 6 months", "weekly": "last 12 weeks"}
+    trends = {"increasing": "rising", "decreasing": "falling", "no trend": "no trend"}
+    for row in series.to_dict("records"):
+        freq, unit = row.get("frequency", ""), row.get("unit", "")
+        try:
+            value = float(row["latest_value"])
+        except (TypeError, ValueError):
+            continue
+        if value != value:
+            continue
+        item = {
+            "series": row.get("name", row.get("series_id", "")),
+            "group": row.get("group", ""),
+            "frequency": freq,
+            "latest_date": summary_text.as_of(row["latest_reading"], freq),
+            "latest_value": summary_text.value_text(value, unit),
+        }
+        change = pd.to_numeric(row.get("latest_change"), errors="coerce")
+        if pd.notna(change):
+            item["change_on_previous_reading"] = _signed(float(change), row.get("latest_change_unit", ""))
+        window = pd.to_numeric(row.get("actual_change_pct"), errors="coerce")
+        start = pd.to_numeric(row.get("window_start_value"), errors="coerce")
+        span = windows.get(freq, "window")
+        if unit == "pp" and pd.notna(start):
+            # A rate or a share: the move in percentage points says more than a percent change of a percent.
+            item["change_over_window"] = (f"{_signed(value - float(start), 'pp')} over the {span}, "
+                                          f"from {summary_text.value_text(float(start), unit)}")
+        elif pd.notna(window):
+            item["change_over_window"] = f"{summary_text.pct(float(window))} over the {span}"
+        if row.get("high_low_measure") == "year-on-year change":
+            yoy = pd.to_numeric(row.get("high_low_latest"), errors="coerce")
+            if pd.notna(yoy):
+                item["change_on_a_year_earlier"] = summary_text.pct(float(yoy))
+        if row.get("trend_result") in trends:
+            item["trend_over_window"] = trends[row["trend_result"]]
+        if row.get("long_run_trend") in trends:
+            item["trend_over_whole_history"] = trends[row["long_run_trend"]]
+        out[theme_of(str(row.get("group", "")))].append(item)
+    # Within a theme, group by group in the theme's own order: inflation rates before food prices.
+    for name, items in out.items():
+        order = {group: place for place, group in enumerate(THEMES[name])}
+        items.sort(key=lambda item: order.get(item["group"], len(order)))
+    return out
+
+
+def read_series(path: Path) -> pd.DataFrame:
+    """``series_outputs.csv``, or an empty frame where the checks have not written it."""
+    return pd.read_csv(path, keep_default_na=False) if Path(path).exists() else pd.DataFrame()
+
+
 def _numbers(text: str) -> set[str]:
     return {match.replace(",", "") for match in _NUMBER.findall(text)}
 
@@ -307,8 +398,11 @@ def unsupported_figures(text: str, rows: list[dict]) -> list[str]:
     return sorted(_numbers(text) - allowed)
 
 
-def _request(facts_by_theme: dict[str, list[dict]], feedback: str = "") -> list[dict]:
-    content = "The rows on the page today:\n\n" + json.dumps(facts_by_theme, ensure_ascii=False, indent=1)
+def _request(facts_by_theme: dict[str, list[dict]], every_series: dict[str, list[dict]], feedback: str = "") -> list[dict]:
+    content = (
+        "Every series checked, with its latest figures:\n\n" + json.dumps(every_series, ensure_ascii=False, indent=1)
+        + "\n\nThe rows on the page today:\n\n" + json.dumps(facts_by_theme, ensure_ascii=False, indent=1)
+    )
     if feedback:
         content += "\n\n" + feedback
     return [{"role": "user", "content": content}]
@@ -341,7 +435,11 @@ def _points(response) -> dict[str, list[dict[str, str]]] | None:
         data = json.loads(text)
     except json.JSONDecodeError:
         return None
-    out: dict[str, list[dict[str, str]]] = {}
+    out: dict = {}
+    assessment = data.get("assessment") if isinstance(data, dict) else None
+    if not (isinstance(assessment, str) and assessment.strip()):
+        return None
+    out["assessment"] = " ".join(assessment.split())
     for name in THEMES:
         points = data.get(name) if isinstance(data, dict) else None
         if not isinstance(points, list) or not 1 <= len(points) <= MAX_POINTS:
@@ -362,27 +460,31 @@ def _as_text(points: list[dict[str, str]]) -> str:
     return " ".join(f"{point['topic']}. {point['text']}" for point in points)
 
 
-def generate(client, flags: pd.DataFrame) -> tuple[dict[str, list[dict[str, str]]] | None, str]:
-    """The points for each half and the model that wrote them, or ``None`` with the reason nothing was kept."""
+def generate(client, flags: pd.DataFrame, series: pd.DataFrame | None = None) -> tuple[dict | None, str]:
+    """The assessment and the points for each half, and the model that wrote them, or ``None`` with the
+    reason nothing was kept."""
     facts_by_theme = facts(flags)
+    every_series = snapshot(series)
+    everything = [row for rows in (*facts_by_theme.values(), *every_series.values()) for row in rows]
     feedback, reason = "", "no response"
     for _ in range(2):
-        response = _call(client, _request(facts_by_theme, feedback))
+        response = _call(client, _request(facts_by_theme, every_series, feedback))
         points = _points(response)
         if points is None:
             reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
             if response.stop_reason == "refusal":
                 break
             continue
-        wrong = {name: unsupported_figures(_as_text(points[name]), facts_by_theme[name]) for name in THEMES}
+        wrong = {f"{name} points": unsupported_figures(_as_text(points[name]), facts_by_theme[name]) for name in THEMES}
+        wrong["assessment"] = unsupported_figures(points["assessment"], everything)
         wrong = {name: figures for name, figures in wrong.items() if figures}
         if not wrong:
             return points, response.model
-        listed = "; ".join(f"{name} points: {', '.join(figures)}" for name, figures in wrong.items())
+        listed = "; ".join(f"{name}: {', '.join(figures)}" for name, figures in wrong.items())
         reason = f"figures not found in the rows ({listed})"
         feedback = (
             "Your previous draft used figures that are not in the rows: " + listed + ". "
-            "Write it again, copying figures exactly from the rows and writing small counts as words."
+            "Write it again, copying figures exactly from what you were given and writing small counts as words."
         )
     return None, reason
 
@@ -393,15 +495,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="write a new summary even if one exists for these rows")
     args = parser.parse_args(argv)
 
-    flags_path, out_path = args.summary / "flags.csv", args.summary / OUTPUT_NAME
+    flags_path, out_path, series_path = args.summary / "flags.csv", args.summary / OUTPUT_NAME, args.summary / SERIES_NAME
     if not flags_path.exists():
         print(f"No {flags_path}: run `python -m ews.summary` first.")
         return 1
     digest = flags_digest(flags_path)
+    # The assessment reads every series, so new figures for a series that is not listed call for a new text too.
+    series_digest = flags_digest(series_path) if series_path.exists() else ""
     if out_path.exists() and not args.force:
         try:
             saved = json.loads(out_path.read_text(encoding="utf-8"))
-            if saved.get("flags_digest") == digest and saved.get("format") == FORMAT:
+            if (saved.get("flags_digest") == digest and saved.get("series_digest", "") == series_digest
+                    and saved.get("format") == FORMAT):
                 print("AI summary is up to date with flags.csv; nothing to do.")
                 return 0
         except (json.JSONDecodeError, AttributeError):
@@ -417,7 +522,7 @@ def main(argv: list[str] | None = None) -> int:
     identity = None
     try:
         client, identity = sign_in()
-        paragraphs, detail = generate(client, read_flags(flags_path))
+        paragraphs, detail = generate(client, read_flags(flags_path), read_series(series_path))
     except anthropic.AuthenticationError as error:
         # The sign-in itself was accepted (or a key was sent); it is the request that was turned away.
         print(f"The Anthropic API rejected the request made with {signed_in_with} (401): AI summary skipped. "
@@ -443,11 +548,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No AI summary written: {detail}.")
         return 1
     out_path.write_text(
-        json.dumps({"format": FORMAT, "flags_digest": digest, "generated": dt.date.today().isoformat(), "model": detail,
-                    **paragraphs}, ensure_ascii=False, indent=1) + "\n",
+        json.dumps({"format": FORMAT, "flags_digest": digest, "series_digest": series_digest,
+                    "generated": dt.date.today().isoformat(), "model": detail, **paragraphs}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",
     )
-    print(f"AI summary written: {out_path} ({sum(len(points) for points in paragraphs.values())} points, model {detail})")
+    points = sum(len(paragraphs[name]) for name in THEMES)
+    print(f"AI summary written: {out_path} (an assessment and {points} points, model {detail})")
     return 0
 
 

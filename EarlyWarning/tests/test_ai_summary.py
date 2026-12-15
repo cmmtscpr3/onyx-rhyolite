@@ -24,11 +24,13 @@ FLAGS = [
          group="Payments", as_of="Sep 2026", tag="", change="12.5", change_text="+12.5%", size_text="12.5%",
          detail="6 months earlier: 1,000 IDR billion a day"),
 ]
-GOOD = {"consumption": [{"topic": "E-money", "text": "Transaction value is up 12.5% over 6 months."}],
+GOOD = {"assessment": "Spending looks steady, with e-money transaction value up 12.5% over 6 months, while price "
+                      "pressure is narrow: core inflation is at 0.02%, but red chilli is up 19.7%.",
+        "consumption": [{"topic": "E-money", "text": "Transaction value is up 12.5% over 6 months."}],
         "inflation": [{"topic": "Chicken", "text": "Wholesale prices are down 11.3% over 12 weeks, against the long-run trend."},
                       {"topic": "Chillies", "text": "Red chilli in modern markets is up 19.7%."},
                       {"topic": "Core inflation", "text": "At 0.02%, the lowest since Mar 2021."}]}
-BAD = {"consumption": GOOD["consumption"], "inflation": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}]}
+BAD = {"assessment": GOOD["assessment"], "consumption": GOOD["consumption"], "inflation": [{"topic": "Chicken", "text": "Wholesale prices are down about 11%."}]}
 
 
 def _flags():
@@ -119,7 +121,7 @@ def test_a_clean_draft_is_kept_and_asked_for_once():
     assert name == "beta" and request["model"] == "claude-opus-5-5"
     assert request["betas"] == ["server-side-fallback-2026-07-01"] and request["fallbacks"] == "default"
     assert request["output_config"]["format"]["type"] == "json_schema"
-    assert request["output_config"]["format"]["schema"]["required"] == ["consumption", "inflation"]
+    assert request["output_config"]["format"]["schema"]["required"] == ["assessment", "consumption", "inflation"]
     assert "thinking" not in request and "temperature" not in request      # thinking is always on; no sampling settings
     assert "Chicken, wholesale" in request["messages"][0]["content"]
 
@@ -141,7 +143,9 @@ def test_a_refusal_or_unreadable_reply_writes_nothing():
     assert paragraphs is None and "refusal" in reason and len(client.calls) == 1        # a refusal is not retried
     unusable = (
         "not json",
-        {"inflation": GOOD["inflation"]},                                        # one half missing
+        {"consumption": GOOD["consumption"], "inflation": GOOD["inflation"]},    # no assessment
+        {**GOOD, "assessment": "  "},
+        {"assessment": GOOD["assessment"], "inflation": GOOD["inflation"]},      # one half missing
         {"inflation": "A paragraph, not points.", "consumption": GOOD["consumption"]},
         {"inflation": [], "consumption": GOOD["consumption"]},                   # a half with no point
         {"inflation": [{"topic": "Chicken", "text": ""}], "consumption": GOOD["consumption"]},
@@ -166,9 +170,11 @@ def test_every_group_of_series_belongs_to_a_theme():
 
 
 def test_points_are_tidied_and_the_schema_asks_for_a_topic_and_a_sentence():
-    untidy = {"inflation": [{"topic": " Chicken ", "text": " Down 11.3%. "}], "consumption": GOOD["consumption"]}
+    untidy = {"assessment": "  Prices are\n mixed.  ", "inflation": [{"topic": " Chicken ", "text": " Down 11.3%. "}],
+              "consumption": GOOD["consumption"]}
     points, _ = ai_summary.generate(FakeClient(_response(untidy)), _flags())
     assert points["inflation"] == [{"topic": "Chicken", "text": "Down 11.3%."}]
+    assert points["assessment"] == "Prices are mixed."
     item = ai_summary.SCHEMA["properties"]["inflation"]["items"]
     assert item["required"] == ["topic", "text"] and item["additionalProperties"] is False
     # The prompt asks for the direction once: in words or by the sign, not both.
@@ -264,8 +270,9 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     assert ai_summary.main(["--summary", str(folder)]) == 0
     written = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
     assert written["consumption"] == GOOD["consumption"] and written["inflation"] == GOOD["inflation"]
+    assert written["assessment"] == GOOD["assessment"]
     assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
-    assert written["format"] == ai_summary.FORMAT == 3
+    assert written["format"] == ai_summary.FORMAT == 4
 
     # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
@@ -278,7 +285,7 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 3
     # A summary saved in an older shape (points or paragraphs per frequency) is written again, rows unchanged or not.
     saved = json.loads((folder / ai_summary.OUTPUT_NAME).read_text(encoding="utf-8"))
-    saved.pop("consumption"), saved.pop("inflation")
+    saved.pop("consumption"), saved.pop("inflation"), saved.pop("assessment")
     saved.update(format=2, weekly=GOOD["inflation"], monthly=GOOD["consumption"])
     (folder / ai_summary.OUTPUT_NAME).write_text(json.dumps(saved), encoding="utf-8")
     client.responses.append(_response(GOOD))
@@ -391,3 +398,79 @@ def test_a_rejected_sign_in_says_what_the_token_claimed(folder, in_a_workflow, m
     assert "event_name: workflow_dispatch" in out and "The federation rule in the Claude Console" in out
     assert "signature" not in out and "request-bearer" not in out          # no token, no request credential
     assert not (folder / ai_summary.OUTPUT_NAME).exists()
+
+
+# ---------------------------------------------------------------------------
+# The assessment: every series checked, not only the listed rows
+
+SERIES = pd.DataFrame([
+    dict(series_id="pihps.traditional.01_beras", name="Rice, traditional markets", group="Food prices", frequency="weekly",
+         unit="IDR per kg", latest_reading="2026-12-07", latest_value=16400.0, latest_change=-0.9, latest_change_unit="%",
+         actual_change_pct=1.2, window_start_value=16200.0, high_low_measure="year-on-year change", high_low_latest=4.1,
+         trend_result="no trend", long_run_trend="increasing"),
+    dict(series_id="inflation.yoy", name="Headline inflation, year-on-year", group="Inflation", frequency="monthly",
+         unit="pp", latest_reading="2026-11-01", latest_value=3.016863, latest_change=-0.216422, latest_change_unit="pp",
+         actual_change_pct=-2.678448, window_start_value=3.099892, high_low_measure="level", high_low_latest=3.016863,
+         trend_result="no trend", long_run_trend="decreasing"),
+    dict(series_id="inflation.core", name="Core inflation, m-to-m", group="Inflation", frequency="monthly", unit="pp",
+         latest_reading="2026-11-01", latest_value=0.02, latest_change=-0.1, latest_change_unit="pp", actual_change_pct="",
+         window_start_value="", high_low_measure="level", high_low_latest=0.02,
+         trend_result="not tested (already a monthly change)", long_run_trend=""),
+    dict(series_id="survey.ikk", name="Consumer confidence (IKK)", group="Consumer survey", frequency="monthly", unit="pts",
+         latest_reading="2026-11-01", latest_value=119.7, latest_change=-0.2, latest_change_unit="pts",
+         actual_change_pct=-0.992556, window_start_value=120.9, high_low_measure="level", high_low_latest=119.7,
+         trend_result="decreasing", long_run_trend="increasing"),
+])
+
+
+def test_the_assessment_is_written_from_every_series_with_its_latest_figures():
+    shown = ai_summary.snapshot(SERIES)
+    assert [item["series"] for item in shown["consumption"]] == ["Consumer confidence (IKK)"]
+    # Inflation rates come before food prices.
+    assert [item["series"] for item in shown["inflation"]] == [
+        "Headline inflation, year-on-year", "Core inflation, m-to-m", "Rice, traditional markets"]
+    headline, core, rice = shown["inflation"]
+    # A rate moves in percentage points, not by a percentage of itself.
+    assert headline["latest_value"] == "3.02%"
+    assert headline["change_over_window"] == "−0.08 percentage points over the last 6 months, from 3.10%"
+    assert headline["trend_over_whole_history"] == "falling" and "change_on_a_year_earlier" not in headline
+    # A month-on-month rate has no window change and no trend: those fields are left out, not left empty.
+    assert core == {"series": "Core inflation, m-to-m", "group": "Inflation", "frequency": "monthly",
+                    "latest_date": "Nov 2026", "latest_value": "0.02%",
+                    "change_on_previous_reading": "−0.10 percentage points"}
+    assert rice["change_on_a_year_earlier"] == "+4.1%" and rice["change_over_window"] == "+1.2% over the last 12 weeks"
+    assert rice["latest_date"] == "7 Dec 2026" and rice["change_on_previous_reading"] == "−0.9%"
+    assert shown["consumption"][0]["change_on_previous_reading"] == "−0.20 points"
+    # No series file: an empty list per theme, and the assessment rests on the listed rows.
+    assert ai_summary.snapshot(pd.DataFrame()) == {"consumption": [], "inflation": []}
+
+
+def test_the_assessment_may_quote_any_series_and_the_request_carries_them_all():
+    text = "Headline inflation is 3.02% and rice is up 4.1% on a year earlier."
+    client = FakeClient(_response({**GOOD, "assessment": text}))
+    points, _ = ai_summary.generate(client, _flags(), SERIES)
+    assert points["assessment"] == text                          # 3.02 and 4.1 are in the series, not in the rows
+    content = client.calls[0][1]["messages"][0]["content"]
+    assert content.index("Every series checked") < content.index("The rows on the page today")
+    assert "Headline inflation, year-on-year" in content
+    # A figure in neither is sent back.
+    wrong = {**GOOD, "assessment": "Headline inflation is about 3%."}
+    client = FakeClient(_response(wrong), _response(GOOD))
+    points, _ = ai_summary.generate(client, _flags(), SERIES)
+    assert points == GOOD and "assessment: 3" in client.calls[1][1]["messages"][0]["content"]
+    # The prompt keeps interpretation to the data: no outside causes, no forecast, no advice.
+    assert "Do not name causes that are not in the data" in ai_summary.SYSTEM
+    assert "do not forecast" in ai_summary.SYSTEM and "do not give advice" in ai_summary.SYSTEM
+
+
+def test_new_figures_for_any_series_call_for_a_new_text(folder, monkeypatch):
+    import anthropic
+
+    client = FakeClient(_response(GOOD), _response(GOOD))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
+    SERIES.to_csv(folder / ai_summary.SERIES_NAME, index=False, lineterminator="\n")
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1     # nothing new
+    SERIES.assign(latest_value=SERIES["latest_value"] + 1).to_csv(folder / ai_summary.SERIES_NAME, index=False, lineterminator="\n")
+    assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 2     # flags unchanged, series not

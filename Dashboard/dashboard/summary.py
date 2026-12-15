@@ -65,10 +65,13 @@ class Summary:
 
     ``ai`` maps each heading the text goes under ("Consumption", "Inflation")
     to a list of points, each a ``topic`` and one sentence of ``text``.
+    ``assessment`` is the paragraph above them that reads the whole picture,
+    when the text has one (a file written before it was asked for has not).
     """
 
     flags: pd.DataFrame
     ai: dict[str, list[dict[str, str]]] | None
+    assessment: str | None = None
 
     def rows(self, theme: str, section: str) -> pd.DataFrame:
         """One list of one half: monthly rows, then weekly, each in rank order."""
@@ -109,7 +112,7 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
     flags["rank"] = pd.to_numeric(flags["rank"], errors="coerce").fillna(0).astype(int)
     flags["spark_mark"] = pd.to_numeric(flags["spark_mark"], errors="coerce").fillna(0).astype(int)
     flags["theme"] = flags["group"].map(theme_of) if "group" in flags else DEFAULT_THEME
-    ai = None
+    ai, assessment = None, None
     ai_path = Path(root) / AI_FILE
     if ai_path.exists():
         try:
@@ -122,7 +125,10 @@ def load(root: Path = paths.SUMMARY) -> Summary | None:
                 if all(points.values()):
                     ai = points
                     break
-    return Summary(flags=flags, ai=ai)
+            text = data.get("assessment")
+            if ai is not None and isinstance(text, str) and text.strip():
+                assessment = " ".join(text.split())
+    return Summary(flags=flags, ai=ai, assessment=assessment)
 
 
 def _points(value) -> list[dict[str, str]]:
@@ -165,6 +171,7 @@ def _css(palette: str) -> str:
 .sum-ai p {{ margin: 0.9rem 0 0.3rem; font-weight: 600; }}
 .sum-ai ul {{ margin: 0 0 0.4rem; padding-left: 1.2rem; max-width: 85ch; }}
 .sum-ai li {{ margin: 0.25rem 0; line-height: 1.5; }}
+.sum-assess {{ margin: 0 0 0.4rem; line-height: 1.55; max-width: 85ch; }}
 """
 
 
@@ -330,6 +337,17 @@ def _plain(text: str) -> str:
     return text
 
 
+#: The heading over the assessment paragraph.
+ASSESSMENT = "Overall assessment"
+
+
+def assessment_markdown(summary: Summary) -> str:
+    """The assessment as a paragraph under its heading, or nothing when the text has none."""
+    if summary.assessment is None:
+        return ""
+    return f"**{ASSESSMENT}**\n\n{_plain(summary.assessment)}"
+
+
 def ai_markdown(summary: Summary, heading: str) -> str:
     """The AI text under one heading as a plain bulleted list, each point led by its topic in bold.
 
@@ -362,6 +380,8 @@ def export_html(summary: Summary | None, palette: str = "light") -> str:
     parts = [f"<style>{_css(palette)}\n.sum-grid {{ display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; margin: 8px 0 24px; }}</style>"]
     if summary.ai is not None:
         parts.append('<h3 class="sum-h">AI summary</h3><div class="sum-ai">')
+        if summary.assessment is not None:
+            parts.append(f'<p>{ASSESSMENT}</p><div class="sum-assess">{html.escape(summary.assessment)}</div>')
         parts += [ai_html(summary, heading) for heading in summary.ai]
         parts.append("</div>")
     for theme, heading in THEMES.items():

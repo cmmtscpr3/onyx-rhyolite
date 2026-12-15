@@ -2,7 +2,8 @@
 
 What stands out in the latest data, for consumption (payments and the consumer
 survey) and for inflation (inflation rates and weekly food prices): series trending up, series trending down, possible new regimes, and
-outliers, under a short AI-written summary.  The checks run after each
+outliers, under a short AI-written assessment of the whole picture and
+AI-written points on what stands out.  The checks run after each
 collection (``EarlyWarning/ews/summary.py``) and the text is written from
 their rows (``EarlyWarning/ews/ai_summary.py``); this page only shows them.
 """
@@ -31,6 +32,8 @@ def render() -> None:
     if found.ai is None:
         st.caption("Not written yet for the latest data.")
     else:
+        if found.assessment is not None:
+            st.markdown(summary.assessment_markdown(found))
         for heading in found.ai:
             st.markdown(summary.ai_markdown(found, heading))
 

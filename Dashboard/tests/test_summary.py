@@ -200,6 +200,24 @@ def test_ai_text_is_shown_only_for_the_rows_it_was_written_from(tmp_path):
     assert summary.load(tmp_path).ai is None
 
 
+def test_the_assessment_reads_above_the_points(tmp_path):
+    text = {"assessment": "Spending looks  steady;\n price pressure is <narrow>.",
+            "consumption": [{"topic": "Payments", "text": "Up."}], "inflation": [{"topic": "Chillies", "text": "Up."}]}
+    found = _write(tmp_path, [_row(1, "Rice")], text)
+    assert found.assessment == "Spending looks steady; price pressure is <narrow>."
+    assert summary.assessment_markdown(found) == "**Overall assessment**\n\nSpending looks steady; price pressure is \\<narrow\\>."
+    exported = summary.export_html(found)
+    assert exported.index("Overall assessment") < exported.index("<p>Consumption</p>")
+    assert "&lt;narrow&gt;" in exported and "<narrow>" not in exported
+    # A text written before the assessment was asked for shows its points alone.
+    found = _write(tmp_path, [_row(1, "Rice")], {key: value for key, value in text.items() if key != "assessment"})
+    assert found.ai is not None and found.assessment is None and summary.assessment_markdown(found) == ""
+    assert "Overall assessment" not in summary.export_html(found)
+    # Points that do not load take the assessment with them: it is never shown on its own.
+    found = _write(tmp_path, [_row(1, "Rice")], {"assessment": "Steady.", "consumption": [], "inflation": []})
+    assert found.ai is None and found.assessment is None
+
+
 def test_a_summary_written_per_frequency_still_shows_until_it_is_written_again(tmp_path):
     """Files from before the halves were themes hold one list of points per frequency, or, older
     still, one paragraph per frequency; they show under the frequency's heading."""
