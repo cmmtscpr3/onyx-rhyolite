@@ -381,7 +381,7 @@ def _say_empty(fig: go.Figure, message: str, palette: str) -> None:
 
 
 #: The two weekly counts, in the order their colours are assigned.
-WEEKLY_COLUMNS: tuple[str, str] = ("lots", "held")
+WEEKLY_COLUMNS: tuple[str, str] = ("lots", "sold")
 
 
 def weekly_volume(
@@ -407,10 +407,10 @@ def weekly_volume(
     whole = table["complete"].astype(bool).tolist() if "complete" in table else [True] * len(table)
     fig = go.Figure()
     # Sold is drawn first so that lots in auction, the outer envelope, lands on
-    # top of it and fills back down to it.  A week whose auctions have all been
-    # run puts the two lines in exactly the same place, which is why the upper
-    # one is dashed: the reader still sees both, and reads the closed band as
-    # the whole week having gone under the hammer.
+    # top of it and fills back down to it.  A week whose lots all sold puts the
+    # two lines in exactly the same place, which is why the upper one is
+    # dashed: the reader still sees both, and reads the closed band as the
+    # whole week having sold.
     for index in (1, 0):
         upper = index == 0
         column, label, colour = WEEKLY_COLUMNS[index], labels[index], colours[index]

@@ -311,7 +311,7 @@ def test_the_weekly_panel_pairs_lots_in_auction_with_lots_sold(bundle):
     assert set(traces) == set(charts.WEEKLY_LABELS)
     listed, sold = traces["Lots in auction"], traces["Lots sold"]
     assert list(listed.y) == [int(n) for n in weekly["lots"]]
-    assert list(sold.y) == [int(n) for n in weekly["held"]]
+    assert list(sold.y) == [int(n) for n in weekly["sold"]]
     # One axis, both counts in lots, and the gap between them washed in.
     assert "yaxis2" not in panel.figure.layout
     assert listed.fill == "tonexty" and sold.fill is None
@@ -321,14 +321,12 @@ def test_the_weekly_panel_pairs_lots_in_auction_with_lots_sold(bundle):
     assert listed.line.dash == "dash" and sold.line.dash == "solid"
     assert panel.figure.layout.legend.traceorder == "reversed"
     assert panel.figure.layout.showlegend
-    # A week a scrape saw only in part is drawn hollow, and the note names those weeks.
+    # A week a scrape saw only in part is drawn hollow, and the note says what hollow means.
     hollow = theme.CHROME["light"]["surface"]
     assert [colour == hollow for colour in listed.marker.color] == list(~weekly["complete"].astype(bool))
-    for week in weekly.index[~weekly["complete"].astype(bool)]:
-        assert week.strftime("%d %b") in panel.note
-    # Terjual is the auction having been held, not a buyer having been found,
-    # and the note says so rather than letting the label speak for itself.
-    assert "Terjual" in panel.note and "found a buyer" in panel.note
+    assert "Hollow markers" in panel.note
+    # Sold is ibid's own label, and the note names it.
+    assert "Terjual (sold)" in panel.note
 
 
 def test_the_weekly_table_carries_the_share_sold(bundle):
@@ -343,7 +341,7 @@ def test_the_weekly_table_carries_the_share_sold(bundle):
     assert len(panel.table) == len(weekly)
     # The share is the one number the two lines do not give a reader directly.
     assert list(panel.table["Share sold"]) == [
-        f"{sold / listed * 100:.0f}%" for listed, sold in zip(weekly["lots"], weekly["held"])
+        f"{sold / listed * 100:.0f}%" for listed, sold in zip(weekly["lots"], weekly["sold"])
     ]
     # Most settled weeks sold every lot, and the ones that did not are the lots
     # that left the site before a scrape could see them sold.

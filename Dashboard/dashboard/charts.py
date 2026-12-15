@@ -830,9 +830,9 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
     """The lots ibid put up each week and, of those, the ones it sold.
 
     The two counts together are the weekly sold volume: the lower line is the
-    volume itself and the band above it is what has yet to go under the
-    hammer, so the week a scrape caught mid-flight is visibly mid-flight
-    rather than a collapse in sales.
+    lots ibid marks Terjual (sold) and the band above it the lots it does not,
+    still to be auctioned or not sold, so the week a scrape caught mid-flight
+    is visibly mid-flight rather than a collapse in sales.
     """
     subset = lots_subset(lots, category, sold_only=False)
     weekly = transform.weekly_lots(subset)
@@ -843,7 +843,7 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
         unit="lots",
         palette=palette,
     )
-    listed, sold = weekly["lots"], weekly["held"]
+    listed, sold = weekly["lots"], weekly["sold"]
     table = pd.DataFrame(
         {
             "Auction week": [week.strftime("%d %b %Y") for week in weekly.index],
@@ -857,6 +857,6 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
         "Lots in auction and lots sold each week" + (f", {scope}" if scope else ""),
         figure,
         table,
-        "ibid marks a lot Terjual once its auction has been held",
+        "Lots sold are the lots ibid marks Terjual (sold). Hollow markers: a week the scrapes saw only in part.",
         "lots",
     )

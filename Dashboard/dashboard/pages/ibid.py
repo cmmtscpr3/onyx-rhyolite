@@ -1,4 +1,4 @@
-"""ibid vehicle auctions: how much went under the hammer, and what it went for.
+"""ibid vehicle auctions: how much was put up and sold, and at what listed price.
 
 Each category opens with the lots it put into auction week by week against the
 ones it sold, then a filter bar and two layers of breakdown.  The top layer is
@@ -15,8 +15,8 @@ import streamlit as st
 from .. import catalogue, charts, ui
 
 KEY = "ibid"
-#: The two answers the auction filter takes; the first is what a page opens on.
-HELD_ONLY, EVERYTHING = "Completed", "All"
+#: The two answers the lots filter takes; the first is what a page opens on.
+ALL_LOTS, SOLD_LOTS = "All lots", "Sold lots"
 
 
 def render() -> None:
@@ -48,21 +48,20 @@ def _filters(lots, category: str) -> tuple[charts.Breakdown, str, charts.Breakdo
     with st.container(border=True):
         naming, within, layer, auctions = st.columns(4, vertical_alignment="bottom")
         top = _breakdown(naming, "Break down by", charts.TOP_BREAKDOWNS, f"{KEY}:{category}:top")
-        held_only = (
+        sold_only = (
             ui.choice(
                 auctions,
-                "Auctions",
-                [HELD_ONLY, EVERYTHING],
-                f"{KEY}:{category}:held",
+                "Lots",
+                [ALL_LOTS, SOLD_LOTS],
+                f"{KEY}:{category}:sold",
                 help=(
-                    "Completed leaves out lots whose auction had not been held when ibid was last read, whose "
-                    "price is an asking price rather than one the auction settled on. Everything below this bar "
-                    "is scoped by it."
+                    "Sold lots keeps only the lots ibid marks Terjual (sold); All lots also counts the ones "
+                    "still to be auctioned and the ones that did not sell. Everything below this bar is scoped by it."
                 ),
             )
-            == HELD_ONLY
+            == SOLD_LOTS
         )
-        whole = charts.narrowed(lots, category, top, sold_only=held_only)
+        whole = charts.narrowed(lots, category, top, sold_only=sold_only)
         scope = within.selectbox(
             "Within",
             ["", *charts.drillable(whole, top)],
@@ -76,15 +75,15 @@ def _filters(lots, category: str) -> tuple[charts.Breakdown, str, charts.Breakdo
         second = _breakdown(
             layer, "then by", charts.SECOND_BREAKDOWNS, f"{KEY}:{category}:second", disabled=not scope
         )
-    return top, scope, second, held_only
+    return top, scope, second, sold_only
 
 
 def _category(lots, category: str) -> None:
     palette = ui.palette()
     ui.show_panel(charts.weekly_panel(lots, category, palette=palette), f"{KEY}:{category}:weekly")
 
-    top, scope, second, held_only = _filters(lots, category)
-    subset = charts.narrowed(lots, category, top, scope, sold_only=held_only)
+    top, scope, second, sold_only = _filters(lots, category)
+    subset = charts.narrowed(lots, category, top, scope, sold_only=sold_only)
     spec = second if scope else top
     # The metrics answer for the same lots the charts draw, so opening one
     # model up moves all four of them to that model.
@@ -97,9 +96,9 @@ def _category(lots, category: str) -> None:
         f"Rp {subset['price_idr'].median() / 1e6:,.1f} mn" if not subset.empty else "–",
     )
     fourth.metric(
-        "Auction held",
+        "Share sold",
         f"{every_lot['sold'].mean():.0%}" if not every_lot.empty else "–",
-        help="The share of lots in scope whose auction ibid had already run when it was last read.",
+        help="The share of all lots in scope that ibid marks Terjual (sold), whichever lots the bar above keeps.",
     )
 
     key = f"{KEY}:{category}:{top.key}:{spec.key}:{scope or 'all'}"

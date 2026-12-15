@@ -217,10 +217,11 @@ def pihps_commodities(pihps: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # ibid listings
 
-#: ibid labels a lot "Terjual" once its auction has been held and leaves the
-#: label empty until then, with no exceptions anywhere on file.  The ``sold``
-#: column mirrors that label, so it records that the auction has run rather
-#: than that the vehicle found a buyer; the two cannot be told apart here.
+#: ibid labels a sold lot "Terjual" (sold) and leaves the label empty
+#: otherwise.  The ``sold`` column mirrors that label: a lot is sold when ibid
+#: says so.  The label is ibid's own, and the dashboard does not second-guess
+#: it, although some lots on file look mislabelled (a vehicle marked sold and
+#: put up again a week later).
 LISTING_FILES: dict[str, str] = {
     "cars": "ibid_car_data.csv",
     "motorcycles": "ibid_motor_data.csv",
