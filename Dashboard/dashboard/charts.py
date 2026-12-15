@@ -240,126 +240,126 @@ INFLATION_KEY = "bps_inflation"
 INFLATION_UNIT = "percent"
 #: BPS publishes the rates to two decimals.
 INFLATION_DECIMALS = 2
-#: Volatile food is one of Bank Indonesia's components (month-on-month).  It
-#: can be drawn beside the headline rates as well as on the components tab,
-#: since it is the part of inflation the weekly food prices speak to.
-VOLATILE_FOOD = "volatile_food"
-#: Its year-on-year rate, which BI's file does not carry: worked out here from the monthly rates.
-VOLATILE_FOOD_YOY = "volatile_food_yoy"
-#: The series the headline chart offers, in the order they take their colours.
-HEADLINE_SERIES: tuple[str, ...] = (*data.INFLATION_MEASURES, VOLATILE_FOOD, VOLATILE_FOOD_YOY)
-INFLATION_LABELS = {
-    "yoy": "Year-on-year",
-    "mtm": "Month-on-month",
-    VOLATILE_FOOD: "Volatile food, month-on-month",
-    VOLATILE_FOOD_YOY: "Volatile food, year-on-year",
-}
-COMPONENT_LABELS = {
+#: The four kinds of inflation the first tab draws: BPS's headline rate and Bank Indonesia's three
+#: components of it.  Each kind is offered on both measures, year-on-year and month-on-month.
+INFLATION_TYPES = {
     "headline": "Headline",
     "core": "Core",
     "administered": "Administered prices",
     "volatile": "Volatile food",
 }
+MEASURE_LABELS = {"yoy": "year-on-year", "mtm": "month-on-month"}
+
+
+def inflation_series(kind: str, measure: str) -> str:
+    """The id of one line: ``yoy`` and ``mtm`` for headline (the names of BPS's files), and
+    ``core_yoy``, ``volatile_mtm`` and so on for the components."""
+    return measure if kind == "headline" else f"{kind}_{measure}"
+
+
+#: Every line the first tab offers, kind by kind, year-on-year first: the order they are listed in.
+INFLATION_SERIES: tuple[str, ...] = tuple(
+    inflation_series(kind, measure) for kind in INFLATION_TYPES for measure in MEASURE_LABELS
+)
+INFLATION_LABELS = {
+    inflation_series(kind, measure): f"{name}, {word}"
+    for kind, name in INFLATION_TYPES.items()
+    for measure, word in MEASURE_LABELS.items()
+}
+#: Shown when the tab opens: the four kinds year-on-year, the rate people quote.
+INFLATION_DEFAULT: tuple[str, ...] = tuple(inflation_series(kind, "yoy") for kind in INFLATION_TYPES)
+#: One colour per kind; month-on-month is drawn dashed in the same colour as its year-on-year line.
+INFLATION_DASHES = {inflation_series(kind, "mtm"): "dot" for kind in INFLATION_TYPES}
 REGION = "Region"
 MONTH_FORMAT = "%b %Y"
 #: The province table's cell colours: the overview's own red and green, so
 #: "worse than the national rate" reads the same way everywhere.
 VERDICT_COLOUR = {1: theme.STATUS["stale"], -1: theme.STATUS["fresh"]}
+#: A province level with the national rate is white, in either theme, as the table's legend says.
+LEVEL_COLOUR = "#ffffff"
+#: The province table's legend, drawn above it: each colour with what it means.
+PROVINCE_LEGEND = (
+    (VERDICT_COLOUR[1], "Red", "Province inflation rate is above the national level for the month."),
+    (VERDICT_COLOUR[-1], "Green", "Province inflation rate is below the national level for the month."),
+    (LEVEL_COLOUR, "White", "Same as national level for the month."),
+)
 
 
-def _inflation_chart(
-    frame: pd.DataFrame,
-    order: Sequence[str],
-    selected: Sequence[str],
-    labels: dict[str, str],
-    *,
-    key: str,
-    title: str,
-    note: str,
-    since_year: int | None,
-    palette: str,
-    chart_title: str | None,
-) -> Chart:
-    chosen = [column for column in order if column in selected and column in frame.columns]
-    shown = transform.since(frame[chosen], since_year)
-    figure = figures.line_chart(
-        shown,
-        labels=labels,
-        unit=INFLATION_UNIT,
-        colours=theme.colour_map(list(order), palette),
-        mode=LEVEL,
-        palette=palette,
-        title=chart_title,
-        decimals=INFLATION_DECIMALS,
+def province_legend_html(palette: str = "light") -> str:
+    """The province table's legend as a row of colour swatches, each with its meaning.
+
+    The white swatch has an outline, so it shows on a white page as well as a dark one.
+    """
+    chrome = theme.CHROME[palette]
+    items = "".join(
+        '<span style="display:inline-flex;align-items:center;gap:6px;margin:0 20px 4px 0">'
+        f'<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{colour};'
+        f'border:1px solid {chrome["axis"]}"></span>'
+        f'<span><b>{name}:</b> {meaning}</span></span>'
+        for colour, name, meaning in PROVINCE_LEGEND
     )
-    table = transform.latest_table(frame[chosen], "monthly", labels, INFLATION_UNIT)
-    return Chart(
-        key=key,
-        title=title,
-        unit=INFLATION_UNIT,
-        figure=figure,
-        table=table,
-        frequency="monthly",
-        note=note,
-        decimals=INFLATION_DECIMALS,
+    return (
+        f'<div style="font-family:{theme.FONT_FAMILY};font-size:0.875rem;line-height:1.4;color:{chrome["secondary"]};'
+        f'display:flex;flex-wrap:wrap;margin:0 0 4px">{items}</div>'
     )
 
 
-def headline_frame(inflation: data.Inflation) -> pd.DataFrame:
-    """The headline rates with BI's volatile food component beside them, month-on-month as BI
-    publishes it and year-on-year as compounded from that."""
-    frame = inflation.national
-    if "volatile" in inflation.components.columns and not inflation.components.empty:
-        volatile = inflation.components["volatile"]
-        frame = frame.join(volatile.rename(VOLATILE_FOOD), how="outer")
-        frame = frame.join(transform.year_on_year(volatile).rename(VOLATILE_FOOD_YOY), how="outer")
-    return frame
+def inflation_frame(inflation: data.Inflation) -> pd.DataFrame:
+    """Every line the first tab offers, one column each.
+
+    Headline inflation is BPS's, on both measures as BPS publishes them.  Core, administered prices and
+    volatile food are Bank Indonesia's components, which BI publishes month-on-month only; their
+    year-on-year rates are the twelve monthly rates compounded (``transform.year_on_year``).
+    """
+    frame = inflation.national.reindex(columns=list(data.INFLATION_MEASURES))
+    for kind in INFLATION_TYPES:
+        if kind == "headline" or kind not in inflation.components.columns:
+            continue
+        monthly = inflation.components[kind].dropna()
+        if monthly.empty:
+            continue
+        frame = frame.join(monthly.rename(inflation_series(kind, "mtm")), how="outer")
+        frame = frame.join(transform.year_on_year(monthly).rename(inflation_series(kind, "yoy")), how="outer")
+    return frame.reindex(columns=[column for column in INFLATION_SERIES if column in frame.columns])
 
 
 def inflation_chart(
     inflation: data.Inflation,
     *,
-    measures: Sequence[str] = HEADLINE_SERIES,
+    measures: Sequence[str] = INFLATION_DEFAULT,
     since_year: int | None = None,
     palette: str = "light",
     title: str | None = None,
 ) -> Chart:
-    """Headline inflation year-on-year and month-on-month, and volatile food
-    on the same two measures, on one axis."""
-    return _inflation_chart(
-        headline_frame(inflation),
-        HEADLINE_SERIES,
-        measures,
-        INFLATION_LABELS,
-        key="Overall",
-        note="",
-        title="Inflation",
-        since_year=since_year,
+    """Headline, core, administered prices and volatile food inflation, year-on-year and
+    month-on-month, on one axis: one colour per kind, month-on-month dotted."""
+    frame = inflation_frame(inflation)
+    chosen = [column for column in INFLATION_SERIES if column in measures and column in frame.columns]
+    palette_order = list(INFLATION_TYPES)
+    kind_colour = theme.colour_map(palette_order, palette)
+    colours = {
+        inflation_series(kind, measure): kind_colour[kind] for kind in INFLATION_TYPES for measure in MEASURE_LABELS
+    }
+    figure = figures.line_chart(
+        transform.since(frame[chosen], since_year),
+        labels=INFLATION_LABELS,
+        unit=INFLATION_UNIT,
+        colours=colours,
+        dashes=INFLATION_DASHES,
+        mode=LEVEL,
         palette=palette,
-        chart_title=title,
+        title=title,
+        decimals=INFLATION_DECIMALS,
     )
-
-
-def inflation_components_chart(
-    inflation: data.Inflation,
-    *,
-    selected: Sequence[str] = data.INFLATION_COMPONENTS,
-    since_year: int | None = None,
-    palette: str = "light",
-    title: str | None = None,
-) -> Chart:
-    """Bank Indonesia's disaggregation, month-on-month."""
-    return _inflation_chart(
-        inflation.components,
-        data.INFLATION_COMPONENTS,
-        selected,
-        COMPONENT_LABELS,
-        key="components",
+    return Chart(
+        key="Overall",
+        title="Inflation",
+        unit=INFLATION_UNIT,
+        figure=figure,
+        table=transform.latest_table(frame[chosen], "monthly", INFLATION_LABELS, INFLATION_UNIT),
+        frequency="monthly",
         note="",
-        title="Inflation by component, month-on-month",
-        since_year=since_year,
-        palette=palette,
-        chart_title=title,
+        decimals=INFLATION_DECIMALS,
     )
 
 
@@ -382,6 +382,11 @@ def province_table(inflation: data.Inflation, *, since_year: int | None = None) 
     table.columns = [month.strftime(MONTH_FORMAT) for month in table.columns]
     table.insert(0, REGION, [data.province_label(c) for c in table.index])
     return table.reset_index(drop=True)
+
+
+def province_latest_months(table: pd.DataFrame, count: int) -> list[str]:
+    """The newest ``count`` month columns of :func:`province_table`."""
+    return [c for c in table.columns if c != REGION][:count]
 
 
 #: How a province's rate sits against Indonesia's in the same month.
@@ -409,12 +414,30 @@ def province_vs_national(table: pd.DataFrame) -> pd.DataFrame:
     return verdict
 
 
+def province_cell_styles(table: pd.DataFrame) -> pd.DataFrame:
+    """The CSS for each cell of :func:`province_table`, as its legend describes: red above the
+    national rate for the month, green below, white when level with it (in either theme).
+
+    Indonesia's own row, the region column and a month a province did not report are left plain.
+    """
+    verdict = province_vs_national(table)
+    months = [c for c in table.columns if c != REGION]
+    css = {v: f"background-color: {colour}; color: white" for v, colour in VERDICT_COLOUR.items()}
+    css[LEVEL_WITH] = f"background-color: {LEVEL_COLOUR}; color: black"
+    styles = pd.DataFrame("", index=table.index, columns=table.columns)
+    reported = table[months].astype(float).notna()
+    reported.loc[table[REGION] == data.province_label(data.NATIONAL_COLUMN)] = False
+    styles[months] = verdict[months].map(lambda v: css.get(v, "")).where(reported, "")
+    return styles
+
+
 def province_panel(inflation: data.Inflation, *, palette: str = "light") -> Panel:
     """The latest month's year-on-year rate by region, ranked, for the export.
 
     The app shows the month-by-month table with its cells coloured; the
     offline file has no styled table, so it carries the ranking instead, in
-    the same colours: red above Indonesia, green below, grey for Indonesia.
+    the same colours: red above Indonesia, green below, grey for Indonesia and for a
+    province at the same rate (a white bar would vanish on the page).
     """
     table = province_table(inflation)
     months = [c for c in table.columns if c != REGION]
@@ -422,7 +445,7 @@ def province_panel(inflation: data.Inflation, *, palette: str = "light") -> Pane
     verdict = province_vs_national(table)[month] if month else pd.Series(dtype=int)
     values = table[month].astype(float) if month else pd.Series(dtype=float)
     national = table[REGION] == data.province_label(data.NATIONAL_COLUMN)
-    colours = [theme.STATUS["no data"] if is_national else VERDICT_COLOUR.get(v, theme.CATEGORICAL[palette][0]) for v, is_national in zip(verdict, national)]
+    colours = [theme.STATUS["no data"] if is_national else VERDICT_COLOUR.get(v, theme.STATUS["no data"]) for v, is_national in zip(verdict, national)]
     figure = figures.count_bar(
         list(table[REGION]),
         list(values),
@@ -449,7 +472,11 @@ def province_panel(inflation: data.Inflation, *, palette: str = "light") -> Pane
         title=f"Year-on-year inflation by province, {month}" if month else "Year-on-year inflation by province",
         figure=figure,
         table=shown,
-        note="Red: above Indonesia's rate in the same month. Green: below it.",
+        note=(
+            "Red: Province inflation rate is above the national level for the month. "
+            "Green: Province inflation rate is below the national level for the month. "
+            "Grey: Indonesia, or a province at the same rate."
+        ),
         unit=INFLATION_UNIT,
     )
 
@@ -518,7 +545,6 @@ def default_charts(bundle: Bundle, palette: str = "light") -> list[tuple[Dataset
             charts = [
                 inflation_chart(bundle.inflation, palette=palette),
                 province_panel(bundle.inflation, palette=palette),
-                inflation_components_chart(bundle.inflation, palette=palette),
             ]
         else:
             charts = [

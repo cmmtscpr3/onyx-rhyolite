@@ -18,7 +18,7 @@ python Dashboard/export_html.py                 # Dashboard/dist/indonesia-indic
 | Overview | Updatedness of the datasets in the sidebar, in its order, each marked official or exploratory | all |
 | Overview | [Prototype] AI summary and update statistics: what stands out in the latest monthly and weekly data, under a short AI-written summary | `EarlyWarning/data/summary/` |
 | Food prices | PIHPS weekly food prices, 31 commodities at three market levels | `Dataset/Food Prices/PIHPS/**` |
-| Inflation | BPS Inflation: headline year-on-year and month-on-month, the province table, BI's components | `Dataset/BPS-Inflation/*.csv` |
+| Inflation | BPS Inflation: headline, core, administered prices and volatile food, year-on-year and month-on-month; the province table | `Dataset/BPS-Inflation/*.csv` |
 | Bank Indonesia | Payment system transactions: one tab each for SPIP's e-money, cards, and currency and BI-RTGS, then ASPI's QRIS (transcribed, monthly), one chart at a time | `bi_emoney`, `bi_card_transactions`, `bi_payment_system`, `qris_transactions` |
 | Bank Indonesia | SEKI: GDP by expenditure, deposits by owner group | `bi_seki` |
 | Bank Indonesia | Survei Konsumen: confidence indices, budget shares | `bi_consumer_survey` |
@@ -58,21 +58,24 @@ above the bar does not repeat it.
 The BPS Inflation page reads the four CSVs uploaded by hand under
 `Dataset/BPS-Inflation/` (BPS's table exports and a long file of Bank
 Indonesia's disaggregation), parsed directly rather than through the
-collectors' sink, and shows them on three tabs. **Overall** puts the
-year-on-year and month-on-month rates on one axis, with BI's volatile food
-component beside them on the same two measures, and a multiselect to show any
-of the four; it has no Show-as switch, since a percentage change of a rate
-says nothing. BI's file carries volatile food month-on-month only, so its
-year-on-year rate is worked out by compounding the twelve monthly rates; the
-result is within 0.03 points of the December rates BI reports. The same
-series is saved as `EarlyWarning/data/summary/volatile_food_yoy.csv` by the
-`summary` workflow. **Provinces** is a table that lists Indonesia and then the 38
+collectors' sink, and shows them on two tabs. **Overall** puts headline,
+core, administered prices and volatile food inflation on one axis, each
+year-on-year and month-on-month, with a multiselect to show any of the eight
+lines (the four year-on-year rates are on when the tab opens). Each kind keeps
+one colour and its month-on-month line is dotted. It has no Show-as switch,
+since a percentage change of a rate says nothing. Headline is BPS's, on both
+measures as published. Core, administered prices and volatile food are BI's
+components, which BI's file carries month-on-month only, so their
+year-on-year rates are worked out by compounding the twelve monthly rates.
+Volatile food's year-on-year series is also saved as
+`EarlyWarning/data/summary/volatile_food_yoy.csv` by the `summary` workflow.
+**Provinces** is a table that lists Indonesia and then the 38
 provinces by their latest year-on-year rate, one column per month with the
-newest first, and **colours a cell red when the province's rate is above
-Indonesia's for that month and green when it is below**. **Components** is
-BI's headline, core, administered prices and volatile food, month-on-month;
-the months BI left blank break the line rather than being filled. Values keep
-BPS's two decimals. The offline export, which has no styled table, carries
+newest first, and **colours a cell red when the province's inflation rate is
+above the national level for that month, green when it is below, and white
+when it is the same**, with a legend of the three colours above the table. A row of choices above it shows only
+the last 6 months, 1 year, 3 years or 5 years, or every month (All). Values keep BPS's
+two decimals. The offline export, which has no styled table, carries
 the latest month's province ranking as a bar chart in the same colours.
 
 The **[Prototype] AI summary and update statistics** page, directly under

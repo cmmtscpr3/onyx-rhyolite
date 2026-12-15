@@ -129,20 +129,51 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     at = AppTest.from_function(_page_script, kwargs={"page_name": "bps_inflation", "root": str(ROOT)}, default_timeout=300)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
-    assert [tab.label for tab in at.tabs] == ["Overall", "Provinces", "Components"]
-    # The first tab offers the two headline rates and volatile food on the same
-    # two measures, and starts with all four on; the components tab offers
-    # BI's four series.  The harness reports the options as labelled on screen.
-    measures = at.multiselect(key="bps_inflation:headline:measures")
+    assert [tab.label for tab in at.tabs] == ["Overall", "Provinces"]
+    # The first tab offers headline, core, administered prices and volatile food on both
+    # measures, and opens on the four year-on-year rates.  The harness reports the
+    # options as labelled on screen.
+    measures = at.multiselect(key="bps_inflation:headline:series")
     assert list(measures.options) == [
-        "Year-on-year", "Month-on-month", "Volatile food, month-on-month", "Volatile food, year-on-year",
+        "Headline, year-on-year", "Headline, month-on-month",
+        "Core, year-on-year", "Core, month-on-month",
+        "Administered prices, year-on-year", "Administered prices, month-on-month",
+        "Volatile food, year-on-year", "Volatile food, month-on-month",
     ]
-    assert list(measures.value) == ["yoy", "mtm", "volatile_food", "volatile_food_yoy"]
-    assert len(at.multiselect(key="bps_inflation:components:series").options) == 4
-    # Two latest-value tables and the province table.
-    assert len(at.dataframe) == 3
+    assert list(measures.value) == ["yoy", "core_yoy", "administered_yoy", "volatile_yoy"]
+    # The province table's legend sits above it and names all three colours.
+    (legend,) = [element.value for element in at.html if "national level" in element.value]
+    for text in (
+        "<b>Red:</b> Province inflation rate is above the national level for the month.",
+        "<b>Green:</b> Province inflation rate is below the national level for the month.",
+        "<b>White:</b> Same as national level for the month.",
+    ):
+        assert text in legend
+    assert not [caption for caption in at.caption if caption.value.startswith("Red:")]
+    # The latest-value table and the province table.
+    assert len(at.dataframe) == 2
     # No Show-as: a percentage change of a rate says nothing.
     assert not [control for control in at.segmented_control if control.label == "Show as"]
+
+
+def test_province_table_shows_the_last_months_picked():
+    at = AppTest.from_function(_page_script, kwargs={"page_name": "bps_inflation", "root": str(ROOT)}, default_timeout=300)
+    at.run()
+    shown = lambda: list(at.dataframe[-1].proto.column_order)
+    # One row of choices, no buttons per year or month; every month to begin with.
+    period = at.button_group(key="bps_inflation:provinces:period")
+    assert list(period.options) == ["Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All"]
+    assert len(at.button_group) == 1
+    assert shown()[0] == "Region" and len(shown()) == 1 + 35
+    period.set_value("Last 6 months").run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun")]]
+    at.button_group(key="bps_inflation:provinces:period").set_value("Last 1 year").run()
+    assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun", "May", "Apr", "Mar", "Feb", "Jan")], "Dec 2025"]
+    # The file starts in January 2024, so three and five years both reach back to its start.
+    for choice in ("Last 3 years", "Last 5 years", "All"):
+        at.button_group(key="bps_inflation:provinces:period").set_value(choice).run()
+        assert len(shown()) == 1 + 35, choice
 
 
 def test_overview_lists_the_sidebars_datasets_in_its_order():
