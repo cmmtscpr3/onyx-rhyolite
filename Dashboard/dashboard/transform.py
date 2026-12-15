@@ -85,22 +85,6 @@ def comparison(frequency: str) -> Comparison:
     return COMPARISONS.get(frequency, COMPARISONS["irregular"])
 
 
-def show_as_options(frequency: str) -> tuple[str, str]:
-    """The two "Show as" choices for a chart of this frequency."""
-    return (LEVEL, comparison(frequency).label)
-
-
-def show_as_help(frequency: str) -> str:
-    """The tooltip on the "Show as" control, in Markdown."""
-    compared = comparison(frequency)
-    return (
-        f"**{LEVEL}**: the values as published.  \n"
-        f"**{compared.label}**: each value against the observation {compared.period} earlier, as a percentage. "
-        "The interval follows how often the dataset is published: a week for weekly data, a month for monthly "
-        "data, a year for anything quarterly or rarer. None of it is seasonally adjusted."
-    )
-
-
 def _shift_back(frame: pd.DataFrame, offset: pd.DateOffset | pd.Timedelta, tolerance: pd.Timedelta) -> pd.DataFrame:
     """Each row's value one interval earlier, aligned to the row's own date.
 
@@ -141,15 +125,15 @@ def since(frame: pd.DataFrame, year: int | None) -> pd.DataFrame:
 def latest_table(
     frame: pd.DataFrame, frequency: str, labels: Mapping[str, str], unit: str
 ) -> pd.DataFrame:
-    """One row per series: latest date and value, change on the previous
-    observation and on a year earlier.
+    """One row per series: latest date and value, its change on the previous
+    observation and on a year earlier, and the two values compared against.
 
-    Changes are percentages, except for series measured in percent or as an
-    index, where a difference in points is what a reader wants.
+    Every change is a percentage of the earlier value, whatever the unit, so
+    the columns read the same in every table.  ``unit`` is kept for callers
+    that pass it; it no longer changes the arithmetic.
     """
     frame = _clean(frame)
     previous_year = year_earlier(frame, frequency)
-    points = unit in POINT_UNITS
     rows = []
     for column in frame.columns:
         values = frame[column].dropna()
@@ -164,17 +148,28 @@ def latest_table(
                 "Series": labels.get(column, column),
                 "Latest": latest_date.date(),
                 "Value": latest,
-                "vs previous": _change(latest, prior, points),
-                "vs year earlier": _change(latest, a_year_ago, points),
+                "vs previous": percent_change(latest, prior),
+                "vs year earlier": percent_change(latest, a_year_ago),
+                "Previous": prior,
+                "Year earlier": float(a_year_ago) if pd.notna(a_year_ago) else np.nan,
             }
         )
-    return pd.DataFrame(rows, columns=["Series", "Latest", "Value", "vs previous", "vs year earlier"])
+    return pd.DataFrame(rows, columns=TABLE_COLUMNS)
 
 
-def _change(now: float, then: float, points: bool) -> float:
-    if then is None or np.isnan(then) or (not points and then == 0):
+TABLE_COLUMNS = ["Series", "Latest", "Value", "vs previous", "vs year earlier", "Previous", "Year earlier"]
+
+
+def percent_change(now: float, then: float) -> float:
+    """The change from ``then`` to ``now`` as a percentage of ``then``.
+
+    Measured against the size of ``then``, so a rise reads as a rise even from
+    a negative value (a monthly inflation rate of -0.15% going to 0.68% is
+    +553%, not -553%).  Nothing to compare against, or a zero, gives NaN.
+    """
+    if then is None or now is None or np.isnan(then) or np.isnan(now) or then == 0:
         return np.nan
-    return now - then if points else (now / then - 1.0) * 100.0
+    return (now - then) / abs(then) * 100.0
 
 
 def change_label(unit: str) -> str:
@@ -192,6 +187,15 @@ def format_number(value: float, unit: str = "", decimals: int | None = None) -> 
     if unit in POINT_UNITS or magnitude < 100:
         return f"{value:,.1f}"
     return f"{value:,.0f}"
+
+
+def format_compared(change: float, earlier: float, unit: str = "", decimals: int | None = None) -> str:
+    """A table's change column: the percentage, then the value it is measured from,
+    as in ``+5.0% (16,350)``.  A dash when there is nothing to compare against."""
+    if earlier is None or (isinstance(earlier, float) and np.isnan(earlier)):
+        return "–"
+    percent = "–" if change is None or (isinstance(change, float) and np.isnan(change)) else f"{change:+,.1f}%"
+    return f"{percent} ({format_number(earlier, unit, decimals)})"
 
 
 def format_change(value: float, unit: str, decimals: int | None = None) -> str:

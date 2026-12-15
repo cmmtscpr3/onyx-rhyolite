@@ -143,11 +143,11 @@ def controls(
         if switch is not None:
             # The switch decides which series the rest of the bar offers, so it
             # is read first and the long list it picks gets a row of its own.
-            picker, shown, first = st.columns([3, 4, 2], vertical_alignment="bottom")
+            picker, first = st.columns([7, 2], vertical_alignment="bottom")
             group = groups[switch.options.index(pick(picker, switch, f"{key}:switch"))]
             series_cell = st
         else:
-            series_cell, shown, first = st.columns([4, 4, 2], vertical_alignment="bottom")
+            series_cell, first = st.columns([8, 2], vertical_alignment="bottom")
         scoped = f"{key}:{group.key}"
         frequency = data.frequency_of(bundle_.series, group.series)
         selected = series_cell.multiselect(
@@ -157,13 +157,8 @@ def controls(
             format_func=group.label,
             key=f"{scoped}:series",
         )
-        mode = choice(
-            shown,
-            "Show as",
-            transform.show_as_options(frequency),
-            f"{scoped}:mode",
-            help=transform.show_as_help(frequency),
-        )
+        # Charts show the values as published: no switch to a % change.
+        mode = transform.LEVEL
         since = since_control(
             first, "From", years_available(data.wide(bundle_.series, group.series).index), f"{scoped}:since"
         )
@@ -196,8 +191,14 @@ def display_table(table: pd.DataFrame, unit: str, decimals: int | None = None) -
             "Series": table["Series"],
             "Latest": table["Latest"].map(lambda d: d.strftime("%d %b %Y") if d is not None else ""),
             f"Value ({unit})": table["Value"].map(lambda v: transform.format_number(v, unit, decimals)),
-            "vs previous": table["vs previous"].map(lambda v: transform.format_change(v, unit, decimals)),
-            "vs year earlier": table["vs year earlier"].map(lambda v: transform.format_change(v, unit, decimals)),
+            "vs previous": [
+                transform.format_compared(change, earlier, unit, decimals)
+                for change, earlier in zip(table["vs previous"], table["Previous"])
+            ],
+            "vs year earlier": [
+                transform.format_compared(change, earlier, unit, decimals)
+                for change, earlier in zip(table["vs year earlier"], table["Year earlier"])
+            ],
         }
     )
     return shown
