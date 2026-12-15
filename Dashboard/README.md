@@ -16,7 +16,7 @@ python Dashboard/export_html.py                 # Dashboard/dist/indonesia-indic
 | Section | Page | Series file(s) |
 |---|---|---|
 | Overview | Updatedness of the datasets in the sidebar, in its order, each marked official or exploratory | all |
-| Overview | [Prototype] AI summary and update statistics: what stands out in the latest monthly and weekly data, under a short AI-written summary | `EarlyWarning/data/summary/` |
+| Overview | [Prototype] AI summary and update statistics: what stands out in the latest consumption and inflation data, under a short AI-written summary | `EarlyWarning/data/summary/` |
 | Food prices | PIHPS weekly food prices, 31 commodities at three market levels | `Dataset/Food Prices/PIHPS/**` |
 | Inflation | BPS Inflation: headline, core, administered prices and volatile food, year-on-year and month-on-month; the province table | `Dataset/BPS-Inflation/*.csv` |
 | Bank Indonesia | Payment system transactions: one tab each for SPIP's e-money, cards, and currency and BI-RTGS, then ASPI's QRIS (transcribed, monthly), one chart at a time | `bi_emoney`, `bi_card_transactions`, `bi_payment_system`, `qris_transactions` |
@@ -73,18 +73,21 @@ two decimals. The offline export, which has no styled table, carries
 the latest month's province ranking as a bar chart in the same colours.
 
 The **[Prototype] AI summary and update statistics** page, directly under
-Overview, is not a dataset's page: it lists what stands out across the monthly
-series (payments, consumer survey, inflation) and the weekly PIHPS prices. Each
-half has four lists: series **trending up**, series **trending down**,
+Overview, is not a dataset's page: it lists what stands out in two halves,
+**Consumption** (payments and the consumer survey) and **Inflation** (inflation
+rates and the weekly PIHPS prices). Each half has four lists: series **trending up**, series **trending down**,
 **possible new regimes** and **outliers to watch**, each row with the series,
 its latest reading (date, value and change from the reading before) and the
 line that says why it is listed. Every list has the same three columns:
 **Series**, **Last 6 months** (monthly) or **Last 12 weeks** (weekly), which is
 a small chart of that window, and **Change**, the percentage change over it,
-largest move first; a list
-shows five rows and folds the rest under *Show all*. Above them sits a short
-bulleted list for each half, written by Claude from exactly those rows: each
-bullet is one sentence led by its topic in bold. Nothing is worked out in
+largest move first. A list holding both frequencies, as the inflation half
+does, gives the monthly rows and then the weekly ones a table each, under their
+own header; a list shows five rows and folds the rest under *Show all*. Above them sits an
+**overall assessment**, a short paragraph by Claude reading the whole picture
+from every series checked (not only the listed ones), and then a short bulleted
+list for each half, written from exactly those rows: each bullet is one
+sentence led by its topic in bold. Nothing is worked out in
 the app: `EarlyWarning/ews/summary.py` runs the checks and
 `EarlyWarning/ews/ai_summary.py` writes the text, both from the `summary`
 workflow after each collection, and the page reads their files. The text is

@@ -426,6 +426,10 @@ def _value_text(value: float, unit: str) -> str:
     return f"{_num(value)}{_unit_text(unit)}"
 
 
+#: The page's own number formats, for ``ews.ai_summary`` to quote every series in.
+pct, as_of, value_text = _pct, _as_of, _value_text
+
+
 def _base(a: Analysis, section: str) -> dict:
     """What every row carries: which series, its latest reading (date and value) and the reading before it.
 
