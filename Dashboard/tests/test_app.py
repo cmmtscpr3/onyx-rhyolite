@@ -141,13 +141,15 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
         "Volatile food, year-on-year", "Volatile food, month-on-month",
     ]
     assert list(measures.value) == ["yoy", "core_yoy", "administered_yoy", "volatile_yoy"]
-    # The province table's legend names all three colours.
-    legend = [caption.value for caption in at.caption if caption.value.startswith("Red:")]
-    assert legend == [
-        "Red: Province inflation rate is above the national level for the month. "
-        "Green: Province inflation rate is below the national level for the month. "
-        "White: Same as national level for the month."
-    ]
+    # The province table's legend sits above it and names all three colours.
+    (legend,) = [element.value for element in at.html if "national level" in element.value]
+    for text in (
+        "<b>Red:</b> Province inflation rate is above the national level for the month.",
+        "<b>Green:</b> Province inflation rate is below the national level for the month.",
+        "<b>White:</b> Same as national level for the month.",
+    ):
+        assert text in legend
+    assert not [caption for caption in at.caption if caption.value.startswith("Red:")]
     # The latest-value table and the province table.
     assert len(at.dataframe) == 2
     # No Show-as: a percentage change of a rate says nothing.

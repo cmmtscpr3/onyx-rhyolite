@@ -277,12 +277,31 @@ MONTH_FORMAT = "%b %Y"
 VERDICT_COLOUR = {1: theme.STATUS["stale"], -1: theme.STATUS["fresh"]}
 #: A province level with the national rate is white, in either theme, as the table's legend says.
 LEVEL_COLOUR = "#ffffff"
-#: The legend under the province table and the export's ranking.
+#: The province table's legend, drawn above it: each colour with what it means.
 PROVINCE_LEGEND = (
-    "Red: Province inflation rate is above the national level for the month. "
-    "Green: Province inflation rate is below the national level for the month. "
-    "White: Same as national level for the month."
+    (VERDICT_COLOUR[1], "Red", "Province inflation rate is above the national level for the month."),
+    (VERDICT_COLOUR[-1], "Green", "Province inflation rate is below the national level for the month."),
+    (LEVEL_COLOUR, "White", "Same as national level for the month."),
 )
+
+
+def province_legend_html(palette: str = "light") -> str:
+    """The province table's legend as a row of colour swatches, each with its meaning.
+
+    The white swatch has an outline, so it shows on a white page as well as a dark one.
+    """
+    chrome = theme.CHROME[palette]
+    items = "".join(
+        '<span style="display:inline-flex;align-items:center;gap:6px;margin:0 20px 4px 0">'
+        f'<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{colour};'
+        f'border:1px solid {chrome["axis"]}"></span>'
+        f'<span><b>{name}:</b> {meaning}</span></span>'
+        for colour, name, meaning in PROVINCE_LEGEND
+    )
+    return (
+        f'<div style="font-family:{theme.FONT_FAMILY};font-size:0.875rem;line-height:1.4;color:{chrome["secondary"]};'
+        f'display:flex;flex-wrap:wrap;margin:0 0 4px">{items}</div>'
+    )
 
 
 def inflation_frame(inflation: data.Inflation) -> pd.DataFrame:

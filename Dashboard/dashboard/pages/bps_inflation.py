@@ -71,6 +71,7 @@ def _provinces(inflation: data.Inflation) -> None:
     if table.empty or table.shape[1] < 2:
         st.info("No province figures in this range.")
         return
+    st.html(charts.province_legend_html(ui.palette()))
     months = [column for column in table.columns if column != charts.REGION]
     styles = charts.province_cell_styles(table)
     styled = (
@@ -85,5 +86,4 @@ def _provinces(inflation: data.Inflation) -> None:
         column_config={charts.REGION: st.column_config.TextColumn(charts.REGION, pinned=True)},
         key=f"{KEY}:provinces:table",
     )
-    st.caption(charts.PROVINCE_LEGEND)
 

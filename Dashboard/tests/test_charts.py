@@ -473,6 +473,18 @@ def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation)
     assert all(column.endswith("2026") for column in since.columns if column != "Region")
 
 
+def test_province_legend_shows_each_colour_with_its_meaning():
+    for palette in ("light", "dark"):
+        legend = charts.province_legend_html(palette)
+        # In the order red, green, white, each swatch in the colour the table uses for it.
+        colours = [charts.VERDICT_COLOUR[charts.ABOVE], charts.VERDICT_COLOUR[charts.BELOW], charts.LEVEL_COLOUR]
+        positions = [legend.index(f"background:{colour}") for colour in colours]
+        assert positions == sorted(positions)
+        assert legend.index("<b>Red:</b>") < legend.index("<b>Green:</b>") < legend.index("<b>White:</b>")
+        # The white swatch is outlined so it shows on a white page.
+        assert legend.count(f"border:1px solid {theme.CHROME[palette]['axis']}") == 3
+
+
 def test_province_panel_colours_the_bars_by_side(inflation):
     panel = charts.province_panel(inflation)
     assert panel.title.endswith("Nov 2026")
