@@ -156,39 +156,24 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     assert not [control for control in at.segmented_control if control.label == "Show as"]
 
 
-def test_province_table_months_can_be_hidden_and_shown_with_buttons():
+def test_province_table_shows_the_last_months_picked():
     at = AppTest.from_function(_page_script, kwargs={"page_name": "bps_inflation", "root": str(ROOT)}, default_timeout=300)
     at.run()
     shown = lambda: list(at.dataframe[-1].proto.column_order)
-    # A row of month buttons per year, newest year first, every month shown to begin with.
-    years = [group for group in at.button_group if group.label.isdigit()]
-    assert [group.label for group in years] == ["2026", "2025", "2024"]
-    assert len(years[0].options) == 11 and len(years[1].options) == 12
+    # One row of choices, no buttons per year or month; every month to begin with.
+    period = at.button_group(key="bps_inflation:provinces:period")
+    assert list(period.options) == ["Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All months"]
+    assert len(at.button_group) == 1
     assert shown()[0] == "Region" and len(shown()) == 1 + 35
-    # Clicking a month hides its column; the table keeps its newest-first order.
-    at.button_group(key="bps_inflation:provinces:months:2026").set_value(["Nov 2026", "Oct 2026"]).run()
+    period.set_value("Last 6 months").run()
     assert not at.exception, [e.message for e in at.exception]
-    assert shown()[:3] == ["Region", "Nov 2026", "Oct 2026"] and len(shown()) == 1 + 2 + 24
-    # The shortcuts set every year at once: the newest 6, 12, 36 or 60 months, or all of them.
-    assert [b.label for b in at.button if b.key and b.key.startswith("bps_inflation:provinces:")] == [
-        "Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All months",
-    ]
-    at.button(key="bps_inflation:provinces:last:6").click().run()
     assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun")]]
-    at.button(key="bps_inflation:provinces:last:12").click().run()
+    at.button_group(key="bps_inflation:provinces:period").set_value("Last 1 year").run()
     assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun", "May", "Apr", "Mar", "Feb", "Jan")], "Dec 2025"]
     # The file starts in January 2024, so three and five years both reach back to its start.
-    for count in (36, 60):
-        at.button(key=f"bps_inflation:provinces:last:{count}").click().run()
-        assert len(shown()) == 1 + 35
-    at.button(key="bps_inflation:provinces:last:6").click().run()
-    at.button(key="bps_inflation:provinces:all").click().run()
-    assert len(shown()) == 1 + 35
-    # With nothing picked the page says so instead of drawing an empty table.
-    for year in ("2026", "2025", "2024"):
-        at.button_group(key=f"bps_inflation:provinces:months:{year}").set_value([])
-    at.run()
-    assert any("Pick at least one month" in info.value for info in at.info)
+    for choice in ("Last 3 years", "Last 5 years", "All months"):
+        at.button_group(key="bps_inflation:provinces:period").set_value(choice).run()
+        assert len(shown()) == 1 + 35, choice
 
 
 def test_overview_lists_the_sidebars_datasets_in_its_order():

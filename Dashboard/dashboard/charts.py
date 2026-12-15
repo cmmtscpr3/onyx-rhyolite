@@ -384,17 +384,6 @@ def province_table(inflation: data.Inflation, *, since_year: int | None = None) 
     return table.reset_index(drop=True)
 
 
-def province_months_by_year(table: pd.DataFrame) -> dict[int, list[str]]:
-    """The month columns of :func:`province_table` grouped by year, newest year first and the
-    months of each year in calendar order: the rows of the page's show-or-hide buttons."""
-    months = [c for c in table.columns if c != REGION]
-    dates = sorted(pd.to_datetime(months, format=MONTH_FORMAT))
-    by_year: dict[int, list[str]] = {}
-    for date in dates:
-        by_year.setdefault(date.year, []).append(date.strftime(MONTH_FORMAT))
-    return dict(sorted(by_year.items(), reverse=True))
-
-
 def province_latest_months(table: pd.DataFrame, count: int) -> list[str]:
     """The newest ``count`` month columns of :func:`province_table`."""
     return [c for c in table.columns if c != REGION][:count]
