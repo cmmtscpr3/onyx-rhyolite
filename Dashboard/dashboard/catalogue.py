@@ -703,6 +703,48 @@ DATASETS: tuple[Dataset, ...] = (
 
 BY_KEY: dict[str, Dataset] = {dataset.key: dataset for dataset in DATASETS}
 
+# ---------------------------------------------------------------------------
+# Which way is bad news
+
+#: A move in this direction is drawn red in a chart's latest-value table.
+WORSE_UP, WORSE_DOWN = "up", "down"
+
+#: The direction in which each chart's series signal a worse outcome: rising
+#: prices and inflation, falling consumption and confidence.  A chart left out
+#: has no direction that is plainly bad (money in circulation, float funds,
+#: cash intensity, the share of income saved), so its table stays uncoloured.
+#: PIHPS prices and inflation are not catalogue groups; ``charts`` gives them
+#: ``WORSE_UP`` directly.
+WORSE_WHEN: dict[str, str] = {
+    # SPIP: payments as a gauge of spending
+    "emoney_value": WORSE_DOWN,
+    "emoney_volume": WORSE_DOWN,
+    "emoney_instruments": WORSE_DOWN,
+    "emoney_outstanding": WORSE_DOWN,
+    "cards_value": WORSE_DOWN,
+    "cards_volume": WORSE_DOWN,
+    "cards_outstanding": WORSE_DOWN,
+    "rtgs_value": WORSE_DOWN,
+    "rtgs_volume": WORSE_DOWN,
+    "qris_value": WORSE_DOWN,
+    "qris_volume": WORSE_DOWN,
+    # SEKI: GDP and consumption, and deposits
+    "gdp_current": WORSE_DOWN,
+    "gdp_constant": WORSE_DOWN,
+    "deposits": WORSE_DOWN,
+    # Consumer survey
+    "confidence": WORSE_DOWN,
+    "share_consumption": WORSE_DOWN,
+    "share_loan_instalment": WORSE_UP,
+    "expectation_saving": WORSE_DOWN,
+    "expectation_debt": WORSE_UP,
+    "expectation_spend": WORSE_DOWN,
+    "price_expectations": WORSE_UP,
+    # OJK deposits and e-commerce
+    "dpk": WORSE_DOWN,
+    "gmv": WORSE_DOWN,
+}
+
 
 def datasets_in(section: str) -> list[Dataset]:
     return [dataset for dataset in DATASETS if dataset.section == section]

@@ -30,7 +30,11 @@ Every line chart shows the values as published; there is no switch to a
 percentage change. A chart carries one unit and one y-axis. Under each chart a
 table gives the latest value per series and its change on the previous
 observation and on a year earlier, always as a percentage of the earlier value
-with that value beside it, for example `+5.0% (16,350)`. The year-earlier
+with that value beside it, for example `+5.0% (16,350)`. A change in the
+direction that signals a worse outcome is drawn in red: rises in prices,
+inflation and price expectations, falls in consumption, confidence and payment
+activity (the map is `WORSE_WHEN` in `dashboard/catalogue.py`; charts with no
+plainly bad direction, such as money in circulation, stay uncoloured). The year-earlier
 reading is found by date rather than by position (52 weeks back for weekly
 data), so a period a source did not publish leaves a dash instead of being
 silently compared against an older observation; none of it is seasonally

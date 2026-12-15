@@ -56,6 +56,8 @@ class Chart:
     #: Decimals in the table and hover, when the publisher's own precision
     #: should be kept rather than read off the magnitude.
     decimals: int | None = None
+    #: ``"up"`` or ``"down"``: the direction whose change the table draws red.
+    worse_when: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +95,18 @@ def group_chart(
         title=title,
     )
     table = transform.latest_table(frame, frequency, group.labels, group.unit)
-    return Chart(group.key, group.title, group.unit, figure, table, frequency, group.note, mode, group.heading)
+    return Chart(
+        group.key,
+        group.title,
+        group.unit,
+        figure,
+        table,
+        frequency,
+        group.note,
+        mode,
+        group.heading,
+        worse_when=catalogue.WORSE_WHEN.get(group.key, ""),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +242,7 @@ def pihps_chart(
         frequency="weekly",
         note="Group rows (e.g. Rice) are the average of their varieties.",
         mode=mode,
+        worse_when=catalogue.WORSE_UP,
     )
 
 
@@ -360,6 +374,7 @@ def inflation_chart(
         frequency="monthly",
         note="",
         decimals=INFLATION_DECIMALS,
+        worse_when=catalogue.WORSE_UP,
     )
 
 
