@@ -1,7 +1,7 @@
 """Plotly figures.  One kind: the line chart, built the same way everywhere.
 
-The frame comes in wide (dates down, series across, already transformed by
-``transform.show_as``), and goes out as a figure with unified hover, a range
+The frame comes in wide (dates down, series across, levels as published), and
+goes out as a figure with unified hover, a range
 selector and a range slider, one y-axis, a legend whenever there are two or
 more series, and colours fixed per series id.
 """
@@ -68,6 +68,12 @@ def top_margin(labels: Sequence[str]) -> int:
     return 6 + legend + (GAP_PX if legend else 0) + BUTTONS_PX + 2
 
 
+#: Height of a line chart's plot area, range slider included.  The legend and
+#: the range buttons are added above it rather than taken out of it, so a chart
+#: with eight series draws its lines in as much room as a chart with one.
+PLOT_PX = 560
+
+
 def axis_title(unit: str, mode: str) -> str:
     """The unit on levels; what the change compares against otherwise."""
     return unit if mode == LEVEL else AXIS_TITLES.get(mode, "% change")
@@ -85,7 +91,7 @@ def line_chart(
     title: str | None = None,
     annotations: Sequence[Annotation] = (),
     palette: str = "light",
-    height: int = 440,
+    height: int = PLOT_PX,
     range_slider: bool = True,
     decimals: int | None = None,
 ) -> go.Figure:
@@ -135,11 +141,10 @@ def line_chart(
     fig.update_layout(
         template=theme.template(palette),
         title=dict(text=title, yref="container", y=1, yanchor="top", pad=dict(t=8)) if title else None,
-        height=height + (24 if title else 0),
+        # ``height`` is the plot area: the legend's room comes on top of it.
+        height=height + top_margin(names) + (24 if title else 0),
         hovermode="x unified",
         showlegend=len(frame.columns) >= 2,
-        # Pinned to the top edge of the figure, in the margin reserved for it,
-        # so the range buttons (which sit just above the plot) stay clear of it.
         # A vertical list pinned to the top edge of the figure, in the margin
         # reserved for it; the range buttons sit just above the plot, below it.
         legend=dict(
@@ -431,7 +436,7 @@ def weekly_volume(
     legend = legend_height(list(labels))
     fig.update_layout(
         template=theme.template(palette),
-        height=COLUMN_HEIGHT_PX + legend,
+        height=PLOT_PX + legend,
         hovermode="x unified",
         showlegend=not table.empty,
         # Reversed, so the legend reads in the order the labels are given rather
