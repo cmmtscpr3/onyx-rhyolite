@@ -1,42 +1,44 @@
 {
- "format": 2,
+ "format": 4,
  "flags_digest": "2b6f0b0ed957cc27b309d97a4b99356fcf8467a1962c314883578e1d119cfa8b",
- "generated": "2026-12-14",
+ "series_digest": "7dd5c3a7fc3f4b9472005295a7485f55977695fb1476377ec6d55e9a0f396f8a",
+ "generated": "2026-12-15",
  "model": "claude-opus-5-5",
- "weekly": [
+ "assessment": "Household demand looks soft rather than collapsing. E-money instruments and float keep growing, but spending values are slipping: e-money transaction value fell 7.7% over the six months to Sep 2026, and ATM/debit value also fell. The Nov 2026 consumer survey is broadly weaker, with current conditions and most expectations indices trending down, though the share of income spent rose. Inflation is subdued: headline was 3.02% in Nov, core rose just 0.02% on the month and volatile food prices fell. Food prices diverge, with chillies surging while chicken, eggs, shallots and garlic ease, which is consistent with weak demand restraining underlying prices.",
+ "consumption": [
   {
-   "topic": "Chillies",
-   "text": "Bird's eye chilli may have entered a new regime, up 60.5% (traditional) and 69.8% (wholesale) since 20 Jul 2026; modern-market red chilli rose 20.4% over 12 weeks."
+   "topic": "E-money spending",
+   "text": "Transaction value fell 7.7% over the six months to Sep 2026, with year-on-year growth of +12.5% the lowest since May 2020; top-up value fell 9.7%."
   },
-  {
-   "topic": "Chicken",
-   "text": "Prices fell against their long-run trend over the last 12 weeks: wholesale 9.4%, traditional markets 6.7% and modern markets 3.0%."
-  },
-  {
-   "topic": "Shallots and garlic",
-   "text": "Modern-market shallots may have entered a new regime, down 17.6% since 29 Jun 2026; garlic is falling against its long-run trend in modern and traditional markets."
-  },
-  {
-   "topic": "Eggs",
-   "text": "Traditional-market prices are down 10.6% on a year earlier, the lowest since Dec 2023, and modern-market prices down 7.5%, the lowest since May 2020."
-  }
- ],
- "monthly": [
   {
    "topic": "Consumer survey",
-   "text": "Current economic conditions (IKE) fell 2.6% over the last 6 months, newly trending against its long-run trend; business activity expectations are also newly trending down."
+   "text": "Current economic conditions (IKE) fell 2.6% over the last 6 months to 109.3 in Nov, against its long-run rise; business activity expectations are also newly trending down."
   },
+  {
+   "topic": "E-money growth",
+   "text": "Instruments and float may have entered new regimes: monthly instrument growth slowed from +1.24% to +0.94% since Jan 2026, while float growth quickened since Apr 2026."
+  },
+  {
+   "topic": "Cards and RTGS",
+   "text": "Credit cards in issue fell 3.1% between May and Sep 2026, possibly a new regime; RTGS value in Oct 2026 was 20.3% below a year earlier."
+  }
+ ],
+ "inflation": [
   {
    "topic": "Core inflation",
-   "text": "The month-on-month rate was 0.02% in Nov 2026, the lowest since Mar 2021, against 0.12% in Oct 2026."
+   "text": "Rose only 0.02% on the month in Nov 2026, down from 0.12% in Oct and the lowest since Mar 2021; administered prices may have entered a slower regime."
   },
   {
-   "topic": "Payment values",
-   "text": "E-money transaction value rose 12.5% on a year earlier in Sep 2026, lowest since May 2020; RTGS value fell 20.3% on a year earlier in Oct 2026."
+   "topic": "Chillies",
+   "text": "Bird's eye chilli may have entered a new regime, up 69.8% wholesale since 20 Jul 2026; modern-market red chilli rose 20.4% over the 12 weeks to 7 Dec."
   },
   {
-   "topic": "E-money instruments",
-   "text": "Instruments may have entered a new regime of slower growth since Jan 2026, though they still rose 9.6% over the 6 months to Sep 2026."
+   "topic": "Falling foods",
+   "text": "Chicken, eggs, garlic and shallots are sliding against long-run uptrends; wholesale chicken fell 9.4% over the 12 weeks to 7 Dec 2026."
+  },
+  {
+   "topic": "Sugar and rice",
+   "text": "Sugar is trending up in all three markets, wholesale up 2.8% over the last 12 weeks; wholesale rice is 5.7% above a year earlier, the highest since Sep 2024."
   }
  ]
 }
