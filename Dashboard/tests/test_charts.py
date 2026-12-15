@@ -473,6 +473,15 @@ def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation)
     assert all(column.endswith("2026") for column in since.columns if column != "Region")
 
 
+def test_province_months_are_grouped_by_year_for_the_buttons(inflation):
+    table = charts.province_table(inflation)
+    by_year = charts.province_months_by_year(table)
+    assert list(by_year) == [2026, 2025, 2024]
+    assert by_year[2026][0] == "Jan 2026" and by_year[2026][-1] == "Nov 2026" and len(by_year[2025]) == 12
+    assert sorted(m for months in by_year.values() for m in months) == sorted(c for c in table.columns if c != "Region")
+    assert charts.province_latest_months(table, 3) == ["Nov 2026", "Oct 2026", "Sep 2026"]
+
+
 def test_province_legend_shows_each_colour_with_its_meaning():
     for palette in ("light", "dark"):
         legend = charts.province_legend_html(palette)

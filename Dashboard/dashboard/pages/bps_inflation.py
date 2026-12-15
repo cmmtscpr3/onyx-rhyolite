@@ -6,8 +6,9 @@ month-on-month, together or one at a time; headline is BPS's, the other three
 are Bank Indonesia's components, whose year-on-year rates are compounded from
 the monthly ones.  The second gives the provinces' year-on-year rates month by
 month: red where a province runs above the national rate, green where it runs
-below, white where it is level.  The Show-as switch the other pages carry is
-left out, since a percentage change of a rate says nothing.
+below, white where it is level, with a button per month to hide or show its
+column.  The Show-as switch the other pages carry is left out, since a
+percentage change of a rate says nothing.
 """
 
 from __future__ import annotations
@@ -62,14 +63,46 @@ def _headline(inflation: data.Inflation) -> None:
     ui.show_chart(chart, f"{KEY}:headline")
 
 
+def _month_key(year: int) -> str:
+    return f"{KEY}:provinces:months:{year}"
+
+
+def _show_months(by_year: dict[int, list[str]], shown: list[str]) -> None:
+    """Set every year's buttons at once: a callback, so it runs before the buttons are drawn."""
+    for year, months in by_year.items():
+        st.session_state[_month_key(year)] = [month for month in months if month in shown]
+
+
 def _provinces(inflation: data.Inflation) -> None:
     st.subheader("Year-on-year inflation by province")
     with st.container(border=True):
         (left,) = st.columns([2])
         since = ui.since_control(left, "From", ui.years_available(inflation.provinces.index), f"{KEY}:provinces:since")
-    table = charts.province_table(inflation, since_year=since)
+        table = charts.province_table(inflation, since_year=since)
+        by_year = charts.province_months_by_year(table)
+        # One row of buttons per year, a button per month: click a month to hide or show its column.
+        for year, months in by_year.items():
+            key = _month_key(year)
+            if key not in st.session_state or not set(st.session_state[key]) <= set(months):
+                st.session_state[key] = list(months)
+            st.pills(
+                str(year), months, selection_mode="multi", key=key, format_func=lambda month: month[:3],
+                help="Click a month to hide or show its column." if year == next(iter(by_year)) else None,
+            )
+        every = [month for months in by_year.values() for month in months]
+        with st.container(horizontal=True):
+            st.button("Show all months", key=f"{KEY}:provinces:all", on_click=_show_months, args=(by_year, every))
+            st.button(
+                "Last 12 months only", key=f"{KEY}:provinces:latest", on_click=_show_months,
+                args=(by_year, charts.province_latest_months(table, 12)),
+            )
     if table.empty or table.shape[1] < 2:
         st.info("No province figures in this range.")
+        return
+    chosen = {month for year in by_year for month in st.session_state.get(_month_key(year), [])}
+    shown = [column for column in table.columns if column != charts.REGION and column in chosen]
+    if not shown:
+        st.info("Pick at least one month.")
         return
     st.html(charts.province_legend_html(ui.palette()))
     months = [column for column in table.columns if column != charts.REGION]
@@ -84,6 +117,7 @@ def _provinces(inflation: data.Inflation) -> None:
         width="stretch",
         height=HEADER_PX + ROW_PX * len(table),
         column_config={charts.REGION: st.column_config.TextColumn(charts.REGION, pinned=True)},
+        column_order=[charts.REGION, *shown],
         key=f"{KEY}:provinces:table",
     )
 
