@@ -174,9 +174,9 @@ def test_ai_text_is_shown_only_for_the_rows_it_was_written_from(tmp_path):
     text = {"inflation": [{"topic": "Chicken", "text": "Wholesale prices fell 11.3%."}, {"topic": "Chillies", "text": "Up <sharply> & *unevenly*."}],
             "consumption": [{"topic": "Payments", "text": "Growth is slowing."}]}
     found = _write(tmp_path, [_row(1, "Rice")], text)
-    # Under the page's own headings, consumption first.
-    assert found.ai == {"Consumption": text["consumption"], "Inflation": text["inflation"]}
-    assert list(found.ai) == ["Consumption", "Inflation"]
+    # Under the page's own headings, inflation first.
+    assert found.ai == {"Inflation": text["inflation"], "Consumption": text["consumption"]}
+    assert list(found.ai) == ["Inflation", "Consumption"]
     # Each half is a plain bulleted list, every point led by its topic in bold.
     inflation = summary.ai_markdown(found, "Inflation").split("\n")
     assert inflation[:2] == ["**Inflation**", ""]
@@ -207,7 +207,7 @@ def test_the_assessment_reads_above_the_points(tmp_path):
     assert found.assessment == "Spending looks steady; price pressure is <narrow>."
     assert summary.assessment_markdown(found) == "**Overall assessment**\n\nSpending looks steady; price pressure is \\<narrow\\>."
     exported = summary.export_html(found)
-    assert exported.index("Overall assessment") < exported.index("<p>Consumption</p>")
+    assert exported.index("Overall assessment") < exported.index("<p>Inflation</p>") < exported.index("<p>Consumption</p>")
     assert "&lt;narrow&gt;" in exported and "<narrow>" not in exported
     # A text written before the assessment was asked for shows its points alone.
     found = _write(tmp_path, [_row(1, "Rice")], {key: value for key, value in text.items() if key != "assessment"})

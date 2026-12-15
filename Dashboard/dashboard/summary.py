@@ -7,7 +7,7 @@ writes the rows to list to ``EarlyWarning/data/summary/flags.csv``;
 module reads both and lays the rows out, as HTML with a small inline chart per
 row, for the Streamlit page and for the offline export alike.
 
-The page is in two halves, consumption and inflation, as the AI points are.
+The page is in two halves, inflation then consumption, as the AI points are.
 The inflation half holds monthly inflation rates and weekly food prices, so a
 list there gives each frequency its own small table, headed by its own window.
 """
@@ -29,12 +29,12 @@ TITLE = "[Prototype] AI summary and update statistics"
 FLAGS_FILE = "flags.csv"
 AI_FILE = "ai_summary.json"
 #: The page's two halves, as the AI file names them and as the page heads them.
-THEMES = {"consumption": "Consumption", "inflation": "Inflation"}
+THEMES = {"inflation": "Inflation", "consumption": "Consumption"}
 #: The groups of series (``flags.csv``'s ``group``) in each half; ``ews.ai_summary`` groups the
 #: same way.  A group missing here is listed under consumption rather than dropped.
 THEME_GROUPS = {
-    "consumption": ("Payments", "Consumer survey"),
     "inflation": ("Inflation", "Food prices"),
+    "consumption": ("Payments", "Consumer survey"),
 }
 DEFAULT_THEME = "consumption"
 #: The frequencies, as ``flags.csv`` names them; monthly rows come first in a list.

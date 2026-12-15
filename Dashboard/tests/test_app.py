@@ -75,7 +75,7 @@ def test_summary_page_heads_its_two_halves_and_lists_four_things_in_each():
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert at.title[0].value == "[Prototype] AI summary and update statistics"
-    assert [heading.value for heading in at.subheader] == ["AI summary", "Consumption", "Inflation"]
+    assert [heading.value for heading in at.subheader] == ["AI summary", "Inflation", "Consumption"]
     # Four lists under each half, each one block of markup.
     blocks = [block.proto.body for block in at.get("html")]
     assert len(blocks) == 8
