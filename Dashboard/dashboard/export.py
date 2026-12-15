@@ -103,6 +103,7 @@ table.latest th, table.latest td {{ text-align: left; padding: 6px 8px; border-b
 table.latest th {{ color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }}
 table.latest td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
 table.latest th.num {{ text-align: right; }}
+table.latest td.worse {{ color: {STATUS['stale']}; font-weight: 600; }}
 .status {{ display: inline-flex; align-items: center; gap: 6px; }}
 .status i {{ width: 10px; height: 10px; border-radius: 50%; display: inline-block; }}
 footer {{ color: var(--muted); font-size: 12px; margin-top: 40px; border-top: 1px solid var(--grid); padding-top: 12px; }}
@@ -110,7 +111,7 @@ footer {{ color: var(--muted); font-size: 12px; margin-top: 40px; border-top: 1p
 """
 
 
-def _latest_table_html(table: pd.DataFrame, unit: str, decimals: int | None = None) -> str:
+def _latest_table_html(table: pd.DataFrame, unit: str, decimals: int | None = None, worse_when: str = "") -> str:
     if table.empty:
         return ""
     head = (
@@ -126,11 +127,16 @@ def _latest_table_html(table: pd.DataFrame, unit: str, decimals: int | None = No
             f"<td>{html.escape(str(row['Series']))}</td>"
             f"<td>{row['Latest']:%d %b %Y}</td>"
             f"<td class=num>{html.escape(transform.format_number(row['Value'], unit, decimals))}</td>"
-            f"<td class=num>{html.escape(previous)}</td>"
-            f"<td class=num>{html.escape(year_earlier)}</td>"
+            f"<td class={_change_class(row['vs previous'], worse_when)}>{html.escape(previous)}</td>"
+            f"<td class={_change_class(row['vs year earlier'], worse_when)}>{html.escape(year_earlier)}</td>"
             "</tr>"
         )
     return f'<div class=tablewrap><table class=latest><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
+
+
+def _change_class(change: float, worse_when: str) -> str:
+    """``num``, plus ``worse`` where the change moves the way that signals a worse outcome."""
+    return '"num worse"' if transform.is_worse(change, worse_when) else "num"
 
 
 def _plain_table_html(table: pd.DataFrame) -> str:
@@ -270,7 +276,7 @@ def build_offline_html(bundle: charts.Bundle, *, now: dt.datetime | None = None,
             if isinstance(chart, charts.Panel):
                 parts.append(_plain_table_html(chart.table))
             else:
-                parts.append(_latest_table_html(chart.table, chart.unit, chart.decimals))
+                parts.append(_latest_table_html(chart.table, chart.unit, chart.decimals, chart.worse_when))
             if chart.note:
                 parts.append(f'<p class="note">{html.escape(chart.note)}</p>')
             group = next((candidate for candidate in dataset.groups if candidate.key == chart.key), None)

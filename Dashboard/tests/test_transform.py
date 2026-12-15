@@ -179,3 +179,12 @@ def test_weekly_lots_counts_auction_weeks_and_flags_the_part_scraped_ones():
 def test_weekly_lots_is_empty_rather_than_broken_without_lots():
     table = transform.weekly_lots(pd.DataFrame(columns=["auction_date", "sold", "first_seen"]))
     assert table.empty and list(table.columns) == ["lots", "held", "complete"]
+
+
+def test_is_worse_follows_the_direction_that_signals_a_worse_outcome():
+    assert transform.is_worse(1.2, "up") and not transform.is_worse(-1.2, "up")
+    assert transform.is_worse(-0.4, "down") and not transform.is_worse(0.4, "down")
+    # No change, a missing change and a chart with no bad direction stay plain.
+    assert not transform.is_worse(0.0, "up")
+    assert not transform.is_worse(np.nan, "down")
+    assert not transform.is_worse(5.0, "")

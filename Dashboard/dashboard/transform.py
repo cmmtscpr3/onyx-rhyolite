@@ -189,6 +189,17 @@ def format_number(value: float, unit: str = "", decimals: int | None = None) -> 
     return f"{value:,.0f}"
 
 
+def is_worse(change: float, worse_when: str) -> bool:
+    """Whether a % change moves in the direction that signals a worse outcome.
+
+    ``worse_when`` is ``"up"`` or ``"down"``; anything else, a missing change
+    and no change at all are never worse.
+    """
+    if change is None or pd.isna(change) or change == 0:
+        return False
+    return (worse_when == "up" and change > 0) or (worse_when == "down" and change < 0)
+
+
 def format_compared(change: float, earlier: float, unit: str = "", decimals: int | None = None) -> str:
     """A table's change column: the percentage, then the value it is measured from,
     as in ``+5.0% (16,350)``.  A dash when there is nothing to compare against."""

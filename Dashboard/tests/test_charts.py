@@ -339,7 +339,6 @@ def test_the_weekly_table_carries_the_share_sold(bundle):
         "Lots in auction",
         "Lots sold",
         "Share sold",
-        "Week seen whole",
     ]
     assert len(panel.table) == len(weekly)
     # The share is the one number the two lines do not give a reader directly.
@@ -348,9 +347,9 @@ def test_the_weekly_table_carries_the_share_sold(bundle):
     ]
     # Most settled weeks sold every lot, and the ones that did not are the lots
     # that left the site before a scrape could see them sold.
-    settled = panel.table[panel.table["Week seen whole"] == "Yes"]
+    whole = weekly["complete"].astype(bool).to_numpy()
+    settled = panel.table[whole]
     assert (settled["Share sold"] == "100%").sum() > len(settled) / 2
-    assert (panel.table["Week seen whole"] == "In part").any()
 
 
 def test_the_weekly_panel_survives_a_category_with_no_lots(bundle):

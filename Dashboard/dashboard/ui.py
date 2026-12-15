@@ -170,9 +170,28 @@ def controls(
 def show_chart(chart: charts.Chart, key: str) -> None:
     st.plotly_chart(chart.figure, width="stretch", theme="streamlit", config=PLOTLY_CONFIG, key=f"{key}:chart")
     if not chart.table.empty:
-        st.dataframe(display_table(chart.table, chart.unit, chart.decimals), hide_index=True, width="stretch")
+        shown = display_table(chart.table, chart.unit, chart.decimals)
+        st.dataframe(
+            shown.style.apply(lambda frame: worse_styles(frame, chart.table, chart.worse_when), axis=None),
+            hide_index=True,
+            width="stretch",
+        )
     if chart.note:
         st.caption(chart.note)
+
+
+#: A change in the direction that signals a worse outcome.
+WORSE_STYLE = f"color: {theme.STATUS['stale']}; font-weight: 600"
+CHANGE_COLUMNS = ("vs previous", "vs year earlier")
+
+
+def worse_styles(shown: pd.DataFrame, table: pd.DataFrame, worse_when: str) -> pd.DataFrame:
+    """CSS for each cell of ``shown``, the :func:`display_table` of ``table``:
+    red where a change moves in the direction that signals a worse outcome."""
+    styles = pd.DataFrame("", index=shown.index, columns=shown.columns)
+    for column in CHANGE_COLUMNS:
+        styles[column] = [WORSE_STYLE if transform.is_worse(change, worse_when) else "" for change in table[column]]
+    return styles
 
 
 def show_panel(panel: charts.Panel, key: str) -> None:
