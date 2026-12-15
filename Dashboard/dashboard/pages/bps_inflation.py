@@ -25,7 +25,7 @@ HEADER_PX = 38
 TABS = ("Overall", "Provinces")
 #: The province table's shortcuts: show only the newest this many months.
 RECENT = {"Last 6 months": 6, "Last 1 year": 12, "Last 3 years": 36, "Last 5 years": 60}
-ALL_MONTHS = "All months"
+ALL_MONTHS = "All"
 
 
 def render() -> None:

@@ -162,7 +162,7 @@ def test_province_table_shows_the_last_months_picked():
     shown = lambda: list(at.dataframe[-1].proto.column_order)
     # One row of choices, no buttons per year or month; every month to begin with.
     period = at.button_group(key="bps_inflation:provinces:period")
-    assert list(period.options) == ["Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All months"]
+    assert list(period.options) == ["Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All"]
     assert len(at.button_group) == 1
     assert shown()[0] == "Region" and len(shown()) == 1 + 35
     period.set_value("Last 6 months").run()
@@ -171,7 +171,7 @@ def test_province_table_shows_the_last_months_picked():
     at.button_group(key="bps_inflation:provinces:period").set_value("Last 1 year").run()
     assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun", "May", "Apr", "Mar", "Feb", "Jan")], "Dec 2025"]
     # The file starts in January 2024, so three and five years both reach back to its start.
-    for choice in ("Last 3 years", "Last 5 years", "All months"):
+    for choice in ("Last 3 years", "Last 5 years", "All"):
         at.button_group(key="bps_inflation:provinces:period").set_value(choice).run()
         assert len(shown()) == 1 + 35, choice
 
