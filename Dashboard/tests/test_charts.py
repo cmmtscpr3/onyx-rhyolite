@@ -364,28 +364,40 @@ def test_the_weekly_panel_survives_a_category_with_no_lots(bundle):
 # BPS inflation
 
 
-def test_inflation_chart_toggles_its_measures(inflation):
-    both = charts.inflation_chart(inflation)
-    # Volatile food, one of BI's components, is drawn beside the two headline rates on both measures.
-    names = ["Year-on-year", "Month-on-month", "Volatile food, month-on-month", "Volatile food, year-on-year"]
-    assert [trace.name for trace in both.figure.data] == names
-    assert list(both.table["Series"]) == names
-    volatile = both.figure.data[2]
-    march = [y for x, y in zip(volatile.x, volatile.y) if pd.Timestamp(x) == pd.Timestamp("2024-03-01")]
-    assert march and march[0] == pytest.approx(inflation.components.loc["2024-03-01", "volatile"])
-    headline_only = charts.inflation_chart(inflation, measures=["yoy", "mtm"])
-    assert [trace.name for trace in headline_only.figure.data] == ["Year-on-year", "Month-on-month"]
-    assert both.figure.layout.showlegend
-    assert both.unit == "percent" and both.decimals == 2
-    one = charts.inflation_chart(inflation, measures=["mtm"], since_year=2024)
-    assert [trace.name for trace in one.figure.data] == ["Month-on-month"]
-    assert not one.figure.layout.showlegend
+ALL_EIGHT = [
+    "Headline, year-on-year", "Headline, month-on-month",
+    "Core, year-on-year", "Core, month-on-month",
+    "Administered prices, year-on-year", "Administered prices, month-on-month",
+    "Volatile food, year-on-year", "Volatile food, month-on-month",
+]
+
+
+def test_inflation_chart_offers_four_kinds_on_both_measures(inflation):
+    # Opens on the four year-on-year rates.
+    default = charts.inflation_chart(inflation)
+    names = ["Headline, year-on-year", "Core, year-on-year", "Administered prices, year-on-year", "Volatile food, year-on-year"]
+    assert [trace.name for trace in default.figure.data] == names
+    assert list(default.table["Series"]) == names
+    assert default.figure.layout.showlegend and default.unit == "percent" and default.decimals == 2
+    # All eight, kind by kind.
+    every = charts.inflation_chart(inflation, measures=charts.INFLATION_SERIES)
+    assert [trace.name for trace in every.figure.data] == ALL_EIGHT and len(every.table) == 8
+    # Each kind keeps one colour; month-on-month is the dotted line.
+    traces = {trace.name: trace for trace in every.figure.data}
+    for kind in ("Headline", "Core", "Administered prices", "Volatile food"):
+        yearly, monthly = traces[f"{kind}, year-on-year"], traces[f"{kind}, month-on-month"]
+        assert yearly.line.color == monthly.line.color and yearly.line.dash == "solid" and monthly.line.dash == "dot"
+    assert len({traces[f"{kind}, year-on-year"].line.color for kind in ("Headline", "Core", "Administered prices", "Volatile food")}) == 4
+    # Headline is BPS's on both measures; the components' month-on-month rates are BI's as published.
+    frame = charts.inflation_frame(inflation)
+    assert frame["yoy"].equals(inflation.national["yoy"].reindex(frame.index))
+    assert frame.loc["2024-03-01", "core_mtm"] == pytest.approx(inflation.components.loc["2024-03-01", "core"])
+    assert frame.loc["2024-03-01", "volatile_mtm"] == pytest.approx(inflation.components.loc["2024-03-01", "volatile"])
+    # One line on its own, from a year: the table still keeps every month, and the colour does not move.
+    one = charts.inflation_chart(inflation, measures=["core_mtm"], since_year=2024)
+    assert [trace.name for trace in one.figure.data] == ["Core, month-on-month"] and not one.figure.layout.showlegend
     assert min(one.figure.data[0].x) >= pd.Timestamp("2024-01-01")
-    # The table keeps every month, whatever the range shown.
-    assert list(one.table["Series"]) == ["Month-on-month"]
-    # Deselecting a measure never repaints the other.
-    colours = {trace.name: trace.line.color for trace in both.figure.data}
-    assert one.figure.data[0].line.color == colours["Month-on-month"]
+    assert one.figure.data[0].line.color == traces["Core, month-on-month"].line.color
 
 
 def test_year_on_year_compounds_twelve_monthly_rates():
@@ -403,27 +415,26 @@ def test_year_on_year_compounds_twelve_monthly_rates():
     assert transform.year_on_year(pd.Series(dtype=float)).empty
 
 
-def test_volatile_food_year_on_year_matches_the_rates_bank_indonesia_reports(inflation):
-    """December rates from BI's annual reporting; the compounded figure is within rounding of each."""
-    yoy = charts.headline_frame(inflation)[charts.VOLATILE_FOOD_YOY].dropna()
-    assert yoy.index[0] == pd.Timestamp("2009-12-01") and yoy.index[-1] == inflation.components["volatile"].dropna().index[-1]
-    reported = {2010: 17.74, 2013: 11.83, 2014: 10.88, 2017: 0.71, 2019: 4.30, 2020: 3.62, 2021: 3.20, 2022: 5.61, 2023: 6.73, 2024: 0.12}
-    for year, rate in reported.items():
-        assert yoy.loc[f"{year}-12-01"] == pytest.approx(rate, abs=0.03), year
+def test_component_year_on_year_rates_match_the_rates_bank_indonesia_reports(inflation):
+    """December rates from BI's annual reporting (recalled, not looked up for this test); the compounded
+    figure is within rounding of each."""
+    frame = charts.inflation_frame(inflation)
+    reported = {
+        "volatile_yoy": {2010: 17.74, 2013: 11.83, 2014: 10.88, 2017: 0.71, 2019: 4.30, 2020: 3.62, 2021: 3.20,
+                         2022: 5.61, 2023: 6.73, 2024: 0.12},
+        "core_yoy": {2019: 3.02, 2022: 3.36, 2023: 1.80, 2024: 2.26},
+        "administered_yoy": {2019: 0.51, 2022: 13.34, 2023: 1.72, 2024: 0.56},
+    }
+    for column, rates in reported.items():
+        yoy = frame[column].dropna()
+        kind = column.removesuffix("_yoy")
+        assert yoy.index[0] == pd.Timestamp("2009-12-01") and yoy.index[-1] == inflation.components[kind].dropna().index[-1]
+        for year, rate in rates.items():
+            assert yoy.loc[f"{year}-12-01"] == pytest.approx(rate, abs=0.03), (column, year)
     # The same compounding gives back the headline year-on-year rate on file.
     headline = transform.year_on_year(inflation.national["mtm"])
     both = headline.to_frame("compounded").join(inflation.national["yoy"], how="inner").dropna()
     assert len(both) > 190 and (both["compounded"] - both["yoy"]).abs().max() < 0.01
-
-
-def test_components_chart_has_the_four_bi_series(inflation):
-    chart = charts.inflation_components_chart(inflation)
-    assert [trace.name for trace in chart.figure.data] == ["Headline", "Core", "Administered prices", "Volatile food"]
-    assert len(chart.table) == 4
-    # A month blank at source is a gap in the line, not a point.
-    headline = chart.figure.data[0]
-    july = [y for x, y in zip(headline.x, headline.y) if pd.Timestamp(x) == pd.Timestamp("2026-07-01")]
-    assert july and july[0] != july[0]  # NaN
 
 
 def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation):
@@ -449,6 +460,15 @@ def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation)
     # A province exactly on Indonesia's rate is neither red nor green (12 such cells in 2024).
     assert ((verdict[months].iloc[1:] == charts.LEVEL_WITH) == provinces.eq(national, axis=1)).all().all()
     assert (verdict[months].iloc[1:] == charts.LEVEL_WITH).sum().sum() == 12
+    # The cells are styled as the legend says: red, green, and white when level; Indonesia plain.
+    styles = charts.province_cell_styles(table)
+    assert styles.shape == table.shape and (styles["Region"] == "").all() and (styles.iloc[0] == "").all()
+    by_cell = styles[months].iloc[1:]
+    assert (by_cell.eq("background-color: #ffffff; color: black") == provinces.eq(national, axis=1)).all().all()
+    red = by_cell.apply(lambda column: column.str.contains(charts.VERDICT_COLOUR[charts.ABOVE]))
+    green = by_cell.apply(lambda column: column.str.contains(charts.VERDICT_COLOUR[charts.BELOW]))
+    assert (red == provinces.gt(national, axis=1)).all().all()
+    assert (green == provinces.lt(national, axis=1)).all().all()
     since = charts.province_table(inflation, since_year=2026)
     assert all(column.endswith("2026") for column in since.columns if column != "Region")
 
@@ -461,5 +481,6 @@ def test_province_panel_colours_the_bars_by_side(inflation):
     assert colours["Sulawesi Utara"] == theme.STATUS["stale"]
     assert colours["DKI Jakarta"] == theme.STATUS["fresh"]
     assert colours["Indonesia"] == theme.STATUS["no data"]
+    assert "above the national level" in panel.note and "below the national level" in panel.note
     assert list(panel.table.columns) == ["Region", "Year-on-year (Nov 2026)", "vs Indonesia"]
     assert panel.table.iloc[0]["vs Indonesia"] == "" and panel.table.iloc[1]["vs Indonesia"] == "+4.46 pts"

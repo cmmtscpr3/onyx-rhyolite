@@ -129,18 +129,27 @@ def test_bps_inflation_page_puts_each_visualisation_on_its_own_tab():
     at = AppTest.from_function(_page_script, kwargs={"page_name": "bps_inflation", "root": str(ROOT)}, default_timeout=300)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
-    assert [tab.label for tab in at.tabs] == ["Overall", "Provinces", "Components"]
-    # The first tab offers the two headline rates and volatile food on the same
-    # two measures, and starts with all four on; the components tab offers
-    # BI's four series.  The harness reports the options as labelled on screen.
-    measures = at.multiselect(key="bps_inflation:headline:measures")
+    assert [tab.label for tab in at.tabs] == ["Overall", "Provinces"]
+    # The first tab offers headline, core, administered prices and volatile food on both
+    # measures, and opens on the four year-on-year rates.  The harness reports the
+    # options as labelled on screen.
+    measures = at.multiselect(key="bps_inflation:headline:series")
     assert list(measures.options) == [
-        "Year-on-year", "Month-on-month", "Volatile food, month-on-month", "Volatile food, year-on-year",
+        "Headline, year-on-year", "Headline, month-on-month",
+        "Core, year-on-year", "Core, month-on-month",
+        "Administered prices, year-on-year", "Administered prices, month-on-month",
+        "Volatile food, year-on-year", "Volatile food, month-on-month",
     ]
-    assert list(measures.value) == ["yoy", "mtm", "volatile_food", "volatile_food_yoy"]
-    assert len(at.multiselect(key="bps_inflation:components:series").options) == 4
-    # Two latest-value tables and the province table.
-    assert len(at.dataframe) == 3
+    assert list(measures.value) == ["yoy", "core_yoy", "administered_yoy", "volatile_yoy"]
+    # The province table's legend names all three colours.
+    legend = [caption.value for caption in at.caption if caption.value.startswith("Red:")]
+    assert legend == [
+        "Red: Province inflation rate is above the national level for the month. "
+        "Green: Province inflation rate is below the national level for the month. "
+        "White: Same as national level for the month."
+    ]
+    # The latest-value table and the province table.
+    assert len(at.dataframe) == 2
     # No Show-as: a percentage change of a rate says nothing.
     assert not [control for control in at.segmented_control if control.label == "Show as"]
 
