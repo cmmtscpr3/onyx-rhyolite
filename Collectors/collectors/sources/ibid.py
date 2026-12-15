@@ -26,8 +26,8 @@ uploaded data was 62 pages of motorcycles and 123 of cars.
 the marker, ibid's price colour decides: the site prints a sold lot's price in
 orange (``text-ibid-orange``) and an unsold one in purple (``text-ibid-purple``),
 so an orange price also means sold, and anything else means not sold.  "Telah
-berakhir" (auction ended) is a different marker and does not mean sold: it is
-recorded in ``sold_label`` and nothing more.  ``sold_label`` says which signal
+berakhir" (auction ended) is a different marker and does not by itself mean
+sold: an ended lot with an orange price is sold, and one without is not.  ``sold_label`` says which signal
 decided: ``Terjual``, ``Orange price``, ``Telah berakhir`` or empty.
 
 The browser is driven through Playwright's synchronous API: the pages are read
@@ -266,7 +266,8 @@ def sold_state(row: dict) -> tuple[bool, str]:
 
     The Terjual marker means sold.  Without it, an orange price means sold and
     anything else means not sold.  Telah berakhir (auction ended) is a separate
-    marker that does not mean sold; it is only recorded in the label.
+    marker that does not decide anything: an ended lot with an orange price is
+    sold, and an ended lot without one is not sold and labelled Telah berakhir.
 
     Rows recorded before the markers were told apart carry ``sold`` and
     ``sold_label`` instead; those are read as the Terjual marker.

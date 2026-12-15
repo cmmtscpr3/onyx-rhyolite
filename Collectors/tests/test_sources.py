@@ -551,6 +551,7 @@ _CARD = {"terjual": False, "ended": False, "price_class": "mb-1 h6 text-ibid-pur
         # Telah berakhir is a different marker: an ended auction is not a sale.
         ({"ended": True}, (False, "Telah berakhir")),
         ({"ended": True, "terjual": True}, (True, "Terjual")),
+        # An ended auction with an orange price is still a sale.
         ({"ended": True, "price_class": "text-ibid-orange"}, (True, "Orange price")),
     ],
 )
