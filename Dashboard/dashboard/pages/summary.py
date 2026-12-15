@@ -1,7 +1,7 @@
 """[Prototype] AI summary and update statistics.
 
-What stands out in the latest data, for consumption (payments and the consumer
-survey) and for inflation (inflation rates and weekly food prices): series trending up, series trending down, possible new regimes, and
+What stands out in the latest data, for inflation (inflation rates and weekly
+food prices) and for consumption (payments and the consumer survey): series trending up, series trending down, possible new regimes, and
 outliers, under a short AI-written assessment of the whole picture and
 AI-written points on what stands out.  The checks run after each
 collection (``EarlyWarning/ews/summary.py``) and the text is written from

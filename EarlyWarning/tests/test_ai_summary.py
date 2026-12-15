@@ -70,9 +70,9 @@ class FakeClient:
 
 def test_the_model_is_shown_what_the_page_prints_and_nothing_else():
     shown = ai_summary.facts(_flags())
-    # Grouped by theme, not by frequency: payments and the survey are consumption; inflation rates
-    # and food prices are inflation, monthly rows first.
-    assert list(shown) == ["consumption", "inflation"]
+    # Grouped by theme, not by frequency, inflation first: inflation rates and food prices are
+    # inflation, monthly rows first; payments and the survey are consumption.
+    assert list(shown) == ["inflation", "consumption"]
     assert [fact["series"] for fact in shown["consumption"]] == ["E-money transaction value"]
     assert [fact["series"] for fact in shown["inflation"]] == [
         "Core inflation, m-to-m", "Chicken, wholesale", "Red chilli, modern markets"]
@@ -121,7 +121,7 @@ def test_a_clean_draft_is_kept_and_asked_for_once():
     assert name == "beta" and request["model"] == "claude-opus-5-5"
     assert request["betas"] == ["server-side-fallback-2026-07-01"] and request["fallbacks"] == "default"
     assert request["output_config"]["format"]["type"] == "json_schema"
-    assert request["output_config"]["format"]["schema"]["required"] == ["assessment", "consumption", "inflation"]
+    assert request["output_config"]["format"]["schema"]["required"] == ["assessment", "inflation", "consumption"]
     assert "thinking" not in request and "temperature" not in request      # thinking is always on; no sampling settings
     assert "Chicken, wholesale" in request["messages"][0]["content"]
 
@@ -272,7 +272,7 @@ def test_the_command_writes_a_summary_tied_to_its_rows(folder, monkeypatch):
     assert written["consumption"] == GOOD["consumption"] and written["inflation"] == GOOD["inflation"]
     assert written["assessment"] == GOOD["assessment"]
     assert written["flags_digest"] == ai_summary.flags_digest(folder / "flags.csv") and written["model"] == "claude-opus-5-5"
-    assert written["format"] == ai_summary.FORMAT == 4
+    assert written["format"] == ai_summary.FORMAT == 5
 
     # The same rows again: nothing is asked for.  New rows, or --force: a new summary.
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1
@@ -406,19 +406,22 @@ def test_a_rejected_sign_in_says_what_the_token_claimed(folder, in_a_workflow, m
 SERIES = pd.DataFrame([
     dict(series_id="pihps.traditional.01_beras", name="Rice, traditional markets", group="Food prices", frequency="weekly",
          unit="IDR per kg", latest_reading="2026-12-07", latest_value=16400.0, latest_change=-0.9, latest_change_unit="%",
-         actual_change_pct=1.2, window_start_value=16200.0, high_low_measure="year-on-year change", high_low_latest=4.1,
+         actual_change_pct=1.2, window_start_value=16200.0, sa_change_over_window=0.4, sa_change_unit="%",
+         high_low_measure="year-on-year change", high_low_latest=4.1,
          trend_result="no trend", long_run_trend="increasing"),
     dict(series_id="inflation.yoy", name="Headline inflation, year-on-year", group="Inflation", frequency="monthly",
          unit="pp", latest_reading="2026-11-01", latest_value=3.016863, latest_change=-0.216422, latest_change_unit="pp",
-         actual_change_pct=-2.678448, window_start_value=3.099892, high_low_measure="level", high_low_latest=3.016863,
+         actual_change_pct=-2.678448, window_start_value=3.099892, sa_change_over_window=0.009511, sa_change_unit="pp",
+         high_low_measure="level", high_low_latest=3.016863,
          trend_result="no trend", long_run_trend="decreasing"),
     dict(series_id="inflation.core", name="Core inflation, m-to-m", group="Inflation", frequency="monthly", unit="pp",
          latest_reading="2026-11-01", latest_value=0.02, latest_change=-0.1, latest_change_unit="pp", actual_change_pct="",
-         window_start_value="", high_low_measure="level", high_low_latest=0.02,
+         window_start_value="", sa_change_over_window="", sa_change_unit="", high_low_measure="level", high_low_latest=0.02,
          trend_result="not tested (already a monthly change)", long_run_trend=""),
     dict(series_id="survey.ikk", name="Consumer confidence (IKK)", group="Consumer survey", frequency="monthly", unit="pts",
          latest_reading="2026-11-01", latest_value=119.7, latest_change=-0.2, latest_change_unit="pts",
-         actual_change_pct=-0.992556, window_start_value=120.9, high_low_measure="level", high_low_latest=119.7,
+         actual_change_pct=-0.992556, window_start_value=120.9, sa_change_over_window=-1.761192, sa_change_unit="pts",
+         high_low_measure="level", high_low_latest=119.7,
          trend_result="decreasing", long_run_trend="increasing"),
 ])
 
@@ -432,17 +435,23 @@ def test_the_assessment_is_written_from_every_series_with_its_latest_figures():
     headline, core, rice = shown["inflation"]
     # A rate moves in percentage points, not by a percentage of itself.
     assert headline["latest_value"] == "3.02%"
-    assert headline["change_over_window"] == "−0.08 percentage points over the last 6 months, from 3.10%"
+    assert headline["raw_change_over_window"] == "−0.08 percentage points over the last 6 months, from 3.10%"
+    # The raw change can be a seasonal swing; the adjusted one goes beside it, to judge direction on.
+    assert headline["seasonally_adjusted_change_over_window"] == "+0.01 percentage points over the last 6 months"
     assert headline["trend_over_whole_history"] == "falling" and "change_on_a_year_earlier" not in headline
     # A month-on-month rate has no window change and no trend: those fields are left out, not left empty.
     assert core == {"series": "Core inflation, m-to-m", "group": "Inflation", "frequency": "monthly",
                     "latest_date": "Nov 2026", "latest_value": "0.02%",
                     "change_on_previous_reading": "−0.10 percentage points"}
-    assert rice["change_on_a_year_earlier"] == "+4.1%" and rice["change_over_window"] == "+1.2% over the last 12 weeks"
+    assert rice["change_on_a_year_earlier"] == "+4.1%" and rice["raw_change_over_window"] == "+1.2% over the last 12 weeks"
+    assert rice["seasonally_adjusted_change_over_window"] == "+0.4% over the last 12 weeks"
     assert rice["latest_date"] == "7 Dec 2026" and rice["change_on_previous_reading"] == "−0.9%"
     assert shown["consumption"][0]["change_on_previous_reading"] == "−0.20 points"
+    assert shown["consumption"][0]["seasonally_adjusted_change_over_window"] == "−1.76 points over the last 6 months"
+    # A change too small for one decimal keeps two, rather than reading as a signed zero.
+    assert ai_summary._signed(-0.019494, "%") == "−0.02%"
     # No series file: an empty list per theme, and the assessment rests on the listed rows.
-    assert ai_summary.snapshot(pd.DataFrame()) == {"consumption": [], "inflation": []}
+    assert ai_summary.snapshot(pd.DataFrame()) == {"inflation": [], "consumption": []}
 
 
 def test_the_assessment_may_quote_any_series_and_the_request_carries_them_all():
@@ -461,6 +470,10 @@ def test_the_assessment_may_quote_any_series_and_the_request_carries_them_all():
     # The prompt keeps interpretation to the data: no outside causes, no forecast, no advice.
     assert "Do not name causes that are not in the data" in ai_summary.SYSTEM
     assert "do not forecast" in ai_summary.SYSTEM and "do not give advice" in ai_summary.SYSTEM
+    # It is asked for an economist's argument in one paragraph, inflation first, with few figures,
+    # judged on the seasonally adjusted change rather than the raw one.
+    assert "voice of an economist" in ai_summary.SYSTEM and "no more than three figures" in ai_summary.SYSTEM
+    assert "Start with inflation" in ai_summary.SYSTEM and "never on the raw change" in ai_summary.SYSTEM
 
 
 def test_new_figures_for_any_series_call_for_a_new_text(folder, monkeypatch):

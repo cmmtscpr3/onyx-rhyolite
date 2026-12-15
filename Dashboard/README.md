@@ -16,7 +16,7 @@ python Dashboard/export_html.py                 # Dashboard/dist/indonesia-indic
 | Section | Page | Series file(s) |
 |---|---|---|
 | Overview | Updatedness of the datasets in the sidebar, in its order, each marked official or exploratory | all |
-| Overview | [Prototype] AI summary and update statistics: what stands out in the latest consumption and inflation data, under a short AI-written summary | `EarlyWarning/data/summary/` |
+| Overview | [Prototype] AI summary and update statistics: what stands out in the latest inflation and consumption data, under a short AI-written assessment | `EarlyWarning/data/summary/` |
 | Food prices | PIHPS weekly food prices, 31 commodities at three market levels | `Dataset/Food Prices/PIHPS/**` |
 | Inflation | BPS Inflation: headline, core, administered prices and volatile food, year-on-year and month-on-month; the province table | `Dataset/BPS-Inflation/*.csv` |
 | Bank Indonesia | Payment system transactions: one tab each for SPIP's e-money, cards, and currency and BI-RTGS, then ASPI's QRIS (transcribed, monthly), one chart at a time | `bi_emoney`, `bi_card_transactions`, `bi_payment_system`, `qris_transactions` |
@@ -74,8 +74,8 @@ the latest month's province ranking as a bar chart in the same colours.
 
 The **[Prototype] AI summary and update statistics** page, directly under
 Overview, is not a dataset's page: it lists what stands out in two halves,
-**Consumption** (payments and the consumer survey) and **Inflation** (inflation
-rates and the weekly PIHPS prices). Each half has four lists: series **trending up**, series **trending down**,
+**Inflation** (inflation rates and the weekly PIHPS prices) and **Consumption**
+(payments and the consumer survey). Each half has four lists: series **trending up**, series **trending down**,
 **possible new regimes** and **outliers to watch**, each row with the series,
 its latest reading (date, value and change from the reading before) and the
 line that says why it is listed. Every list has the same three columns:

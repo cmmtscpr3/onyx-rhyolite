@@ -75,12 +75,14 @@ the time-series notebook, moved into the package unchanged: the Hampel filter wi
 Normal-Gamma model, regimes read off the run-length probabilities, and PELT. Their settings, and the windows and
 thresholds above, are constants at the top of `detectors.py` and `summary.py`.
 
-`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for an **overall assessment** of where the economy stands
-(three to five sentences) and for two to four short points on each half, consumption and inflation. The assessment is
-written from every series checked (`series_outputs.csv`: latest value, change on the previous reading, change over the
-window, change on a year earlier, trend), not only the listed rows, so that it weighs whether a signal is broad or
-narrow; it may connect and interpret the indicators, hedged, but names no causes that are not in the data, makes no
-forecast and gives no advice. The points are each a topic of a
+`ews/ai_summary.py` then asks Claude (`claude-opus-5-5`) for an **overall assessment** and for two to four short points
+on each half, inflation and consumption. The assessment is one paragraph (five to eight sentences) in the voice of an
+economist briefing colleagues: inflation, then household demand, then how the two fit together, led by judgements and
+argued from the pattern across series, with no more than three figures. It is written from every series checked
+(`series_outputs.csv`: latest value, change on the previous reading, raw and seasonally adjusted change over the
+window, change on a year earlier, trend), not only the listed rows, and judges direction on the seasonally adjusted or
+year-on-year change, since the raw six-month change can be a seasonal swing. It interprets, hedged, but names no
+causes that are not in the data, makes no forecast and gives no advice. The points are each a topic of a
 few words over one sentence, written from the listed rows and nothing else. Every figure in the reply is checked against what the model was given before it is saved; a reply with a figure that
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows and series figures calls nothing.

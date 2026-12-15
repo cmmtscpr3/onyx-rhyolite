@@ -4,19 +4,20 @@
     python -m ews.ai_summary                  # reads data/summary/flags.csv, writes data/summary/ai_summary.json
     python -m ews.ai_summary --force          # write a new one even if the flags have not changed
 
-Claude writes a short assessment of where the economy stands, as these
-indicators show it, then a few short points on the consumption series
-(payments and the consumer survey) and a few on the inflation series
-(inflation rates and weekly food prices), each a topic and one sentence.  The
-points come from the rows ``ews.summary`` listed and from nothing else; the
-assessment weighs every series checked (``series_outputs.csv``: latest value,
-change over the window, change on a year earlier, trend), so that a reading
-of the whole picture does not rest only on what happened to stand out.  It
-reads the data and connects the indicators; it names no outside causes, makes
-no forecast and gives no advice.  Before anything is saved, every figure in
-the text is checked against what the model was given; a text with a figure
-that is not in it is thrown away and asked for once more, then given up on.
-The page shows the tables either way.
+Claude writes an assessment of where the economy stands, one paragraph read as
+an economist would read these indicators, then a few short points on the
+inflation series (inflation rates and weekly food prices) and a few on the
+consumption series (payments and the consumer survey), each a topic and one
+sentence. The points come from the rows ``ews.summary`` listed and from
+nothing else; the assessment weighs every series checked
+(``series_outputs.csv``: latest value, raw and seasonally adjusted change over
+the window, change on a year earlier, trend), so that a reading of the whole
+picture does not rest only on what happened to stand out. It reads the data
+and connects the indicators; it names no outside causes, makes no forecast and
+gives no advice. Before anything is saved, every figure in the text is checked
+against what the model was given; a text with a figure that is not in it is
+thrown away and asked for once more, then given up on. The page shows the
+tables either way.
 
 The summary is tied to the rows it was written from (``flags_digest``), so the
 page never shows a text next to tables it does not describe, and a run with
@@ -58,19 +59,20 @@ MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
 OUTPUT_NAME = "ai_summary.json"
-#: Shape of the saved file.  4: an ``assessment`` paragraph, then one list of points for
-#: consumption and one for inflation, each point a topic and one sentence (3 had the points
-#: only; 2 had them per frequency, weekly and monthly; 1 was one paragraph per frequency).
-#: A file in an older shape is written again.
-FORMAT = 4
+#: Shape of the saved file, and of the prompt behind it.  5: an ``assessment`` paragraph read as an
+#: economist would, judged on seasonally adjusted changes, then one list of points for inflation
+#: and one for consumption, each point a topic and one sentence (4 had a shorter assessment that
+#: quoted figures; 3 had the points only; 2 had them per frequency; 1 was one paragraph per
+#: frequency).  A file in an older shape is written again.
+FORMAT = 5
 #: The series file ``ews.summary`` writes beside ``flags.csv``: every series checked.
 SERIES_NAME = "series_outputs.csv"
 #: A half has at least one point and no more than this many.
 MAX_POINTS = 5
 #: The page's two halves, and the groups of series (``flags.csv``'s ``group``) each one holds.
 THEMES = {
-    "consumption": ("Payments", "Consumer survey"),
     "inflation": ("Inflation", "Food prices"),
+    "consumption": ("Payments", "Consumer survey"),
 }
 #: A group in no theme above is listed under consumption rather than dropped.
 DEFAULT_THEME = "consumption"
@@ -81,19 +83,19 @@ SECTION_NAMES = {
     "up": "Trending up", "down": "Trending down", "regime": "Possible new regime", "outlier": "Outlier to watch",
 }
 
-SYSTEM = """You write the short summary at the top of a dashboard page about Indonesian economic indicators. \
-The readers are analysts who will scan the tables underneath; your summary tells them where to look first.
+SYSTEM = """You write the summary at the top of a dashboard page about Indonesian economic indicators. The readers are \
+analysts and economists; your summary tells them what the indicators add up to and where to look first.
 
-Below your summary the page lists, for the consumption series (payment statistics and Bank Indonesia's consumer \
-survey) and for the inflation series (inflation rates and weekly food prices): series trending up, series trending \
-down, series that may have entered a new regime, and outliers. You are given exactly those rows.
+The page has two halves: inflation (inflation rates and weekly food prices) first, then consumption (payment \
+statistics and Bank Indonesia's consumer survey). Below your summary each half lists series trending up, series \
+trending down, series that may have entered a new regime, and outliers. You are given exactly those rows.
 
 Every row's `change` means the same thing: the actual percentage change of the published figure over the last 12 \
 weeks (weekly series) or 6 months (monthly series); each row's `frequency` says which. `detail` says why the row is \
 in its list.
 
 How the rows were chosen:
-- Trending up or down: a steady move over that window.
+- Trending up or down: a steady move over that window, judged with the seasonal pattern taken out.
 - Possible new regime: the series' behaviour probably changed at the date `detail` gives; `detail` also gives the \
 readings then and now and the percentage move since that date, which is a different figure from `change`.
 - Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years; `detail` gives \
@@ -106,18 +108,29 @@ which is one period's move.
 earlier, or on the previous reading.
 
 You are also given every series that was checked, listed or not, with its latest figures: the latest value, its change \
-on the previous reading, its change over the last 6 months or 12 weeks (`change_over_window`), its change on a year \
-earlier where there is one, and the direction of its trend over that window and over its whole history.
+on the previous reading, `raw_change_over_window` (the change of the published figure over the last 6 months or 12 \
+weeks, seasonal swings included), `seasonally_adjusted_change_over_window` (the underlying move over the same window \
+with the seasonal pattern taken out), its change on a year earlier where there is one, and the direction of its trend \
+over that window and over its whole history.
 
-First write `assessment`: your reading of where the Indonesian economy stands as these indicators show it, in three to \
-five sentences and at most 110 words. Cover household demand and consumption (payments, the consumer survey) and \
-inflation (headline, core and the components, food prices), and how the two fit together. Weigh the whole list of \
-series, not only the listed rows: say whether a signal is broad or narrow (one commodity or many, one survey index or \
-all of them), and say so when indicators point different ways. Interpretation is welcome, but hedge it ("suggests", \
-"points to", "is consistent with") and keep it to what the figures show. Quote only a few figures, the ones that carry \
-the argument. Do not repeat the points below word for word.
+First write `assessment`: one paragraph of five to eight sentences, at most 180 words, in the voice of an economist \
+briefing colleagues on what these indicators, taken together, say about the Indonesian economy right now. It is an \
+argument, not a list of figures:
+- Start with inflation, then household demand, then how the two fit together and what that combination suggests about \
+the economy as a whole.
+- Lead with judgements, plain statements of where things stand (on how strong and how broad price pressure is, and \
+on whether household demand is gaining or losing momentum), and support each with the pattern behind it: how many series move which way, whether a move is broad or confined to a few, \
+whether it is new or long-running, whether it runs against the long-run trend.
+- Reason across indicators: read one series in the light of another (for example, what the price data suggest about \
+demand, or whether what households spend and what they say in the survey agree). Where signals conflict, say so, and \
+say which you give more weight and why.
+- Judge direction on the seasonally adjusted change or the change on a year earlier, never on the raw change over the \
+window alone: the raw change includes seasonal swings and can point the wrong way.
+- Use no more than three figures in the whole paragraph, and only where a figure is the evidence; the points below \
+carry the detail. Name series and describe patterns rather than reciting numbers.
+- Hedge interpretation ("suggests", "points to", "is consistent with").
 
-Then write, for the consumption series and for the inflation series, two to four points about the listed rows, the \
+Then write, for the inflation series and for the consumption series, two to four points about the listed rows, the \
 most important first. A reader should be able to take in each point at a glance:
 - `topic`: one to three words naming what the point is about, such as a commodity, a group of series or a kind of \
 signal ("Chicken", "Chillies", "E-money", "Consumer survey").
@@ -132,8 +145,8 @@ Rules:
 - Use only the data you are given: the points use only the listed rows; the assessment may also use the full list \
 of series. Do not name causes that are not in the data (weather, holidays, policy decisions, world events), do not \
 forecast, and do not give advice or policy recommendations.
-- Copy the digits of every figure exactly as they appear in the rows. Do not round, combine or compute new figures. \
-Write counts and other small numbers as words.
+- Copy the digits of every figure exactly as they appear in what you were given. Do not round, combine or compute new \
+figures. Write counts and other small numbers as words.
 - Give a direction once: either in words or with the sign, never both. Write "fell 11.3%" or "−11.3%", not \
 "fell −11.3%".
 - Write "y/y" as "on a year earlier".
@@ -161,10 +174,11 @@ SCHEMA = {
     "properties": {
         "assessment": {
             "type": "string",
-            "description": "Three to five sentences, at most 110 words: where the economy stands as these indicators show it.",
+            "description": "One paragraph of five to eight sentences, at most 180 words: an economist's reading of what "
+                           "the indicators, taken together, say about the economy, with no more than three figures.",
         },
-        "consumption": {**_POINTS, "description": "Two to four points on the consumption series, most important first."},
         "inflation": {**_POINTS, "description": "Two to four points on the inflation series, most important first."},
+        "consumption": {**_POINTS, "description": "Two to four points on the consumption series, most important first."},
     },
     "required": ["assessment", *THEMES],
     "additionalProperties": False,
@@ -321,7 +335,7 @@ def facts(flags: pd.DataFrame) -> dict[str, list[dict]]:
 def _signed(value: float, unit: str) -> str:
     """A change in the series' own unit: a percentage, or points for indices and rates."""
     if unit == "%":
-        return summary_text.pct(value)
+        return summary_text.pct(value, 2 if abs(value) < 0.1 else 1)
     word = "percentage points" if unit == "pp" else "points"
     return f"{summary_text.pct(value, 2).rstrip('%')} {word}"
 
@@ -356,10 +370,16 @@ def snapshot(series: pd.DataFrame) -> dict[str, list[dict]]:
         span = windows.get(freq, "window")
         if unit == "pp" and pd.notna(start):
             # A rate or a share: the move in percentage points says more than a percent change of a percent.
-            item["change_over_window"] = (f"{_signed(value - float(start), 'pp')} over the {span}, "
-                                          f"from {summary_text.value_text(float(start), unit)}")
+            item["raw_change_over_window"] = (f"{_signed(value - float(start), 'pp')} over the {span}, "
+                                              f"from {summary_text.value_text(float(start), unit)}")
         elif pd.notna(window):
-            item["change_over_window"] = f"{summary_text.pct(float(window))} over the {span}"
+            item["raw_change_over_window"] = f"{summary_text.pct(float(window))} over the {span}"
+        # The raw change can be a seasonal swing (spending peaks around Lebaran and the year end): the
+        # change with the seasonal pattern taken out is the one to judge direction on.
+        adjusted = pd.to_numeric(row.get("sa_change_over_window"), errors="coerce")
+        if pd.notna(adjusted):
+            item["seasonally_adjusted_change_over_window"] = (
+                f"{_signed(float(adjusted), row.get('sa_change_unit', ''))} over the {span}")
         if row.get("high_low_measure") == "year-on-year change":
             yoy = pd.to_numeric(row.get("high_low_latest"), errors="coerce")
             if pd.notna(yoy):
