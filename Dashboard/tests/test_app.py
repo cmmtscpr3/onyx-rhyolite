@@ -169,9 +169,19 @@ def test_province_table_months_can_be_hidden_and_shown_with_buttons():
     at.button_group(key="bps_inflation:provinces:months:2026").set_value(["Nov 2026", "Oct 2026"]).run()
     assert not at.exception, [e.message for e in at.exception]
     assert shown()[:3] == ["Region", "Nov 2026", "Oct 2026"] and len(shown()) == 1 + 2 + 24
-    # The shortcuts set every year at once.
-    at.button(key="bps_inflation:provinces:latest").click().run()
+    # The shortcuts set every year at once: the newest 6, 12, 36 or 60 months, or all of them.
+    assert [b.label for b in at.button if b.key and b.key.startswith("bps_inflation:provinces:")] == [
+        "Last 6 months", "Last 1 year", "Last 3 years", "Last 5 years", "All months",
+    ]
+    at.button(key="bps_inflation:provinces:last:6").click().run()
+    assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun")]]
+    at.button(key="bps_inflation:provinces:last:12").click().run()
     assert shown() == ["Region", *[f"{m} 2026" for m in ("Nov", "Oct", "Sep", "Aug", "Jul", "Jun", "May", "Apr", "Mar", "Feb", "Jan")], "Dec 2025"]
+    # The file starts in January 2024, so three and five years both reach back to its start.
+    for count in (36, 60):
+        at.button(key=f"bps_inflation:provinces:last:{count}").click().run()
+        assert len(shown()) == 1 + 35
+    at.button(key="bps_inflation:provinces:last:6").click().run()
     at.button(key="bps_inflation:provinces:all").click().run()
     assert len(shown()) == 1 + 35
     # With nothing picked the page says so instead of drawing an empty table.

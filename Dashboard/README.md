@@ -74,8 +74,8 @@ provinces by their latest year-on-year rate, one column per month with the
 newest first, and **colours a cell red when the province's inflation rate is
 above the national level for that month, green when it is below, and white
 when it is the same**, with a legend of the three colours above the table. Above the legend, a row of month
-buttons per year hides or shows each month's column with a click, and two shortcuts show
-every month or only the last 12. Values keep BPS's
+buttons per year hides or shows each month's column with a click, and shortcuts show only the last 6
+months, 1 year, 3 years or 5 years, or every month. Values keep BPS's
 two decimals. The offline export, which has no styled table, carries
 the latest month's province ranking as a bar chart in the same colours.
 

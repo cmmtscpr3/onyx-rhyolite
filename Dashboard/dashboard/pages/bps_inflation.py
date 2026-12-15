@@ -23,6 +23,8 @@ KEY = charts.INFLATION_KEY
 ROW_PX = 35
 HEADER_PX = 38
 TABS = ("Overall", "Provinces")
+#: The province table's shortcuts: show only the newest this many months.
+RECENT = {"Last 6 months": 6, "Last 1 year": 12, "Last 3 years": 36, "Last 5 years": 60}
 
 
 def render() -> None:
@@ -91,11 +93,12 @@ def _provinces(inflation: data.Inflation) -> None:
             )
         every = [month for months in by_year.values() for month in months]
         with st.container(horizontal=True):
-            st.button("Show all months", key=f"{KEY}:provinces:all", on_click=_show_months, args=(by_year, every))
-            st.button(
-                "Last 12 months only", key=f"{KEY}:provinces:latest", on_click=_show_months,
-                args=(by_year, charts.province_latest_months(table, 12)),
-            )
+            for label, count in RECENT.items():
+                st.button(
+                    label, key=f"{KEY}:provinces:last:{count}", on_click=_show_months,
+                    args=(by_year, charts.province_latest_months(table, count)),
+                )
+            st.button("All months", key=f"{KEY}:provinces:all", on_click=_show_months, args=(by_year, every))
     if table.empty or table.shape[1] < 2:
         st.info("No province figures in this range.")
         return
