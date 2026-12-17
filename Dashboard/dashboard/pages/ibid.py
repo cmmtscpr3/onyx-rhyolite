@@ -89,16 +89,16 @@ def _category(lots, category: str) -> None:
     # model up moves all four of them to that model.
     every_lot = charts.narrowed(lots, category, top, scope, sold_only=False)
     first, other, third, fourth = st.columns(4)
-    first.metric("Lots", f"{len(subset):,}")
-    other.metric("Distinct plates", f"{subset['plate'].nunique():,}")
+    first.metric("Number of Auctions Held", f"{len(subset):,}")
+    other.metric("Number of distinct license plate of cars sold", f"{subset['plate'].nunique():,}")
     third.metric(
         "Median listed price",
-        f"Rp {subset['price_idr'].median() / 1e6:,.1f} mn" if not subset.empty else "–",
+        f"Rp {subset['price_idr'].median() / 1e6:,.1f} Million" if not subset.empty else "–",
     )
     fourth.metric(
-        "Share sold",
+        "Percentage of cars sold",
         f"{every_lot['sold'].mean():.0%}" if not every_lot.empty else "–",
-        help="The share of all lots in scope that ibid marks Terjual (sold) or prices in orange, whichever lots the bar above keeps.",
+        help="The share of all lots in scope that ibid marks Terjual (sold) or prices are Hagar Terbentuk (Price Formed)",
     )
 
     key = f"{KEY}:{category}:{top.key}:{spec.key}:{scope or 'all'}"
