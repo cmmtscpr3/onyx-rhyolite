@@ -85,20 +85,31 @@ def _category(lots, category: str) -> None:
     top, scope, second, sold_only = _filters(lots, category)
     subset = charts.narrowed(lots, category, top, scope, sold_only=sold_only)
     spec = second if scope else top
-    # The metrics answer for the same lots the charts draw, so opening one
-    # model up moves all four of them to that model.
+    # The statistics count every lot in scope, whichever way the Lots filter
+    # is set: it scopes the charts below, not these.  A brand or model opened
+    # up still narrows them, so they answer for that brand or model.
     every_lot = charts.narrowed(lots, category, top, scope, sold_only=False)
+    sold = every_lot[every_lot["sold"]]
+    noun = "car" if category == "cars" else "motorcycle"
     first, other, third, fourth = st.columns(4)
-    first.metric("Number of Auctions Held", f"{len(subset):,}")
-    other.metric("Number of distinct license plate of cars sold", f"{subset['plate'].nunique():,}")
+    first.metric(
+        "Number of Auctions Held",
+        f"{len(every_lot):,}",
+        help="Every lot in scope, sold or not, including lots whose auction is still to come.",
+    )
+    other.metric(f"Number of unique {noun} plates sold", f"{sold['plate'].nunique():,}")
     third.metric(
-        "Median listed price",
-        f"Rp {subset['price_idr'].median() / 1e6:,.1f} Million" if not subset.empty else "–",
+        "Median Sold Price",
+        f"Rp {sold['price_idr'].median() / 1e6:,.1f} Million" if not sold.empty else "–",
+        help="The median price of the sold lots: the price formed at auction (Harga Terbentuk) where it was verified.",
     )
     fourth.metric(
-        "Percentage of cars sold",
-        f"{every_lot['sold'].mean():.0%}" if not every_lot.empty else "–",
-        help="The share of all lots in scope that ibid marks Terjual (sold) or prices are Hagar Terbentuk (Price Formed)",
+        f"Percentage of {noun}s sold",
+        f"{len(sold) / len(every_lot):.0%}" if not every_lot.empty else "–",
+        help=(
+            "Sold lots as a share of all lots in scope. A lot is sold when its detail page shows a formed price "
+            "(Harga Terbentuk); a lot not yet verified is sold when ibid marks it Terjual or prints its price in orange."
+        ),
     )
 
     key = f"{KEY}:{category}:{top.key}:{spec.key}:{scope or 'all'}"
