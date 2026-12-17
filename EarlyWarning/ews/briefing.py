@@ -150,9 +150,11 @@ def _rate_point(name: str, series: pd.Series, *, when, before, unit_word: str = 
 
 def _dashboard():
     paths.dashboard_importable()
-    from dashboard import charts, data, transform  # noqa: PLC0415 - pandas only; see paths.dashboard_importable
+    # data and transform need pandas only.  Not charts: it loads plotly, which the summary workflow
+    # does not install (EarlyWarning/requirements.txt).
+    from dashboard import data, transform  # noqa: PLC0415 - pandas only; see paths.dashboard_importable
 
-    return charts, data, transform
+    return None, data, transform
 
 
 def inflation_rates() -> dict[str, pd.Series]:
@@ -303,9 +305,9 @@ def _budget_shares() -> dict | None:
 
 def used_car_weeks() -> pd.DataFrame:
     """Cars sold on ibid per auction week, weeks the scrapes covered day by day and that have ended."""
-    charts, data, transform = _dashboard()
+    _, data, transform = _dashboard()
     lots = data.load_lots()
-    weekly = transform.weekly_lots(charts.lots_subset(lots, "cars", sold_only=False))
+    weekly = transform.weekly_lots(lots[lots["category"] == "cars"])
     last_scrape = pd.Timestamp(lots["first_seen"].max()).normalize()
     ended = weekly.index + pd.Timedelta(days=6) < last_scrape
     return weekly[weekly["complete"].astype(bool) & ended]
