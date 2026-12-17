@@ -196,7 +196,9 @@ pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2023-09-04,4
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-01-01,48750,False
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-04-22,58450,False
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-08-05,55150,False
-pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2025-01-06,56250,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2024-12-23,54050,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2025-06-30,61400,False
+pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,PELT,2026-08-24,59000,True
 pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2019-10-21,41300,False
 pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-02-17,56900,False
 pihps.modern.06_bawang_putih,"Garlic, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-04-27,57300,False
@@ -306,10 +308,10 @@ pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian chan
 pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-04-06,32650,False
 pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2022-05-16,32000,False
 pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2025-10-06,31150,False
-pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2026-05-18,30500,False
+pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2026-05-11,30850,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-07-01,37100,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-09-30,22800,False
-pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-15,50800,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-08,56750,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-10,33150,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-05-09,39100,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-07-25,59100,False
@@ -417,7 +419,7 @@ pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-G
 pihps.wholesale.01_beras,"Rice, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-08-12,14350,False
 pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2022-12-19,11650,False
 pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2023-09-25,13400,False
-pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2025-06-30,14700,False
+pihps.wholesale.01_beras,"Rice, wholesale",weekly,PELT,2025-07-07,14800,False
 pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-05-04,22650,False
 pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-09-07,24100,False
 pihps.wholesale.02_daging_ayam,"Chicken, wholesale",weekly,PELT,2020-11-09,28100,False
@@ -452,6 +454,7 @@ pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoin
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-01-22,32950,False
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-04-22,43950,False
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-08-26,21500,False
+pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-08-10,30250,True
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2020-04-06,32950,False
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2020-07-20,28500,False
 pihps.wholesale.05_bawang_merah,"Shallots, wholesale",weekly,PELT,2021-08-30,23450,False
@@ -473,7 +476,7 @@ pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint 
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-07-22,35600,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,39750,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-07-28,32500,False
-pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,35500,True
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-15,34900,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-08-17,31300,True
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2019-03-18,23250,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2020-06-08,22400,False
@@ -495,7 +498,6 @@ pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-03-25,43
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-09-16,30100,False
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-12-30,37400,False
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2026-09-14,53450,True
-pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-05-25,23900,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-10-19,23750,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-07-08,41500,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-11-25,37700,False

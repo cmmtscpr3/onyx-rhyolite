@@ -1,44 +1,44 @@
 {
  "format": 5,
- "flags_digest": "2b6f0b0ed957cc27b309d97a4b99356fcf8467a1962c314883578e1d119cfa8b",
- "series_digest": "7dd5c3a7fc3f4b9472005295a7485f55977695fb1476377ec6d55e9a0f396f8a",
- "generated": "2026-12-15",
+ "flags_digest": "e6176c364a23fad9b3bad4392b6efc170da147e8231e477c03dddad19bf028f5",
+ "series_digest": "efcce6ab7f746688a29553b3be7c2a2412d1e21152c7487589a042810c21e9bb",
+ "generated": "2026-12-17",
  "model": "claude-opus-5-5",
- "assessment": "Price pressure in Indonesia looks weak and narrow. Headline inflation stood at 3.02% in November with no underlying trend over six months, and month-on-month core inflation sank to 0.02%, its lowest since early 2021. That points to little demand-driven pricing. Food is a two-way story: chillies, sugar, rice and cooking oil are rising, but chicken, shallots, garlic and eggs are falling against their long-run trends, so the upside is confined to a few volatile items. Household demand appears to be losing momentum. The consumer survey softened broadly through November, with current conditions, overall expectations, and job and income expectations all falling once seasonal swings are removed. Payments are still growing, led by e-money and credit card volumes. But these figures run only to September, partly reflect long-running adoption, and show e-money growth itself slowing, so the survey deserves more weight. Taken together, subdued core prices and fading confidence are consistent with an economy cooling gently, with soft demand rather than supply setting the tone.",
+ "assessment": "Price pressure in Indonesia looks narrow and confined to food. Headline inflation is steady at 3.02% in Nov 2026 once seasonal swings are removed, and month-to-month core inflation slowed to 0.02%, its lowest since Mar 2021, which points to soft underlying pressure. Food prices are split: rice, sugar, cooking oil and beef rise steadily and chillies sit well above a year earlier, while garlic, shallots and chicken fall against their long-run trends. Household demand appears to be losing momentum. The consumer survey shows current conditions, expectations and job and income expectations all falling after seasonal adjustment, and RTGS value and ATM/debit transaction volume are below a year earlier. Strong e-money and credit card volume growth runs the other way, but it looks more like a long-running shift to digital payments than a spending pickup, and it stops at Sep 2026. I give more weight to the newer survey and to core inflation, which agree. Together they suggest cooling demand, with price risks coming from individual foods rather than broad spending.",
  "inflation": [
   {
    "topic": "Core inflation",
-   "text": "Month-on-month core inflation came in at 0.02% in Nov 2026, its lowest since Mar 2021, after 0.12% in Oct 2026."
+   "text": "Month-to-month core inflation slowed to 0.02% in Nov 2026 from 0.12% in Oct 2026, its lowest since Mar 2021."
   },
   {
-   "topic": "Chillies",
-   "text": "Red chilli in modern markets rose 20.4% over the last 12 weeks; wholesale bird's eye chilli may have entered a new regime, up 69.8% since 20 Jul 2026."
+   "topic": "Bird's eye chilli",
+   "text": "Wholesale and traditional-market prices may have entered a new regime, rising 81.2% since 27 Jul 2026 and 74.2% since 20 Jul 2026 respectively."
   },
   {
-   "topic": "Falling staples",
-   "text": "Wholesale chicken fell 9.4% over the last 12 weeks; chicken, garlic, shallots and modern-market eggs are all trending down against their long-run trends."
+   "topic": "Rice and sugar",
+   "text": "Both trend up at every market level; modern-market sugar jumped 7.2% in the week to 14 Dec 2026, and wholesale rice is 6.1% above a year earlier."
   },
   {
-   "topic": "Administered prices",
-   "text": "Month-on-month administered price inflation may have entered a new regime, easing from 0.37% in Dec 2025 to 0.15% in Nov 2026."
+   "topic": "Falling foods",
+   "text": "Garlic, shallots and chicken are trending down against their long-run rise; modern-market shallots are 17.0% below a year earlier, the lowest since Nov 2023."
   }
  ],
  "consumption": [
   {
    "topic": "Consumer survey",
-   "text": "Current economic conditions (IKE) fell 2.6% over the six months to Nov 2026, newly trending down against its long-run trend, alongside business activity expectations."
-  },
-  {
-   "topic": "E-money values",
-   "text": "E-money transaction value grew 12.5% on a year earlier in Sep 2026, the slowest since May 2020, while top-up value grew only 0.6%."
-  },
-  {
-   "topic": "E-money growth",
-   "text": "E-money instruments may have entered a slower-growth regime since Jan 2026, average monthly growth easing from 1.24% to 0.94% through Sep 2026."
+   "text": "Current economic conditions fell 2.6% over the last 6 months to 109.3 in Nov 2026, newly trending down against its long-run rise, alongside business activity expectations."
   },
   {
    "topic": "RTGS",
-   "text": "RTGS value was 20.3% below a year earlier in Oct 2026, the weakest annual reading since Jul 2023."
+   "text": "RTGS value in Oct 2026 was 20.3% below a year earlier, the weakest reading since Jul 2023."
+  },
+  {
+   "topic": "E-money value",
+   "text": "In Sep 2026, transaction value grew 12.5% on a year earlier, the slowest since May 2020, and top-up value only 0.6%, the slowest since May 2022."
+  },
+  {
+   "topic": "Instrument regimes",
+   "text": "Credit cards in issue may have entered a new regime, falling 3.1% since May 2026, while e-money instrument growth may have slowed since Jan 2026."
   }
  ]
 }
