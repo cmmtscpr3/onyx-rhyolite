@@ -487,3 +487,95 @@ def test_new_figures_for_any_series_call_for_a_new_text(folder, monkeypatch):
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 1     # nothing new
     SERIES.assign(latest_value=SERIES["latest_value"] + 1).to_csv(folder / ai_summary.SERIES_NAME, index=False, lineterminator="\n")
     assert ai_summary.main(["--summary", str(folder)]) == 0 and len(client.calls) == 2     # flags unchanged, series not
+
+
+# ---------------------------------------------------------------------------
+# The Briefing Summary page's toplines
+
+BRIEFING = {
+    "updated": "2026-12-17",
+    "inflation": {"topline": "Headline inflation eased.", "points": [
+        {"text": "Headline inflation (year-on-year) recorded at 3.02% in November 2026, a decrease from October's rate of 3.23%."},
+        {"text": "Food prices in traditional markets, week to 10 Dec 2026: 3 of 10 staples rose, 7 fell.",
+         "subpoints": [{"text": "Bird's eye chilli has risen by 3.8% to Rp 87,550 from Rp 84,350 last week."}]},
+    ]},
+    "consumption": {"topline": "Consumer confidence slipped.", "points": [
+        {"text": "BI's Consumer Confidence Index recorded at 119.7 in November 2026, a decrease from October's 119.9."},
+    ]},
+    "graphs": {
+        "inflation": {"up": [], "down": [dict(series="Chicken, traditional markets", group="Food prices",
+                                                descriptor="10 Dec 2026: Rp 39,550. Trending downward over the last 12 weeks.",
+                                                third_text="−6.7%", third_note="from Rp 42,400 on 17 Sep 2026",
+                                                tags=["against long-run trend"])],
+                      "outlier": [], "regime": []},
+        "consumption": {"up": [], "down": [], "outlier": [], "regime": []},
+    },
+}
+BRIEFING_GOOD = {
+    "inflation": "Price pressures are easing: headline inflation slipped to 3.02% compared with a year earlier, and "
+                 "seven of the ten staples got cheaper in the week to 10 Dec 2026, with chicken down 6.7% over 12 weeks.",
+    "consumption": "Consumers remain upbeat, though confidence dipped slightly to 119.7 in November.",
+}
+
+
+def test_the_briefing_model_sees_the_datapoints_and_the_lists():
+    shown = ai_summary.briefing_facts(BRIEFING)
+    assert list(shown) == ["inflation", "consumption", "background"]
+    food = shown["inflation"]["datapoints"][1]
+    assert food["details"] == ["Bird's eye chilli has risen by 3.8% to Rp 87,550 from Rp 84,350 last week."]
+    assert shown["inflation"]["indicator_lists"]["Trending down"] == [{
+        "series": "Chicken, traditional markets", "group": "Food prices",
+        "finding": "10 Dec 2026: Rp 39,550. Trending downward over the last 12 weeks.",
+        "figure": "−6.7% (from Rp 42,400 on 17 Sep 2026)", "tags": "against long-run trend"}]
+    # The rule-based draft is not shown to the model: it writes from the figures, not from the draft.
+    assert "Headline inflation eased." not in json.dumps(shown)
+
+
+def test_briefing_toplines_with_a_figure_not_in_the_briefing_are_asked_for_again_then_given_up():
+    facts = ai_summary.briefing_facts(BRIEFING)
+    client = FakeClient(_response(BRIEFING_GOOD))
+    toplines, model = ai_summary.generate_briefing(client, facts)
+    assert toplines == BRIEFING_GOOD and model == "claude-opus-5-5"
+    request = client.calls[0][1]
+    assert request["system"] == ai_summary.BRIEFING_SYSTEM
+    assert request["output_config"]["format"]["schema"] == ai_summary.BRIEFING_SCHEMA
+
+    rounded = dict(BRIEFING_GOOD, inflation="Headline inflation slipped to about 3.1%.")
+    client = FakeClient(_response(rounded), _response(BRIEFING_GOOD))
+    assert ai_summary.generate_briefing(client, facts)[0] == BRIEFING_GOOD and len(client.calls) == 2
+    assert "inflation: 3.1" in client.calls[1][1]["messages"][0]["content"]
+    client = FakeClient(_response(rounded), _response(rounded))
+    toplines, reason = ai_summary.generate_briefing(client, facts)
+    assert toplines is None and "figures not found" in reason
+
+
+def test_the_briefing_command_writes_the_toplines_and_calls_once_per_briefing(tmp_path, signed_out, monkeypatch):
+    import anthropic
+
+    (tmp_path / "briefing.json").write_text(json.dumps(BRIEFING), encoding="utf-8")
+    # No credentials: nothing written, and not a failure.
+    assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0
+    assert "ai" not in json.loads((tmp_path / "briefing.json").read_text(encoding="utf-8"))
+
+    client = FakeClient(_response(BRIEFING_GOOD))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
+    assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0
+    written = json.loads((tmp_path / "briefing.json").read_text(encoding="utf-8"))
+    assert written["inflation"]["ai_topline"] == BRIEFING_GOOD["inflation"]
+    assert written["consumption"]["ai_topline"] == BRIEFING_GOOD["consumption"]
+    assert written["inflation"]["topline"] == "Headline inflation eased."       # the draft stays as the fallback
+    assert written["ai"]["model"] == "claude-opus-5-5"
+
+    # The briefing rebuilt with the same figures: the toplines come back from the cache, no call.
+    (tmp_path / "briefing.json").write_text(json.dumps(BRIEFING), encoding="utf-8")
+    assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0 and len(client.calls) == 1
+    assert json.loads((tmp_path / "briefing.json").read_text(encoding="utf-8"))["inflation"]["ai_topline"]
+    # New figures, or --force: a new call.
+    changed = json.loads(json.dumps(BRIEFING))
+    changed["consumption"]["points"][0]["text"] = changed["consumption"]["points"][0]["text"].replace("119.7", "119.5")
+    (tmp_path / "briefing.json").write_text(json.dumps(changed), encoding="utf-8")
+    client.responses.append(_response(dict(BRIEFING_GOOD, consumption="Confidence dipped to 119.5.")))
+    assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0 and len(client.calls) == 2
+    client.responses.append(_response(dict(BRIEFING_GOOD, consumption="Confidence dipped to 119.5.")))
+    assert ai_summary.main(["--summary", str(tmp_path), "--briefing", "--force"]) == 0 and len(client.calls) == 3

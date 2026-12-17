@@ -1,0 +1,694 @@
+"""[Prototype] The Briefing Summary page's content: datapoints and the eight graph lists.
+
+    cd EarlyWarning
+    python -m ews.briefing                      # as of today
+    python -m ews.briefing --today 2026-12-17
+
+Two parts, written to ``EarlyWarning/data/summary/briefing.json``:
+
+**The brief.**  Inflation and consumption, each a topline and one datapoint per
+component, every datapoint the latest figure against the one before it:
+
+* inflation -- headline, core, volatile food and administered prices, each
+  year-on-year (this month's year-on-year rate against last month's), and food
+  prices: every staple in traditional markets, week on week, largest rise first;
+* consumption -- BI's consumer confidence index (month on month), the household
+  budget shares of the consumer survey (consumption, saving and loan instalments as
+  shares of income, month on month), household consumption (real growth, both
+  year-on-year and quarter-on-quarter) and used-car sales (lots sold on ibid, week
+  on week).
+
+A figure that is the highest or lowest in at least two years is flagged.  The
+toplines are drafted from the datapoints by rule; an AI-written topline can
+replace them later.
+
+**The graphs.**  For each theme, the series trending up, trending down, the
+outliers and the possible new regimes (probability above 90% only), found by the
+same checks as ``ews.summary`` (``ews.summary.analyse``) over the last 6 months
+(monthly series), 12 weeks (weekly) or 8 quarters (quarterly).  Inflation: the
+four year-on-year rates and the staple food prices.  Consumption: BI's consumer
+confidence index and real household consumption growth; used-car sales are in
+the brief only, their history being too short for the checks.  Each row carries
+its small chart, a third column that depends on the list (the change over the
+window; the flagged level or change; the new regime's median) and the current
+level.  Rows are grouped (inflation rates, then food prices) and sorted within
+each group by the size of the change.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import paths
+from . import summary as checks
+
+OUT_FILE = "briefing.json"
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+               "October", "November", "December")
+#: A figure is a new high or low when nothing at least as high (or as low) came in this many years.
+HIGH_LOW_YEARS = checks.HIGH_LOW_YEARS
+#: Food prices are quoted for traditional markets, the national average.
+FOOD_MARKET = "Traditional Market"
+FOOD_NAMES = {
+    "Beras": "Rice", "Daging Ayam": "Chicken", "Daging Sapi": "Beef", "Telur Ayam": "Eggs",
+    "Bawang Merah": "Shallots", "Bawang Putih": "Garlic", "Cabai Merah": "Red chilli",
+    "Cabai Rawit": "Bird's eye chilli", "Minyak Goreng": "Cooking oil", "Gula Pasir": "Sugar",
+}
+#: Staples named in the plural, which take "have risen".
+PLURAL = {"Shallots", "Eggs"}
+INFLATION_KINDS = {
+    "headline": "Headline inflation",
+    "core": "Core inflation",
+    "volatile": "Volatile food inflation",
+    "administered": "Administered price inflation",
+}
+SECTIONS = {
+    "up": "Indicators Trending Upwards",
+    "down": "Indicators Trending Downwards",
+    "outlier": "Outliers to Watch",
+    "regime": "Possible New Regimes",
+}
+MINUS = "\u2212"
+
+
+# ---------------------------------------------------------------------------
+# Wording
+
+
+def _month(ts) -> str:
+    ts = pd.Timestamp(ts)
+    return f"{MONTH_NAMES[ts.month - 1]} {ts.year}"
+
+
+def _quarter(ts) -> str:
+    ts = pd.Timestamp(ts)
+    return f"Q{(ts.month - 1) // 3 + 1} {ts.year}"
+
+
+def _day(ts) -> str:
+    ts = pd.Timestamp(ts)
+    return f"{ts.day} {MONTH_NAMES[ts.month - 1][:3]} {ts.year}"
+
+
+def _rupiah(v: float) -> str:
+    return f"Rp {v:,.0f}"
+
+
+def _signed(v: float, unit: str = "%", dp: int = 1) -> str:
+    sign = "+" if v > 0 else MINUS if v < 0 else ""
+    return f"{sign}{abs(v):,.{dp}f}{unit}"
+
+
+def new_high_low(series: pd.Series, years: int = HIGH_LOW_YEARS, when=lambda ts: f"{ts:%b %Y}") -> str:
+    """``"the highest since Mar 2024"``, ``"the lowest on record (since Jan 2010)"``, or ``""``.
+
+    The latest value is a new high (low) when nothing at least as high (low) came in the last
+    ``years`` years.  A series with less than that much history is never flagged.
+    """
+    s = series.dropna()
+    if len(s) < 3 or (s.index[-1] - s.index[0]).days < years * 365:
+        return ""
+    latest, earlier = s.iloc[-1], s.iloc[:-1]
+    for word, beyond in (("highest", earlier[earlier >= latest]), ("lowest", earlier[earlier <= latest])):
+        if beyond.empty:
+            return f"the {word} on record (since {when(s.index[0])})"
+        if (s.index[-1] - beyond.index[-1]).days >= years * 365:
+            return f"the {word} since {when(beyond.index[-1])}"
+    return ""
+
+
+def _with_flag(text: str, flag: str) -> str:
+    return f"{text} This is {flag}." if flag else text
+
+
+def _rate_point(name: str, series: pd.Series, *, when, before, unit_word: str = "rate") -> dict:
+    """A rate against the one before: "<name> recorded at x% in <when>, which rose/fell from <before>'s rate of y%"."""
+    s = series.dropna()
+    latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+    now, then = when(s.index[-1]), before(s.index[-2])
+    if round(latest, 2) == round(previous, 2):
+        text = f"{name} recorded at {latest:.2f}% in {now}, no change from {then}'s {unit_word}."
+    else:
+        verb = "an increase" if latest > previous else "a decrease"
+        text = f"{name} recorded at {latest:.2f}% in {now}, {verb} from {then}'s {unit_word} of {previous:.2f}%."
+    flag = new_high_low(s)
+    return dict(text=_with_flag(text, flag), flag=flag, latest=latest, previous=previous, date=str(s.index[-1].date()))
+
+
+# ---------------------------------------------------------------------------
+# The brief
+
+
+def _dashboard():
+    paths.dashboard_importable()
+    from dashboard import charts, data, transform  # noqa: PLC0415 - pandas only; see paths.dashboard_importable
+
+    return charts, data, transform
+
+
+def inflation_rates() -> dict[str, pd.Series]:
+    """Headline year-on-year as BPS publishes it; the components compounded from BI's monthly rates."""
+    _, data, transform = _dashboard()
+    inflation = data.load_bps_inflation()
+    rates = {"headline": inflation.national["yoy"].dropna().astype(float)}
+    for kind in ("core", "volatile", "administered"):
+        if kind in inflation.components.columns:
+            monthly = inflation.components[kind].dropna().astype(float)
+            rates[kind] = transform.year_on_year(monthly).dropna()
+    return rates
+
+
+def food_prices() -> dict[str, pd.Series]:
+    """Each staple's weekly price in traditional markets, national average, by its English name."""
+    _, data, _ = _dashboard()
+    pihps = data.load_pihps()
+    chosen = pihps[(pihps["market"] == FOOD_MARKET) & (pihps["level"] == 1)]
+    out = {}
+    for commodity, g in chosen.groupby("commodity"):
+        out[FOOD_NAMES.get(commodity, commodity)] = g.set_index("week")["price"].astype(float).sort_index()
+    return out
+
+
+def _food_point(prices: dict[str, pd.Series]) -> dict:
+    rows = []
+    for name, s in prices.items():
+        s = s.dropna()
+        latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+        change = (latest / previous - 1) * 100
+        if latest == previous:
+            text = f"{name} stayed at {_rupiah(latest)}, no change from last week."
+        else:
+            verb = "risen" if latest > previous else "fallen"
+            have = "have" if name in PLURAL else "has"
+            text = f"{name} {have} {verb} by {abs(change):.1f}% to {_rupiah(latest)} from {_rupiah(previous)} last week."
+        flag = new_high_low(s)
+        rows.append(dict(name=name, change=round(change, 2), text=_with_flag(text, flag), flag=flag,
+                         date=str(s.index[-1].date())))
+    rows.sort(key=lambda r: -r["change"])
+    week = max(r["date"] for r in rows)
+    up = sum(r["change"] > 0 for r in rows)
+    down = sum(r["change"] < 0 for r in rows)
+    flat = len(rows) - up - down
+    text = (f"Food prices in traditional markets, week to {_day(week)}: {up} of {len(rows)} staples rose, "
+            f"{down} fell" + (f" and {flat} were unchanged." if flat else "."))
+    return dict(text=text, flag="", subpoints=rows, date=week, up=up, down=down)
+
+
+def _consumer_confidence() -> dict | None:
+    _, data, _ = _dashboard()
+    series = data.load_series()
+    s = series[series["series_id"] == "bi_consumer_survey.ikk"].set_index("ref_date")["value"].dropna().astype(float)
+    if len(s) < 2:
+        return None
+    latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+    now, then = _month(s.index[-1]), MONTH_NAMES[s.index[-2].month - 1]
+    if latest == previous:
+        text = f"BI's Consumer Confidence Index recorded at {latest:.1f} in {now}, no change from {then}."
+    else:
+        verb = "an increase" if latest > previous else "a decrease"
+        text = f"BI's Consumer Confidence Index recorded at {latest:.1f} in {now}, {verb} from {then}'s {previous:.1f}."
+    flag = new_high_low(s)
+    return dict(text=_with_flag(text, flag), flag=flag, latest=latest, previous=previous, date=str(s.index[-1].date()))
+
+
+#: Quarterly growth both ways: q/q against the quarter before (immediate momentum), y/y against the
+#: same quarter a year earlier (the longer trend).  The value is the lag in quarters.
+QUARTERLY_GROWTH = {"y/y": 4, "q/q": 1}
+QUARTERLY_LABEL = {"y/y": "Year-on-year (y/y)", "q/q": "Quarter-on-quarter (q/q)"}
+
+
+def quarterly_growth(series_id: str, lag: int) -> pd.Series:
+    """Growth of a quarterly SEKI level over ``lag`` quarters, in percent."""
+    _, data, _ = _dashboard()
+    series = data.load_series()
+    level = series[series["series_id"] == series_id].set_index("ref_date")["value"].dropna().astype(float).sort_index()
+    return ((level / level.shift(lag) - 1) * 100).dropna()
+
+
+def household_growth(lag: int = 4) -> pd.Series:
+    """Real household consumption growth by quarter: y/y (lag 4) or q/q (lag 1)."""
+    return quarterly_growth("bi_seki.gdp_expenditure_constant.household_consumption", lag)
+
+
+def _compared_quarters(ts, measure: str) -> str:
+    """'Q3 2026 vs. Q2 2026' for q/q, 'Q3 2026 vs. Q3 2025' for y/y."""
+    ts = pd.Timestamp(ts)
+    return f"{_quarter(ts)} vs. {_quarter(ts - pd.DateOffset(months=3 * QUARTERLY_GROWTH[measure]))}"
+
+
+def _household() -> dict | None:
+    growth = {measure: household_growth(lag) for measure, lag in QUARTERLY_GROWTH.items()}
+    if any(len(s) < 2 for s in growth.values()):
+        return None
+    subpoints = []
+    for measure, s in growth.items():
+        latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+        head = f"{QUARTERLY_LABEL[measure]}, {_compared_quarters(s.index[-1], measure)}: {_pct2(latest)}"
+        if round(latest, 2) == round(previous, 2):
+            text = f"{head}, no change from {_quarter(s.index[-2])}'s {measure} growth."
+        else:
+            verb = "an increase" if latest > previous else "a decrease"
+            text = f"{head}, {verb} from {_quarter(s.index[-2])}'s {measure} growth of {_pct2(previous)}."
+        flag = new_high_low(s, when=_quarter)
+        subpoints.append(dict(measure=measure, text=_with_flag(text, flag), flag=flag, latest=latest, previous=previous))
+    yy, qq = growth["y/y"], growth["q/q"]
+    text = (f"Quarterly household consumption growth (real) in {_quarter(yy.index[-1])}: "
+            f"{_pct2(yy.iloc[-1])} y/y and {_pct2(qq.iloc[-1])} q/q.")
+    return dict(text=text, subpoints=subpoints, latest=float(yy.iloc[-1]), previous=float(yy.iloc[-2]),
+                qq=float(qq.iloc[-1]), date=str(yy.index[-1].date()))
+
+
+def budget_shares() -> dict[str, pd.Series]:
+    """BI consumer survey: the shares of income spent on consumption, saved and paid in loan instalments
+    (all respondents), monthly, in percent."""
+    _, data, _ = _dashboard()
+    series = data.load_series()
+    out = {}
+    for key in BUDGET_SHARES:
+        v = series[series["series_id"] == f"bi_consumer_survey.expenditure_share.{key}"]
+        out[key] = v.set_index("ref_date")["value"].dropna().astype(float).sort_index()
+    return out
+
+
+def _budget_shares() -> dict | None:
+    shares = {key: s for key, s in budget_shares().items() if len(s) >= 2}
+    if not shares:
+        return None
+    subpoints = []
+    for key, s in shares.items():
+        latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+        now, then = _month(s.index[-1]), MONTH_NAMES[s.index[-2].month - 1]
+        name = BUDGET_SHARES[key]
+        if round(latest, 1) == round(previous, 1):
+            text = f"{name} recorded at {latest:.1f}% in {now}, no change from {then}."
+        else:
+            verb = "an increase" if latest > previous else "a decrease"
+            text = f"{name} recorded at {latest:.1f}% in {now}, {verb} from {then}'s {previous:.1f}%."
+        flag = new_high_low(s)
+        subpoints.append(dict(name=name, text=_with_flag(text, flag), flag=flag, latest=latest, previous=previous))
+    first = next(iter(shares.values()))
+    parts = ", ".join(f"{BUDGET_SHARE_WORDS[key]} {float(s.iloc[-1]):.1f}%" for key, s in shares.items())
+    text = f"Household budget shares (share of income, all respondents) in {_month(first.index[-1])}: {parts}."
+    return dict(text=text, subpoints=subpoints, date=str(first.index[-1].date()))
+
+
+def used_car_weeks() -> pd.DataFrame:
+    """Cars sold on ibid per auction week, weeks the scrapes covered day by day and that have ended."""
+    charts, data, transform = _dashboard()
+    lots = data.load_lots()
+    weekly = transform.weekly_lots(charts.lots_subset(lots, "cars", sold_only=False))
+    last_scrape = pd.Timestamp(lots["first_seen"].max()).normalize()
+    ended = weekly.index + pd.Timedelta(days=6) < last_scrape
+    return weekly[weekly["complete"].astype(bool) & ended]
+
+
+def _used_cars() -> dict | None:
+    weeks = used_car_weeks()
+    if len(weeks) < 2:
+        return None
+    latest, previous = int(weeks["sold"].iloc[-1]), int(weeks["sold"].iloc[-2])
+    now, then = _day(weeks.index[-1]), _day(weeks.index[-2])
+    if latest == previous:
+        text = f"Sales of used cars on ibid recorded at {latest:,} lots sold in the week of {now}, no change from the week before."
+    else:
+        change = (latest / previous - 1) * 100 if previous else float("nan")
+        verb = "an increase" if latest > previous else "a decrease"
+        text = (f"Sales of used cars on ibid recorded at {latest:,} lots sold in the week of {now}, {verb} of "
+                f"{abs(change):.0f}% from {previous:,} in the week of {then}.")
+    flag = new_high_low(weeks["sold"].astype(float))
+    return dict(text=_with_flag(text, flag), flag=flag, latest=latest, previous=previous, date=str(weeks.index[-1].date()))
+
+
+def _direction(latest: float, previous: float, up: str, down: str, same: str) -> str:
+    return up if latest > previous else down if latest < previous else same
+
+
+def inflation_brief() -> dict:
+    rates = inflation_rates()
+    points = []
+    for kind, name in INFLATION_KINDS.items():
+        if kind in rates and len(rates[kind]) >= 2:
+            points.append(dict(component=name, **_rate_point(
+                f"{name} (year-on-year)", rates[kind], when=_month, before=lambda ts: MONTH_NAMES[ts.month - 1])))
+    food = _food_point(food_prices())
+    points.append(dict(component="Food prices", **food))
+    head = points[0]
+    others = {p["component"]: p for p in points[1:-1]}
+    topline = (
+        f"Headline inflation {_direction(head['latest'], head['previous'], 'rose', 'eased', 'held')} to "
+        f"{head['latest']:.2f}% year-on-year in {_month(head['date'])}"
+        f" from {head['previous']:.2f}%"
+        + "".join(
+            f"{', with ' if i == 0 else ' and ' if i == len(others) - 1 else ', '}"
+            f"{name.split(' inflation')[0].lower()} at {p['latest']:.2f}%"
+            for i, (name, p) in enumerate(others.items())
+        )
+        + f". In the week to {_day(food['date'])}, {food['up']} of {len(food['subpoints'])} staple food prices rose"
+        + (f", led by {food['subpoints'][0]['name'].lower()} ({_signed(food['subpoints'][0]['change'])})."
+           if food["up"] else ".")
+    )
+    return dict(topline=topline, points=points)
+
+
+def consumption_brief() -> dict:
+    points = []
+    confidence = _consumer_confidence()
+    shares = _budget_shares()
+    household = _household()
+    cars = _used_cars()
+    if confidence:
+        points.append(dict(component="BI Consumer Confidence Index", **confidence))
+    if shares:
+        points.append(dict(component="Household budget shares", **shares))
+    if household:
+        points.append(dict(component="Household consumption", **household))
+    if cars:
+        points.append(dict(component="Sales of used automobiles", **cars))
+    parts = []
+    if confidence:
+        parts.append(f"Consumer confidence {_direction(confidence['latest'], confidence['previous'], 'rose', 'slipped', 'held')} "
+                     f"to {confidence['latest']:.1f} in {_month(confidence['date'])} from {confidence['previous']:.1f}")
+    if shares:
+        spent = next((sub for sub in shares["subpoints"] if sub["name"] == BUDGET_SHARES["consumption"]), None)
+        if spent:
+            parts.append(f"the share of income households spend {_direction(spent['latest'], spent['previous'], 'rose', 'fell', 'held')} "
+                         f"to {spent['latest']:.1f}% from {spent['previous']:.1f}%")
+    if household:
+        parts.append(f"quarterly household consumption grew {household['latest']:.2f}% y/y in {_quarter(household['date'])}, "
+                     f"{_direction(household['latest'], household['previous'], 'up', 'down', 'unchanged')} from "
+                     f"{household['previous']:.2f}% the quarter before, and "
+                     + (f"grew {household['qq']:.2f}% q/q" if household["qq"] >= 0 else f"contracted {-household['qq']:.2f}% q/q"))
+    if cars:
+        parts.append(f"used-car sales on ibid {_direction(cars['latest'], cars['previous'], 'rose', 'fell', 'held')} to "
+                     f"{cars['latest']:,} lots in the week of {_day(cars['date'])} from {cars['previous']:,}")
+    topline = "; ".join(parts) + "." if parts else ""
+    return dict(topline=topline[:1].upper() + topline[1:], points=points)
+
+
+# ---------------------------------------------------------------------------
+# The graphs
+
+
+def _items_inflation() -> list:
+    items = []
+    for kind, s in inflation_rates().items():
+        items.append(checks.Item(id=f"inflation.{kind}_yoy", name=f"{INFLATION_KINDS[kind]}, year-on-year",
+                                 group="Inflation", freq="monthly", kind="level", unit="pp", x=s, value=s))
+    for name, s in food_prices().items():
+        s = s[s > 0].dropna()
+        # PIHPS restarts its weeks on 1 January each year, so the dates drift off one weekly grid.
+        # The checks need a regular grid: each date is moved to the nearest week on the latest
+        # week's grid, and where two land on one week the later reading is kept.
+        steps = np.round((s.index[-1] - s.index).days / 7).astype(int)
+        s = s.groupby(s.index[-1] - pd.to_timedelta(steps * 7, unit="D")).last().sort_index()
+        items.append(checks.Item(id=f"food.{name}", name=f"{name}, traditional markets", group="Food prices",
+                                 freq="weekly", kind="log", unit="IDR per kg", x=np.log(s), value=s))
+    return items
+
+
+def _items_consumption(today: dt.date) -> list:
+    """The consumption series, named as the dashboard's Consumer Survey and SEKI pages name them:
+
+    * BI consumer survey, confidence indices -- IKK and its components, monthly levels;
+    * BI consumer survey, household budget shares -- the shares of income spent on consumption, saved
+      and paid in loan instalments (all respondents), monthly, in percent;
+    * SEKI national accounts -- GDP and household consumption at current and at constant prices,
+      quarterly, as year-on-year growth.
+
+    Used-car sales are reported in the brief only: the ibid history is too short for the checks."""
+    _, data, _ = _dashboard()
+    from dashboard import catalogue  # noqa: PLC0415 - plain dataclasses
+
+    series = data.load_series()
+
+    def values(series_id: str) -> pd.Series:
+        v = series[series["series_id"] == series_id].set_index("ref_date")["value"].dropna().astype(float)
+        return v.sort_index()
+
+    items = []
+    confidence = catalogue.CONSUMER_SURVEY[0]
+    for series_id in confidence.series:
+        v = values(series_id)
+        if len(v):
+            # The survey was not published for Apr-Jul 2020: filled on a straight line so the grid is regular.
+            v = v.asfreq("MS").interpolate(limit_area="inside")
+            items.append(checks.Item(id=series_id, name=confidence.labels[series_id], group="Confidence indices",
+                                     freq="monthly", kind="level", unit="pts", x=v, value=v))
+    for key, name in BUDGET_SHARES.items():
+        v = values(f"bi_consumer_survey.expenditure_share.{key}")
+        if len(v):
+            v = v.asfreq("MS").interpolate(limit_area="inside")
+            items.append(checks.Item(id=f"bi_consumer_survey.expenditure_share.{key}", name=name,
+                                     group="Household budget shares", freq="monthly", kind="level", unit="pp",
+                                     x=v, value=v))
+    for prices in ("constant", "current"):
+        for key in ("gdp", "household_consumption"):
+            for measure, lag in QUARTERLY_GROWTH.items():
+                # Quarterly figures, not annual GDP growth: q/q against the quarter before, y/y against
+                # the same quarter a year earlier.
+                growth = quarterly_growth(f"bi_seki.gdp_expenditure_{prices}.{key}", lag)
+                if len(growth):
+                    label = "GDP" if key == "gdp" else catalogue.GDP_LABELS[key].lower()
+                    items.append(checks.Item(
+                        id=f"bi_seki.{prices}.{key}.{measure}", name=f"Quarterly {label} growth, {prices} prices ({measure})",
+                        group="SEKI national accounts", freq="quarterly", kind="level", unit="pp", x=growth, value=growth))
+    return items
+
+
+def _pct2(v: float) -> str:
+    """'5.04%', and '−0.57%' with a true minus sign, as the other figures on the page."""
+    return f"{v:.2f}%".replace("-", "\u2212")
+
+
+def _value(v: float, unit: str) -> str:
+    if unit == "pp":
+        return _pct2(v)
+    if unit == "IDR per kg":
+        return _rupiah(v)
+    if unit == "pts":
+        return f"{v:,.1f}"
+    return f"{checks._num(v)} {unit}"
+
+
+def _change(v: float, unit: str) -> str:
+    """A change: in percentage points for a rate, in percent otherwise."""
+    return _signed(v, " pp", 2) if unit == "pp" else _signed(v)
+
+
+def _on(ts, freq: str) -> str:
+    """'on 17 Sep 2026' for a weekly date, 'in May 2026' for a month."""
+    return f"on {checks._as_of(ts, freq)}" if freq == "weekly" else f"in {checks._as_of(ts, freq)}"
+
+
+def _moved(change: float, start: float, then: str, unit: str, rate: bool = True) -> str:
+    """'The indicator increased by 2.3% from Rp 19,650 on 17 Sep 2026.'"""
+    if change == 0:
+        return f"The indicator is unchanged from {_value(start, unit)} {then}."
+    size = _change(abs(change), unit if rate else "%").lstrip("+")
+    return f"The indicator {'increased' if change > 0 else 'decreased'} by {size} from {_value(start, unit)} {then}."
+
+
+def _year_ago(value: pd.Series, item) -> tuple[float, pd.Timestamp | None]:
+    """The reading a year before the latest: the same month, or 52 weeks back."""
+    at = value.index[-1] - (pd.DateOffset(years=1) if item.freq == "monthly" else pd.Timedelta(weeks=52))
+    if at in value.index and pd.notna(value[at]):
+        return float(value[at]), at
+    return float("nan"), None
+
+
+def _year_change(value: pd.Series, item) -> float | None:
+    ago, at = _year_ago(value, item)
+    if at is None or not ago:
+        return None
+    latest = float(value.iloc[-1])
+    return latest - ago if item.unit == "pp" else (latest / ago - 1) * 100
+
+
+def _extreme_tag(extreme: str) -> str:
+    """'lowest year-on-year change since Dec 2023' -> 'lowest y-o-y change since Dec 2023'."""
+    return extreme.replace("year-on-year", "y-o-y")
+
+
+def _graph_row(a, section: str) -> dict | None:
+    item = a.item
+    s = checks.SETTINGS[item.freq]
+    value = item.value.astype(float)
+    latest = float(value.iloc[-1])
+    window = f"{s.trend} {s.period}s"
+    measure = item.id.rsplit(".", 1)[-1]
+    when = (_compared_quarters(value.index[-1], measure) if measure in QUARTERLY_GROWTH
+            else checks._as_of(value.index[-1], item.freq))
+    chart = checks._chart(value, s.trend + 1, s)
+    mark = 0
+    if section in ("up", "down"):
+        start = float(value.iloc[-s.trend - 1])
+        then = _on(value.index[-s.trend - 1], item.freq)
+        third = latest - start if item.unit == "pp" else (latest / start - 1) * 100
+        third_text = _change(third, item.unit)
+        third_note = f"from {_value(start, item.unit)} {then}"
+        word = "upward" if section == "up" else "downward"
+        descriptor = f"Trending {word} over the last {window}. " + _moved(third, start, then, item.unit)
+        rank = abs(third)
+        tags = (["newly trending"] if a.trend["new"] else []) + (["against long-run trend"] if a.trend["against_long_run"] else [])
+    elif section == "outlier":
+        o = a.outlier
+        tags = []
+        if o["sharp"]:
+            # The flag is on the latest change.
+            prev = float(value.iloc[-2])
+            third = latest - prev if item.kind != "log" and item.unit == "pp" else (latest / prev - 1) * 100
+            third_text = _change(third, item.unit)
+            third_note = f"change in the latest {s.period}"
+            rank = abs(third)
+            direction = "rise" if third > 0 else "fall"
+            descriptor = (f"Outlier in its change: an unusually sharp one-{s.period} {direction} of {third_text}, "
+                          f"{abs(o['z']):.1f} robust standard deviations from its usual {s.period}ly change.")
+            tags.append(f"sharp {s.period}ly {direction}")
+            mark = len(chart) - 2
+            if o["extreme"]:
+                descriptor += f" Also the {o['extreme']}."
+        else:
+            extreme = o["extreme"]
+            if o["measure_name"] == "level":
+                third, third_text, third_note = latest, _value(latest, item.unit), "current level"
+                # 'highest level since Q1 2023' -> 'highest since Q1 2023': the reading itself, a level or a rate.
+                extreme = extreme.replace(" level", "")
+                descriptor = f"Outlier in its {'rate' if item.unit == 'pp' else 'level'}: the {extreme}."
+                rank = abs(_year_change(value, item) or 0.0)
+                tags.append(_extreme_tag(extreme))
+            else:
+                third = float(o["latest"])
+                third_text, third_note = _signed(third), "change on a year earlier"
+                descriptor = f"Outlier in its year-on-year change: {_signed(third)}, the {extreme}."
+                rank = abs(third)
+                tags.append(_extreme_tag(extreme))
+            mark = len(chart) - 1
+    else:
+        r = a.regime
+        since = value[value.index >= r["start"]]
+        before = value[value.index < r["start"]].iloc[-r["periods"]:]
+        third = float(since.median())
+        third_text = _value(third, item.unit)
+        third_note = f"median since {checks._as_of(r['start'], item.freq)}"
+        descriptor = (f"Possible new regime since {checks._as_of(r['start'], item.freq)}: "
+                      f"median {_value(third, item.unit)} since then")
+        rank = 0.0
+        if len(before):
+            was = float(before.median())
+            shift = third - was if item.unit == "pp" else (third / was - 1) * 100
+            third_note += f", against {_value(was, item.unit)} before"
+            descriptor += (f", {'up' if shift > 0 else 'down'} {_change(abs(shift), item.unit).lstrip('+')} from "
+                           f"a median of {_value(was, item.unit)} over the same span before.")
+            rank = abs(shift)
+        else:
+            descriptor += "."
+        tags = []
+        mark = int(chart.index.get_indexer([pd.Timestamp(r["start"])])[0])
+    return dict(
+        section=section, series_id=item.id, series=item.name, group=item.group, period=s.period, window=window,
+        current=f"{when}: {_value(latest, item.unit)}", current_value=_value(latest, item.unit),
+        descriptor=f"{when}: {_value(latest, item.unit)}. {descriptor}", tags=tags,
+        third=round(float(third), 4), third_text=third_text, third_note=third_note, rank=round(float(rank), 4),
+        spark=";".join("" if pd.isna(v) else f"{v:.6g}" for v in chart), spark_end=str(chart.index[-1].date()),
+        spark_mark=mark, spark_unit=item.unit, spark_what="level",
+    )
+
+
+def _level_moved(a) -> bool:
+    """A new regime only if the median since its start differs from the median over the same span before."""
+    value = a.item.value.astype(float)
+    r = a.regime
+    since = value[value.index >= r["start"]]
+    before = value[value.index < r["start"]].iloc[-r["periods"]:]
+    return not len(before) or not np.isclose(since.median(), before.median())
+
+
+#: The order the groups of series take within each graph list.
+GROUP_ORDER = ["Inflation", "Food prices", "Confidence indices", "Household budget shares", "SEKI national accounts"]
+#: The household budget shares analysed: all respondents, by what the income goes to.
+BUDGET_SHARES = {"consumption": "Consumption share of income", "saving": "Saving share of income",
+                 "loan_instalment": "Loan instalment share of income"}
+BUDGET_SHARE_WORDS = {"consumption": "consumption", "saving": "saving", "loan_instalment": "loan instalments"}
+#: A possible new regime is listed only when its probability is above this.
+REGIME_PROBABILITY = 0.90
+
+
+def _group_rank(group: str) -> int:
+    return GROUP_ORDER.index(group) if group in GROUP_ORDER else len(GROUP_ORDER)
+
+
+def graphs(items: list) -> dict[str, list[dict]]:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        analyses = [checks.analyse(item) for item in items]
+    lists: dict[str, list] = {section: [] for section in SECTIONS}
+    for a in analyses:
+        if a.trend:
+            lists[a.trend["side"]].append(_graph_row(a, a.trend["side"]))
+        if a.outlier:
+            lists["outlier"].append(_graph_row(a, "outlier"))
+        if a.regime and a.regime["probability"] > REGIME_PROBABILITY and _level_moved(a):
+            lists["regime"].append(_graph_row(a, "regime"))
+    for rows in lists.values():
+        # Like series together (inflation rates, then food prices; the consumer survey, then payments),
+        # and within each group the biggest change first.
+        rows.sort(key=lambda r: (_group_rank(r["group"]), -r["rank"], r["series_id"]))
+    # The series checked, for a list that comes out empty, and the chart window of each frequency.
+    lists["checked"] = [dict(series=a.item.name, group=a.item.group,
+                             window=f"{checks.SETTINGS[a.item.freq].trend} {checks.SETTINGS[a.item.freq].period}s")
+                        for a in sorted(analyses, key=lambda a: (_group_rank(a.item.group), a.item.name))]
+    return lists
+
+
+def build(today: dt.date) -> dict:
+    return dict(
+        updated=str(today),
+        inflation=inflation_brief(),
+        consumption=consumption_brief(),
+        graphs=dict(inflation=graphs(_items_inflation()), consumption=graphs(_items_consumption(today))),
+    )
+
+
+def _clean(obj):
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    if isinstance(obj, dict):
+        return {k: _clean(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_clean(v) for v in obj]
+    if isinstance(obj, (np.floating, np.integer)):
+        return _clean(obj.item())
+    return obj
+
+
+def write(briefing: dict, out: Path) -> Path:
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / OUT_FILE
+    path.write_text(json.dumps(_clean(briefing), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
+    parser.add_argument("--out", type=Path, default=paths.SUMMARY_OUT)
+    args = parser.parse_args(argv)
+    briefing = build(args.today)
+    path = write(briefing, args.out)
+    for theme, lists in briefing["graphs"].items():
+        print(f"{theme}: " + ", ".join(f"{k} {len(v)}" for k, v in lists.items()))
+    print(f"Written: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

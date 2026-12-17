@@ -73,6 +73,8 @@ class Settings:
 SETTINGS = {
     "monthly": Settings(period="month", stl_period=12, trend=6, regime=12, history=24, grid="MS"),
     "weekly": Settings(period="week", stl_period=52, trend=12, regime=26, history=104, grid="7D"),
+    # Household consumption (SEKI GDP by expenditure): two years of quarters for a trend.
+    "quarterly": Settings(period="quarter", stl_period=4, trend=8, regime=8, history=20, grid="QS"),
 }
 #: Regimes read off the run-length probabilities: a start within 2 periods counts as the same start.
 BOCD_TOL, BOCD_THRESHOLD, BOCD_HOLD = 2, 0.5, 8
@@ -363,7 +365,7 @@ def analyse(item: Item) -> Analysis:
     sharp = bool(abs(z) >= SHARP_MOVE_SD)
     # 3b  high / low: on the year-on-year change for series in logs, on the level otherwise
     if kind == "log":
-        year_ago = x.reindex(x.index - (pd.DateOffset(years=1) if item.freq == "monthly" else pd.Timedelta(weeks=52)))
+        year_ago = x.reindex(x.index - (pd.Timedelta(weeks=52) if item.freq == "weekly" else pd.DateOffset(years=1)))
         year_ago.index = x.index
         measure, measure_name = (np.expm1(x - year_ago) * 100).dropna(), "year-on-year change"
     else:
@@ -375,7 +377,7 @@ def analyse(item: Item) -> Analysis:
         for word, beyond in (("highest", as_high), ("lowest", as_low)):
             since = beyond.index[-1] if len(beyond) else measure.index[0]
             if (measure.index[-1] - since).days >= HIGH_LOW_YEARS * 365:
-                extreme = f"{word} {measure_name} since {since.strftime('%b %Y')}" if len(beyond) else f"{word} {measure_name} on file"
+                extreme = f"{word} {measure_name} since {_as_of(since, item.freq) if item.freq == 'quarterly' else since.strftime('%b %Y')}" if len(beyond) else f"{word} {measure_name} on file"
     latest_change = float(np.expm1(dx.iloc[-1]) * 100) if kind == "log" else float(dx.iloc[-1])
     row.update(
         latest_change=latest_change, latest_change_unit="%" if kind == "log" else item.unit,
@@ -414,6 +416,8 @@ def _readings(start: float, end: float, unit: str) -> str:
 
 def _as_of(ts, freq: str) -> str:
     ts = pd.Timestamp(ts)
+    if freq == "quarterly":
+        return f"Q{ts.quarter} {ts.year}"
     return f"{ts:%b %Y}" if freq == "monthly" else f"{ts.day} {ts:%b %Y}"
 
 

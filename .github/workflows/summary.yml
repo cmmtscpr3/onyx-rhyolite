@@ -100,6 +100,23 @@ jobs:
         env:
           FORCE: ${{ inputs.force_ai && '--force' || '' }}
 
+      # The Briefing Summary page: its datapoints and lists, then Claude's
+      # opening paragraph for each section.  Like the AI summary, the
+      # paragraphs are only asked for when the briefing's figures change, and
+      # a failure leaves the page with the rule-based toplines.
+      - name: Briefing
+        id: briefing
+        if: ${{ !cancelled() && steps.statistics.outcome == 'success' }}
+        working-directory: EarlyWarning
+        run: python -m ews.briefing
+
+      - name: Briefing toplines
+        if: ${{ !cancelled() && steps.briefing.outcome == 'success' }}
+        working-directory: EarlyWarning
+        run: python -m ews.ai_summary --briefing $FORCE
+        env:
+          FORCE: ${{ inputs.force_ai && '--force' || '' }}
+
       - name: Commit the summary
         if: ${{ !cancelled() && steps.statistics.outcome == 'success' }}
         run: |
