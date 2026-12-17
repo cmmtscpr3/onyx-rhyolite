@@ -95,20 +95,19 @@ def _category(lots, category: str) -> None:
     first.metric(
         "Number of Auctions Held",
         f"{len(every_lot):,}",
-        help="Every lot in scope, sold or not, including lots whose auction is still to come.",
     )
     other.metric(f"Number of unique {noun} plates sold", f"{sold['plate'].nunique():,}")
     third.metric(
         "Median Sold Price",
         f"Rp {sold['price_idr'].median() / 1e6:,.1f} Million" if not sold.empty else "–",
-        help="The median price of the sold lots: the price formed at auction (Harga Terbentuk) where it was verified.",
+        help="The median price of the sold lots: the price formed at auction (Harga Terbentuk)",
     )
     fourth.metric(
         f"Percentage of {noun}s sold",
         f"{len(sold) / len(every_lot):.0%}" if not every_lot.empty else "–",
         help=(
-            "Sold lots as a share of all lots in scope. A lot is sold when its detail page shows a formed price "
-            "(Harga Terbentuk); a lot not yet verified is sold when ibid marks it Terjual or prints its price in orange."
+            "Sold lots as a percentage of all lots. A lot is sold when its detail page shows a formed price "
+            "(Harga Terbentuk)"
         ),
     )
 
