@@ -61,12 +61,12 @@ def _current_own_code():
 with _current_own_code():
     from dashboard import ui  # noqa: E402
     from dashboard import summary as summary_data  # noqa: E402
-    from dashboard.pages import bps_inflation, consumer_survey, ecommerce, ibid, ojk, overview, pihps, seki, spip, summary  # noqa: E402
+    from dashboard.pages import bps_inflation, briefing, consumer_survey, ecommerce, ibid, ojk, overview, pihps, seki, spip, summary  # noqa: E402
 
 PAGES = {
     "Overview": [
         st.Page(overview.render, title="Overview", icon=":material/home:", default=True),
-        st.Page(summary.render, title=summary_data.TITLE, icon=":material/insights:", url_path="summary"),
+        st.Page(briefing.render, title="[Prototype] Briefing Summary", icon=":material/insights:", url_path="summary"),
     ],
     "Inflation": [
         st.Page(bps_inflation.render, title="[OFFICIAL] BPS - Inflation", icon=":material/trending_up:", url_path="bps-inflation"),

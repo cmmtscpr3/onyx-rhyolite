@@ -18,14 +18,15 @@ from scipy.special import gammaln, logsumexp
 HAMPEL_SETTINGS = {
     "weekly": dict(window_size=8, n_sigma=3.0),
     "monthly": dict(window_size=12, n_sigma=3.0),
+    "quarterly": dict(window_size=8, n_sigma=3.0),
 }
 #: Normal-Gamma prior for the scaled changes.
 NG_PRIOR = dict(mu0=0.0, kappa0=0.1, alpha0=1.0, beta0=1.0)
 #: Chance of a regime change in any one period: one expected every 104 weeks, or every 52 months.
-HAZARD = {"weekly": 1 / 104, "monthly": 1 / 52}
+HAZARD = {"weekly": 1 / 104, "monthly": 1 / 52, "quarterly": 1 / 20}
 #: PELT: a higher penalty finds fewer changepoints; the shortest regime allowed is 8 weeks or 6 months.
 PELT_PENALTY = 7
-PELT_MIN_SIZE = {"weekly": 8, "monthly": 6}
+PELT_MIN_SIZE = {"weekly": 8, "monthly": 6, "quarterly": 4}
 
 
 def hampel_filter(x, window_size=8, n_sigma=3.0, floor=0.01):

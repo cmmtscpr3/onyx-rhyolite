@@ -428,16 +428,16 @@ def _request(facts_by_theme: dict[str, list[dict]], every_series: dict[str, list
     return [{"role": "user", "content": content}]
 
 
-def _call(client, messages: list[dict]):
+def _call(client, messages: list[dict], system: str = SYSTEM, schema: dict = SCHEMA):
     """One request.  Thinking is always on for this model; effort sets how much."""
     import anthropic
 
     kwargs = dict(
         model=MODEL,
         max_tokens=MAX_TOKENS,
-        system=SYSTEM,
+        system=system,
         messages=messages,
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
     )
     try:
         return client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **kwargs)
@@ -509,11 +509,256 @@ def generate(client, flags: pd.DataFrame, series: pd.DataFrame | None = None) ->
     return None, reason
 
 
+def _signed_in(work):
+    """``work(client)`` run signed in, as ``(result, None)``; or ``(None, exit code)`` once the reason is printed.
+
+    With no credentials at all the exit code is 0: the page shows what it can without the text."""
+    signed_in_with = credentials()
+    if signed_in_with is None:
+        print("No Anthropic credentials in the environment (workload identity federation settings, or "
+              "ANTHROPIC_API_KEY): AI summary skipped. The page shows the tables without it.")
+        return None, 0
+
+    import anthropic
+
+    identity = None
+    try:
+        client, identity = sign_in()
+        return work(client), None
+    except anthropic.AuthenticationError as error:
+        # The sign-in itself was accepted (or a key was sent); it is the request that was turned away.
+        print(f"The Anthropic API rejected the request made with {signed_in_with} (401): AI summary skipped. "
+              f"{error.message}{_what_the_token_said(identity)}")
+    except anthropic.RateLimitError:
+        print("Rate limited by the Anthropic API after retries: AI summary skipped this run.")
+    except anthropic.APIStatusError as error:
+        print(f"Anthropic API error {error.status_code}: AI summary skipped. {error.message}")
+    except anthropic.APIConnectionError:
+        print("Could not reach the Anthropic API: AI summary skipped this run.")
+    except anthropic.AnthropicError as error:      # the token exchange was refused, or there was no token to exchange
+        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. "
+              f"{error}{_what_the_token_said(identity)}")
+    except OSError as error:                       # GitHub did not hand over an identity token
+        print(f"Could not get an identity token from GitHub: AI summary skipped. {error}")
+    return None, 1
+
+
+# ---------------------------------------------------------------------------
+# The Briefing Summary page's toplines
+#
+#     python -m ews.ai_summary --briefing           # reads and updates data/summary/briefing.json
+#
+# One paragraph for inflation and one for consumption: an assessment, in plain words for a general
+# analyst, of everything the briefing shows under that heading (its datapoints and the rows of its
+# four lists).  The same rules as the summary above: the model sees only those figures, every figure
+# it writes is checked against them, and a draft that fails twice is given up on.  The page then
+# shows the rule-based topline ``ews.briefing`` drafted.
+
+BRIEFING_NAME = "briefing.json"
+#: The last toplines written and the facts they were written from, so an unchanged briefing calls nothing.
+BRIEFING_CACHE = "briefing_ai.json"
+#: Shape of the toplines and of the prompt behind them.
+BRIEFING_FORMAT = 1
+BRIEFING_THEMES = ("inflation", "consumption")
+BRIEFING_LISTS = {"up": "Trending up", "down": "Trending down", "outlier": "Unusual reading",
+                  "regime": "Level appears to have shifted"}
+#: Windows the text may name besides the figures it was given: 6 months, 12 weeks, 8 quarters, 2 years.
+BRIEFING_WINDOWS = frozenset({"2", "6", "8", "12"})
+
+BRIEFING_SYSTEM = """You write the opening paragraph of each section of a briefing on the Indonesian economy. The \
+readers are general analysts who want to understand the state of the economy quickly. They are not statisticians.
+
+The briefing has two sections, inflation and consumption. For each you are given:
+- `datapoints`: the facts the section lists, exactly as printed, each the latest figure against the one before it. \
+Inflation: headline, core, volatile food and administered price inflation, each compared with a year earlier, and \
+the week's change in the prices of ten staple foods in traditional markets. Consumption: Bank Indonesia's Consumer \
+Confidence Index, the household budget shares (the shares of income households spend on consumption, save and \
+pay in loan instalments), quarterly household consumption growth after inflation (compared with a year earlier and with the \
+previous quarter) and weekly sales of used cars at auction on ibid.
+- `indicator_lists`: the series the section's charts list, under four headings: trending up and trending down (a \
+steady move over the last 6 months for monthly series, 12 weeks for weekly series, 8 quarters for quarterly \
+series), unusual readings (a reading or a change that is the highest or lowest for at least two years), and series \
+whose level appears to have shifted. Each row gives the series, its latest reading and what was found.
+- `background`: what some of the measures mean.
+
+Write, for each section, one paragraph of three to five sentences and at most 120 words that tells the reader where \
+things stand:
+- Open with a clear overall judgement in plain words: for inflation, whether price pressures are easing or building \
+and how widespread they are; for consumption, whether household spending is strengthening, holding up or weakening, \
+and how consumers feel.
+- Support it with the most telling evidence from both the datapoints and the lists: how many measures point the \
+same way, whether a move is broad or confined to a few items, and where the signals disagree. Where they disagree, \
+say so, and say which carries more weight and why.
+- Growth compared with the previous quarter is not adjusted for the seasons, so a single quarter's fall can be a \
+seasonal pattern. When it disagrees with growth compared with a year earlier, give the year-on-year figure more \
+weight, and say so plainly.
+- Weekly figures (food prices, used-car sales) swing from week to week: treat one week's move as something to \
+watch, not a turning point.
+- Use at most four figures in a paragraph, dates aside, and say what each compares: with a year earlier, with the \
+previous month, quarter or week, or over the last 6 months, 12 weeks or 8 quarters.
+
+Language:
+- Plain, everyday words. No statistical or technical terms: do not write regime, outlier, standard deviation, \
+robust, seasonally adjusted, statistically significant, median, diffusion index, basis points, pp, y/y, q/q or \
+y-o-y. Write instead, for example, "has settled at a lower level", "unusually low", "the lowest since Q1 2021", \
+"percentage points", "compared with a year earlier", "compared with the previous quarter".
+- Sound and accurate: claim only what the data show, and hedge interpretation ("suggests", "points to"). Do not \
+name causes that are not in the data (weather, holidays, policy decisions, world events), do not forecast, and do \
+not give advice.
+- Copy the digits of every figure exactly as they appear in what you were given. Do not round, combine or compute \
+new figures. Write counts and other small numbers as words ("seven of the ten staples").
+- Give a direction once: in words or with a sign, never both.
+- Plain text only: one paragraph per section, no bullet characters, bold or other markup."""
+
+BRIEFING_BACKGROUND = [
+    "Bank Indonesia's consumer confidence indices are above 100 when more consumers are optimistic than "
+    "pessimistic, and below 100 when more are pessimistic.",
+    "Inflation rates are percentages; a change in an inflation rate is in percentage points.",
+    "Household consumption growth and GDP growth are for one quarter: the quarter against the same quarter a year "
+    "earlier (y/y), or against the previous quarter (q/q). They are not annual figures.",
+]
+
+BRIEFING_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "inflation": {"type": "string", "description": "One paragraph, three to five sentences, at most 120 words."},
+        "consumption": {"type": "string", "description": "One paragraph, three to five sentences, at most 120 words."},
+    },
+    "required": list(BRIEFING_THEMES),
+    "additionalProperties": False,
+}
+
+
+def briefing_facts(briefing: dict) -> dict:
+    """What the model reads for each section: its datapoints as printed, and the rows of its four lists."""
+    out: dict = {}
+    for theme in BRIEFING_THEMES:
+        datapoints = []
+        for point in briefing[theme]["points"]:
+            item = {"text": point["text"]}
+            if point.get("subpoints"):
+                item["details"] = [sub["text"] for sub in point["subpoints"]]
+            datapoints.append(item)
+        lists = {}
+        for section, heading in BRIEFING_LISTS.items():
+            rows = []
+            for row in briefing["graphs"][theme].get(section, []):
+                fact = {"series": row["series"], "group": row["group"], "finding": row["descriptor"],
+                        "figure": f"{row['third_text']} ({row['third_note']})"}
+                if row.get("tags"):
+                    fact["tags"] = ", ".join(row["tags"])
+                rows.append(fact)
+            lists[heading] = rows
+        out[theme] = {"datapoints": datapoints, "indicator_lists": lists}
+    out["background"] = BRIEFING_BACKGROUND
+    return out
+
+
+def briefing_digest(facts_: dict) -> str:
+    return hashlib.sha256(json.dumps(facts_, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _strings(value) -> list[str]:
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in _strings(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    return [str(value)]
+
+
+def _toplines(response) -> dict[str, str] | None:
+    """The two paragraphs in a reply, or ``None`` when the reply is not usable as it stands."""
+    if response.stop_reason != "end_turn":
+        return None
+    text = next((block.text for block in response.content if block.type == "text"), "")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    out = {}
+    for theme in BRIEFING_THEMES:
+        paragraph = data.get(theme)
+        if not (isinstance(paragraph, str) and paragraph.strip()):
+            return None
+        out[theme] = " ".join(paragraph.split())
+    return out
+
+
+def generate_briefing(client, facts_: dict) -> tuple[dict | None, str]:
+    """The two toplines and the model that wrote them, or ``None`` with the reason nothing was kept."""
+    feedback, reason = "", "no response"
+    allowed = {theme: [{"text": " ".join(_strings(facts_[theme]) + list(BRIEFING_WINDOWS))}] for theme in BRIEFING_THEMES}
+    for _ in range(2):
+        content = "The briefing:\n\n" + json.dumps(facts_, ensure_ascii=False, indent=1)
+        if feedback:
+            content += "\n\n" + feedback
+        response = _call(client, [{"role": "user", "content": content}], BRIEFING_SYSTEM, BRIEFING_SCHEMA)
+        toplines = _toplines(response)
+        if toplines is None:
+            reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
+            if response.stop_reason == "refusal":
+                break
+            continue
+        wrong = {theme: unsupported_figures(toplines[theme], allowed[theme]) for theme in BRIEFING_THEMES}
+        wrong = {theme: figures for theme, figures in wrong.items() if figures}
+        if not wrong:
+            return toplines, response.model
+        listed = "; ".join(f"{theme}: {', '.join(figures)}" for theme, figures in wrong.items())
+        reason = f"figures not found in the briefing ({listed})"
+        feedback = ("Your previous draft used figures that are not in the briefing: " + listed + ". Write it again, "
+                    "copying figures exactly from what you were given and writing small counts as words.")
+    return None, reason
+
+
+def briefing_main(folder: Path, force: bool = False) -> int:
+    """Write the toplines into ``briefing.json``: from the cache when the briefing's facts are unchanged."""
+    path, cache_path = folder / BRIEFING_NAME, folder / BRIEFING_CACHE
+    if not path.exists():
+        print(f"No {path}: run `python -m ews.briefing` first.")
+        return 1
+    briefing = json.loads(path.read_text(encoding="utf-8"))
+    facts_ = briefing_facts(briefing)
+    digest = briefing_digest(facts_)
+    cached = None
+    if cache_path.exists() and not force:
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            cached = None
+        if not (isinstance(cached, dict) and cached.get("digest") == digest and cached.get("format") == BRIEFING_FORMAT):
+            cached = None
+    if cached is None:
+        result, code = _signed_in(lambda client: generate_briefing(client, facts_))
+        if result is None:
+            return code
+        toplines, detail = result
+        if toplines is None:
+            print(f"No briefing toplines written: {detail}.")
+            return 1
+        cached = {"format": BRIEFING_FORMAT, "digest": digest, "generated": dt.date.today().isoformat(),
+                  "model": detail, **toplines}
+        cache_path.write_text(json.dumps(cached, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"Briefing toplines written (model {detail}).")
+    else:
+        print("Briefing toplines are up to date with the briefing; nothing to call.")
+    for theme in BRIEFING_THEMES:
+        briefing[theme]["ai_topline"] = cached[theme]
+    briefing["ai"] = {"model": cached["model"], "generated": cached["generated"], "digest": digest}
+    path.write_text(json.dumps(briefing, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--summary", type=Path, default=paths.SUMMARY_OUT, help="folder holding flags.csv; default EarlyWarning/data/summary")
     parser.add_argument("--force", action="store_true", help="write a new summary even if one exists for these rows")
+    parser.add_argument("--briefing", action="store_true",
+                        help="write the Briefing Summary page's toplines into briefing.json instead")
     args = parser.parse_args(argv)
+    if args.briefing:
+        return briefing_main(args.summary, args.force)
 
     flags_path, out_path, series_path = args.summary / "flags.csv", args.summary / OUTPUT_NAME, args.summary / SERIES_NAME
     if not flags_path.exists():
@@ -531,39 +776,10 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         except (json.JSONDecodeError, AttributeError):
             pass
-    signed_in_with = credentials()
-    if signed_in_with is None:
-        print("No Anthropic credentials in the environment (workload identity federation settings, or "
-              "ANTHROPIC_API_KEY): AI summary skipped. The page shows the tables without it.")
-        return 0
-
-    import anthropic
-
-    identity = None
-    try:
-        client, identity = sign_in()
-        paragraphs, detail = generate(client, read_flags(flags_path), read_series(series_path))
-    except anthropic.AuthenticationError as error:
-        # The sign-in itself was accepted (or a key was sent); it is the request that was turned away.
-        print(f"The Anthropic API rejected the request made with {signed_in_with} (401): AI summary skipped. "
-              f"{error.message}{_what_the_token_said(identity)}")
-        return 1
-    except anthropic.RateLimitError:
-        print("Rate limited by the Anthropic API after retries: AI summary skipped this run.")
-        return 1
-    except anthropic.APIStatusError as error:
-        print(f"Anthropic API error {error.status_code}: AI summary skipped. {error.message}")
-        return 1
-    except anthropic.APIConnectionError:
-        print("Could not reach the Anthropic API: AI summary skipped this run.")
-        return 1
-    except anthropic.AnthropicError as error:      # the token exchange was refused, or there was no token to exchange
-        print(f"Could not sign in to the Anthropic API with {signed_in_with} ({type(error).__name__}): AI summary skipped. "
-              f"{error}{_what_the_token_said(identity)}")
-        return 1
-    except OSError as error:                       # GitHub did not hand over an identity token
-        print(f"Could not get an identity token from GitHub: AI summary skipped. {error}")
-        return 1
+    result, code = _signed_in(lambda client: generate(client, read_flags(flags_path), read_series(series_path)))
+    if result is None:
+        return code
+    paragraphs, detail = result
     if paragraphs is None:
         print(f"No AI summary written: {detail}.")
         return 1
