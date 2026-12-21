@@ -66,7 +66,7 @@ class Settings:
     stl_period: int        # seasonal period for STL
     trend: int             # trend window: this many periods of change, so one more reading
     regime: int            # a regime is "new" if it began within this many periods
-    history: int           # outlier check: the changes of this many past periods
+    history: int | None    # outlier check: the changes of this many past periods (None: the whole history)
     grid: str              # pandas frequency of the regular date grid
 
 
@@ -359,7 +359,7 @@ def analyse(item: Item, settings: Settings | None = None) -> Analysis:
     # ---- 3  outliers ------------------------------------------------------------------------
     # 3a  sharp move: the latest change in x against the changes of the previous ``history`` periods
     dx = x.diff().dropna()
-    past = dx.iloc[-s.history - 1:-1]
+    past = dx.iloc[:-1] if s.history is None else dx.iloc[-s.history - 1:-1]
     median = past.median()
     robust_sd = max(1.4826 * (past - median).abs().median(), floor)
     z = float((dx.iloc[-1] - median) / robust_sd)
