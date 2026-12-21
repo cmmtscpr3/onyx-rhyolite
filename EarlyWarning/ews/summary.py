@@ -260,8 +260,9 @@ def _seasonally_adjusted(x: pd.Series, s: Settings) -> pd.Series:
     return (filled - STL(filled, period=s.stl_period, robust=True).fit().seasonal).reindex(x.index)
 
 
-def analyse(item: Item) -> Analysis:
-    s = SETTINGS[item.freq]
+def analyse(item: Item, settings: Settings | None = None) -> Analysis:
+    """The checks on one series.  ``settings`` replaces the frequency's ``SETTINGS`` (the briefing's windows)."""
+    s = settings or SETTINGS[item.freq]
     x, val, kind = item.x.astype(float), item.value.astype(float), item.kind
     n = len(x)
     result = Analysis(item=item, row=dict(

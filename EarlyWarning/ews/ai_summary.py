@@ -576,7 +576,7 @@ Confidence Index, the household budget shares (the shares of income households s
 pay in loan instalments), quarterly household consumption growth after inflation (compared with a year earlier and with the \
 previous quarter) and weekly sales of used cars at auction on ibid.
 - `indicator_lists`: the series the section's charts list, under four headings: trending up and trending down (a \
-steady move over the last 6 months for monthly series, 12 weeks for weekly series, 8 quarters for quarterly \
+steady move over the last 6 months for monthly and weekly series, 4 quarters for quarterly \
 series), unusual readings (a reading or a change that is the highest or lowest for at least two years), and series \
 whose level appears to have shifted. Each row gives the series, its latest reading and what was found.
 - `background`: what some of the measures mean.
@@ -595,7 +595,7 @@ weight, and say so plainly.
 - Weekly figures (food prices, used-car sales) swing from week to week: treat one week's move as something to \
 watch, not a turning point.
 - Use at most four figures in a paragraph, dates aside, and say what each compares: with a year earlier, with the \
-previous month, quarter or week, or over the last 6 months, 12 weeks or 8 quarters.
+previous month, quarter or week, or over the last 6 months or 4 quarters.
 
 Language:
 - Plain, everyday words. No statistical or technical terms: do not write regime, outlier, standard deviation, \
@@ -643,7 +643,7 @@ def briefing_facts(briefing: dict) -> dict:
         for section, heading in BRIEFING_LISTS.items():
             rows = []
             for row in briefing["graphs"][theme].get(section, []):
-                fact = {"series": row["series"], "group": row["group"], "finding": row["descriptor"],
+                fact = {"series": row["series"], "group": row["group"], "finding": row["descriptor"].replace("**", ""),
                         "figure": f"{row['third_text']} ({row['third_note']})"}
                 if row.get("tags"):
                     fact["tags"] = ", ".join(row["tags"])
