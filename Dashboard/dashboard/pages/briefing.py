@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -81,6 +82,7 @@ def _css(palette: str) -> str:
 .brf-name {{ font-weight: 600; line-height: 1.35; }}
 .brf-tag {{ display: inline-block; margin-left: 4px; font-size: 0.7rem; font-weight: 400; color: {chrome["secondary"]}; border: 1px solid {chrome["axis"]}; border-radius: 999px; padding: 0 7px; white-space: nowrap; }}
 .brf-desc {{ margin-top: 2px; font-size: 0.8rem; line-height: 1.4; color: {chrome["secondary"]}; }}
+.brf-desc b {{ font-weight: 600; }}
 .brf-table tr.brf-group td {{ padding: 14px 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {chrome["muted"]}; }}
 .brf-more > summary {{ cursor: pointer; margin-top: 8px; font-size: 0.8rem; color: {chrome["secondary"]}; }}
 .brf-none {{ margin: 0; font-size: 0.85rem; color: {chrome["muted"]}; }}
@@ -104,12 +106,17 @@ def _number(text: str, note: str = "", bold: bool = False) -> str:
     return value + (f'<span class="brf-note">{html.escape(small)}</span>' if small else "")
 
 
+def _descriptor(text: str) -> str:
+    """The descriptor as HTML: its **marked** parts (the date, the level, the span compared over) in bold."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(text))
+
+
 def _row(row: dict, palette: str) -> str:
     tags = "".join(f'<span class="brf-tag">{html.escape(t)}</span>' for t in row.get("tags", []))
     return (
         "<tr>"
         f'<td><div class="brf-name">{html.escape(row["series"])}{tags}</div>'
-        f'<div class="brf-desc">{html.escape(row["descriptor"])}</div></td>'
+        f'<div class="brf-desc">{_descriptor(row["descriptor"])}</div></td>'
         f'<td class="brf-chart">{sparkline(row, palette)}</td>'
         f'<td class="brf-num">{_number(row["third_text"], row["third_note"], bold=True)}</td>'
         f'<td class="brf-num">{_number(row["current_value"])}</td>'
@@ -134,7 +141,7 @@ def _body(rows: list[dict], palette: str, label: bool) -> str:
 
 
 def _window(rows: list[dict]) -> str:
-    """'Last 6 months / 12 weeks', from the windows of the series in the card."""
+    """'Last 6 months' or 'Last 6 months / 4 quarters', from the windows of the series in the card."""
     windows = list(dict.fromkeys(r["window"] for r in rows if r.get("window")))
     return "Last " + " / ".join(windows) if windows else "Recent readings"
 

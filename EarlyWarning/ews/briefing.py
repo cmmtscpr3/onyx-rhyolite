@@ -25,7 +25,7 @@ replace them later.
 **The graphs.**  For each theme, the series trending up, trending down, the
 outliers and the possible new regimes (probability above 90% only), found by the
 same checks as ``ews.summary`` (``ews.summary.analyse``) over the last 6 months
-(monthly series), 12 weeks (weekly) or 8 quarters (quarterly).  Inflation: the
+(monthly and weekly series: 26 weeks) or 4 quarters (quarterly).  Inflation: the
 four year-on-year rates and the staple food prices.  Consumption: BI's consumer
 confidence index and real household consumption growth; used-car sales are in
 the brief only, their history being too short for the checks.  Each row carries
@@ -43,6 +43,7 @@ import json
 import math
 import sys
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -515,6 +516,17 @@ def _year_change(value: pd.Series, item) -> float | None:
     return latest - ago if item.unit == "pp" else (latest / ago - 1) * 100
 
 
+def _bold(text: str) -> str:
+    """Marked for bold on the page: '**last 6 months**'."""
+    return f"**{text}**"
+
+
+def _bold_since(extreme: str) -> str:
+    """'lowest since Q1 2021' -> 'lowest **since Q1 2021**': the span the reading is compared over."""
+    head, sep, when = extreme.rpartition(" since ")
+    return f"{head} {_bold('since ' + when)}" if sep else extreme
+
+
 def _extreme_tag(extreme: str) -> str:
     """'lowest year-on-year change since Dec 2023' -> 'lowest y-o-y change since Dec 2023'."""
     return extreme.replace("year-on-year", "y-o-y")
@@ -522,13 +534,12 @@ def _extreme_tag(extreme: str) -> str:
 
 def _graph_row(a, section: str) -> dict | None:
     item = a.item
-    s = checks.SETTINGS[item.freq]
+    s = SETTINGS[item.freq]
     value = item.value.astype(float)
     latest = float(value.iloc[-1])
-    window = f"{s.trend} {s.period}s"
+    window = _window(item.freq)
     measure = item.id.rsplit(".", 1)[-1]
-    when = (_compared_quarters(value.index[-1], measure) if measure in QUARTERLY_GROWTH
-            else checks._as_of(value.index[-1], item.freq))
+    when = checks._as_of(value.index[-1], item.freq)
     chart = checks._chart(value, s.trend + 1, s)
     mark = 0
     if section in ("up", "down"):
@@ -538,7 +549,7 @@ def _graph_row(a, section: str) -> dict | None:
         third_text = _change(third, item.unit)
         third_note = f"from {_value(start, item.unit)} {then}"
         word = "upward" if section == "up" else "downward"
-        descriptor = f"Trending {word} over the last {window}. " + _moved(third, start, then, item.unit)
+        descriptor = f"Trending {word} over the {_bold('last ' + window)}. " + _moved(third, start, then, item.unit)
         rank = abs(third)
         tags = (["newly trending"] if a.trend["new"] else []) + (["against long-run trend"] if a.trend["against_long_run"] else [])
     elif section == "outlier":
@@ -552,25 +563,25 @@ def _graph_row(a, section: str) -> dict | None:
             third_note = f"change in the latest {s.period}"
             rank = abs(third)
             direction = "rise" if third > 0 else "fall"
-            descriptor = (f"Outlier in its change: an unusually sharp one-{s.period} {direction} of {third_text}, "
+            descriptor = (f"Outlier in its change: an unusually sharp {_bold('one-' + s.period)} {direction} of {third_text}, "
                           f"{abs(o['z']):.1f} robust standard deviations from its usual {s.period}ly change.")
             tags.append(f"sharp {s.period}ly {direction}")
             mark = len(chart) - 2
             if o["extreme"]:
-                descriptor += f" Also the {o['extreme']}."
+                descriptor += f" Also the {_bold_since(o['extreme'])}."
         else:
             extreme = o["extreme"]
             if o["measure_name"] == "level":
                 third, third_text, third_note = latest, _value(latest, item.unit), "current level"
                 # 'highest level since Q1 2023' -> 'highest since Q1 2023': the reading itself, a level or a rate.
                 extreme = extreme.replace(" level", "")
-                descriptor = f"Outlier in its {'rate' if item.unit == 'pp' else 'level'}: the {extreme}."
+                descriptor = f"Outlier in its {'rate' if item.unit == 'pp' else 'level'}: the {_bold_since(extreme)}."
                 rank = abs(_year_change(value, item) or 0.0)
                 tags.append(_extreme_tag(extreme))
             else:
                 third = float(o["latest"])
                 third_text, third_note = _signed(third), "change on a year earlier"
-                descriptor = f"Outlier in its year-on-year change: {_signed(third)}, the {extreme}."
+                descriptor = f"Outlier in its year-on-year change: {_signed(third)}, the {_bold_since(extreme)}."
                 rank = abs(third)
                 tags.append(_extreme_tag(extreme))
             mark = len(chart) - 1
@@ -581,7 +592,7 @@ def _graph_row(a, section: str) -> dict | None:
         third = float(since.median())
         third_text = _value(third, item.unit)
         third_note = f"median since {checks._as_of(r['start'], item.freq)}"
-        descriptor = (f"Possible new regime since {checks._as_of(r['start'], item.freq)}: "
+        descriptor = (f"Possible new regime {_bold('since ' + checks._as_of(r['start'], item.freq))}: "
                       f"median {_value(third, item.unit)} since then")
         rank = 0.0
         if len(before):
@@ -597,8 +608,10 @@ def _graph_row(a, section: str) -> dict | None:
         mark = int(chart.index.get_indexer([pd.Timestamp(r["start"])])[0])
     return dict(
         section=section, series_id=item.id, series=item.name, group=item.group, period=s.period, window=window,
-        current=f"{when}: {_value(latest, item.unit)}", current_value=_value(latest, item.unit),
-        descriptor=f"{when}: {_value(latest, item.unit)}. {descriptor}", tags=tags,
+        current=f"{when} {_value(latest, item.unit)}", current_value=_value(latest, item.unit),
+        # 'Q3 2026 11.23%. Trending upward over the last 4 quarters. ...', the reading's date, its level and
+        # the span compared over in bold (**...**, drawn by the dashboard page).
+        descriptor=f"{_bold(when)} {_bold(_value(latest, item.unit))}. {descriptor}", tags=tags,
         third=round(float(third), 4), third_text=third_text, third_note=third_note, rank=round(float(rank), 4),
         spark=";".join("" if pd.isna(v) else f"{v:.6g}" for v in chart), spark_end=str(chart.index[-1].date()),
         spark_mark=mark, spark_unit=item.unit, spark_what="level",
@@ -612,6 +625,18 @@ def _level_moved(a) -> bool:
     since = value[value.index >= r["start"]]
     before = value[value.index < r["start"]].iloc[-r["periods"]:]
     return not len(before) or not np.isclose(since.median(), before.median())
+
+
+#: The windows of the graphs: 6 months for weekly series as for monthly ones, and 4 quarters (the statistics
+#: page keeps 12 weeks and 8 quarters).  Over 4 quarters a trend is found only when every quarter moved the same way.
+SETTINGS = {**checks.SETTINGS, "weekly": replace(checks.SETTINGS["weekly"], trend=26),
+            "quarterly": replace(checks.SETTINGS["quarterly"], trend=4)}
+WINDOWS = {"monthly": "6 months", "weekly": "6 months", "quarterly": "4 quarters"}
+
+
+def _window(freq: str) -> str:
+    s = SETTINGS[freq]
+    return WINDOWS.get(freq, f"{s.trend} {s.period}s")
 
 
 #: The order the groups of series take within each graph list.
@@ -631,7 +656,7 @@ def _group_rank(group: str) -> int:
 def graphs(items: list) -> dict[str, list[dict]]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        analyses = [checks.analyse(item) for item in items]
+        analyses = [checks.analyse(item, SETTINGS[item.freq]) for item in items]
     lists: dict[str, list] = {section: [] for section in SECTIONS}
     for a in analyses:
         if a.trend:
@@ -646,7 +671,7 @@ def graphs(items: list) -> dict[str, list[dict]]:
         rows.sort(key=lambda r: (_group_rank(r["group"]), -r["rank"], r["series_id"]))
     # The series checked, for a list that comes out empty, and the chart window of each frequency.
     lists["checked"] = [dict(series=a.item.name, group=a.item.group,
-                             window=f"{checks.SETTINGS[a.item.freq].trend} {checks.SETTINGS[a.item.freq].period}s")
+                             window=_window(a.item.freq))
                         for a in sorted(analyses, key=lambda a: (_group_rank(a.item.group), a.item.name))]
     return lists
 
