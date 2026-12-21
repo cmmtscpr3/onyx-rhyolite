@@ -476,7 +476,7 @@ pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint 
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-07-22,35600,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,39750,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-07-28,32500,False
-pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-15,34900,False
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,35500,True
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-08-17,31300,True
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2019-03-18,23250,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2020-06-08,22400,False
