@@ -563,8 +563,11 @@ def _graph_row(a, section: str) -> dict | None:
             third_note = f"change in the latest {s.period}"
             rank = abs(third)
             direction = "rise" if third > 0 else "fall"
+            first = item.x.dropna().index[1]          # the first change on file
+            since = checks._as_of(first, item.freq) if item.freq == "quarterly" else first.strftime("%b %Y")
             descriptor = (f"Outlier in its change: an unusually sharp {_bold('one-' + s.period)} {direction} of {third_text}, "
-                          f"{abs(o['z']):.1f} robust standard deviations from its usual {s.period}ly change.")
+                          f"{abs(o['z']):.1f} robust standard deviations from its usual {s.period}ly change "
+                          f"{_bold('since ' + since)}.")
             tags.append(f"sharp {s.period}ly {direction}")
             mark = len(chart) - 2
             if o["extreme"]:
@@ -629,8 +632,10 @@ def _level_moved(a) -> bool:
 
 #: The windows of the graphs: 6 months for weekly series as for monthly ones, and 4 quarters (the statistics
 #: page keeps 12 weeks and 8 quarters).  Over 4 quarters a trend is found only when every quarter moved the same way.
-SETTINGS = {**checks.SETTINGS, "weekly": replace(checks.SETTINGS["weekly"], trend=26),
-            "quarterly": replace(checks.SETTINGS["quarterly"], trend=4)}
+#: A sharp move is judged against the changes of the series' whole history (the statistics page: the last 104
+#: weeks, 24 months or 20 quarters).
+SETTINGS = {freq: replace(s, history=None, trend={"weekly": 26, "quarterly": 4}.get(freq, s.trend))
+            for freq, s in checks.SETTINGS.items()}
 WINDOWS = {"monthly": "6 months", "weekly": "6 months", "quarterly": "4 quarters"}
 
 
