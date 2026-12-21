@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-21",
  "inflation": {
   "topline": "Headline inflation eased to 3.02% year-on-year in November 2026 from 3.23%, with core at 2.42%, volatile food at 5.24% and administered price at 3.14%. In the week to 17 Dec 2026, 9 of 10 staple food prices rose, led by red chilli (+11.4%).",
   "points": [
@@ -116,7 +116,7 @@
     "down": 1
    }
   ],
-  "ai_topline": "Price pressures eased in November, and the easing was broad: all four inflation measures were lower than in October. Headline inflation fell to 3.02% compared with a year earlier, from 3.23% in October, with core inflation at 2.42% and volatile food inflation at 5.24%. The one measure moving the other way over a longer span is administered prices, whose inflation has risen over the last 6 months despite slipping in November. Weekly market data suggest some pressure building, with nine of the ten staples dearer in the week to 17 December and rice, sugar, beef and bird's eye chilli at their highest since records began in January 2019. One week's move is something to watch, though, and the monthly figures carry more weight."
+  "ai_topline": "Price pressures eased in November and the easing was broad, though food markets hint at some renewed pressure. All four inflation measures fell: headline inflation slowed to 3.02% compared with a year earlier, from 3.23% in October, and core inflation slowed to 2.42%. Against that, administered price inflation has trended up over the last 6 months. In the week to 17 December, nine of the ten staples rose, with rice, beef, sugar and bird's eye chilli at their highest on record. The food rise is uneven, with red chilli up 52.7% over the last 6 months while shallots and garlic have fallen, and one week's moves are worth watching but carry less weight than the monthly measures."
  },
  "consumption": {
   "topline": "Consumer confidence slipped to 119.7 in November 2026 from 119.9; the share of income households spend rose to 74.1% from 73.6%; quarterly household consumption grew 5.04% y/y in Q3 2026, down from 5.06% the quarter before, and contracted 0.57% q/q; used-car sales on ibid fell to 305 lots in the week of 7 Dec 2026 from 459.",
@@ -190,7 +190,7 @@
     "date": "2026-12-07"
    }
   ],
-  "ai_topline": "Household spending is holding up, though consumers are slightly less upbeat than earlier in the year. Household consumption after inflation grew 5.04% in Q3 2026 compared with a year earlier, close to the previous quarter's pace. Compared with the previous quarter it fell 0.57%, the weakest since Q1 2021, but that measure is not adjusted for the seasons, so the year-earlier figure carries more weight. Consumer confidence edged down to 119.7 in November, still firmly optimistic, though views of current economic conditions have weakened over the last 6 months. In November households spent a larger share of income, 74.1%, and saved less, while a sharp weekly drop in used-car auction sales is one to watch."
+  "ai_topline": "Household spending appears to be holding up, and consumers remain optimistic though slightly less upbeat. Household consumption after inflation grew 5.04% compared with a year earlier in Q3 2026, edging up over the last 4 quarters. Growth compared with the previous quarter was −0.57%, the lowest since Q1 2021, but that measure is not adjusted for the seasons, so the comparison with a year earlier carries more weight. Bank Indonesia's Consumer Confidence Index edged down to 119.7 in November, still signalling optimism, though views of current conditions have weakened over 6 months, and households spent a larger share of income while saving less. Used-car auction sales fell 34% in the week of 7 December, a move to watch rather than a turning point."
  },
  "graphs": {
   "inflation": {
@@ -202,9 +202,9 @@
      "group": "Inflation",
      "period": "month",
      "window": "6 months",
-     "current": "Nov 2026: 3.14%",
+     "current": "Nov 2026 3.14%",
      "current_value": "3.14%",
-     "descriptor": "Nov 2026: 3.14%. Trending upward over the last 6 months. The indicator increased by 1.09 pp from 2.05% in May 2026.",
+     "descriptor": "**Nov 2026** **3.14%**. Trending upward over the **last 6 months**. The indicator increased by 1.09 pp from 2.05% in May 2026.",
      "tags": [
       "against long-run trend"
      ],
@@ -220,20 +220,41 @@
     },
     {
      "section": "up",
-     "series_id": "food.Sugar",
-     "series": "Sugar, traditional markets",
+     "series_id": "food.Red chilli",
+     "series": "Red chilli, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 20,150",
-     "current_value": "Rp 20,150",
-     "descriptor": "17 Dec 2026: Rp 20,150. Trending upward over the last 12 weeks. The indicator increased by 2.5% from Rp 19,650 on 24 Sep 2026.",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 86,750",
+     "current_value": "Rp 86,750",
+     "descriptor": "**17 Dec 2026** **Rp 86,750**. Trending upward over the **last 6 months**. The indicator increased by 52.7% from Rp 56,800 on 18 Jun 2026.",
      "tags": [],
-     "third": 2.5445,
-     "third_text": "+2.5%",
-     "third_note": "from Rp 19,650 on 24 Sep 2026",
-     "rank": 2.5445,
-     "spark": "19650;19650;19700;19800;19850;20000;19950;20050;20050;20100;20050;20100;20150",
+     "third": 52.7289,
+     "third_text": "+52.7%",
+     "third_note": "from Rp 56,800 on 18 Jun 2026",
+     "rank": 52.7289,
+     "spark": "56800;54050;51300;49000;47200;46550;48700;49700;50500;51000;53450;56850;60700;65500;66050;71150;80600;84000;83450;80700;82750;79650;77850;74700;74750;77850;86750",
+     "spark_end": "2026-12-17",
+     "spark_mark": 0,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "up",
+     "series_id": "food.Bird's eye chilli",
+     "series": "Bird's eye chilli, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 95,050",
+     "current_value": "Rp 95,050",
+     "descriptor": "**17 Dec 2026** **Rp 95,050**. Trending upward over the **last 6 months**. The indicator increased by 41.0% from Rp 67,400 on 18 Jun 2026.",
+     "tags": [],
+     "third": 41.0237,
+     "third_text": "+41.0%",
+     "third_note": "from Rp 67,400 on 18 Jun 2026",
+     "rank": 41.0237,
+     "spark": "67400;61500;58250;56900;56050;54550;55000;57350;59700;65000;69750;74100;78950;83500;84500;87850;91900;93950;94150;90900;88150;88050;86250;81500;83800;91050;95050",
      "spark_end": "2026-12-17",
      "spark_mark": 0,
      "spark_unit": "IDR per kg",
@@ -245,16 +266,16 @@
      "series": "Rice, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 16,600",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 16,600",
      "current_value": "Rp 16,600",
-     "descriptor": "17 Dec 2026: Rp 16,600. Trending upward over the last 12 weeks. The indicator increased by 1.5% from Rp 16,350 on 24 Sep 2026.",
+     "descriptor": "**17 Dec 2026** **Rp 16,600**. Trending upward over the **last 6 months**. The indicator increased by 3.1% from Rp 16,100 on 18 Jun 2026.",
      "tags": [],
-     "third": 1.5291,
-     "third_text": "+1.5%",
-     "third_note": "from Rp 16,350 on 24 Sep 2026",
-     "rank": 1.5291,
-     "spark": "16350;16400;16400;16400;16400;16500;16500;16500;16500;16500;16550;16550;16600",
+     "third": 3.1056,
+     "third_text": "+3.1%",
+     "third_note": "from Rp 16,100 on 18 Jun 2026",
+     "rank": 3.1056,
+     "spark": "16100;16150;16150;16150;16200;16200;16200;16250;16300;16300;16350;16350;16350;16350;16350;16400;16400;16400;16400;16500;16500;16500;16500;16500;16550;16550;16600",
      "spark_end": "2026-12-17",
      "spark_mark": 0,
      "spark_unit": "IDR per kg",
@@ -266,16 +287,37 @@
      "series": "Beef, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 150,000",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 150,000",
      "current_value": "Rp 150,000",
-     "descriptor": "17 Dec 2026: Rp 150,000. Trending upward over the last 12 weeks. The indicator increased by 0.8% from Rp 148,800 on 24 Sep 2026.",
+     "descriptor": "**17 Dec 2026** **Rp 150,000**. Trending upward over the **last 6 months**. The indicator increased by 3.0% from Rp 145,600 on 18 Jun 2026.",
      "tags": [],
-     "third": 0.8065,
-     "third_text": "+0.8%",
-     "third_note": "from Rp 148,800 on 24 Sep 2026",
-     "rank": 0.8065,
-     "spark": "148800;148900;148950;149000;149150;149650;149100;149100;148350;148900;149550;149100;150000",
+     "third": 3.022,
+     "third_text": "+3.0%",
+     "third_note": "from Rp 145,600 on 18 Jun 2026",
+     "rank": 3.022,
+     "spark": "145600;146200;146600;146850;147050;147350;147400;147700;147600;147850;148150;148150;148400;148650;148800;148900;148950;149000;149150;149650;149100;149100;148350;148900;149550;149100;150000",
+     "spark_end": "2026-12-17",
+     "spark_mark": 0,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "up",
+     "series_id": "food.Sugar",
+     "series": "Sugar, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 20,150",
+     "current_value": "Rp 20,150",
+     "descriptor": "**17 Dec 2026** **Rp 20,150**. Trending upward over the **last 6 months**. The indicator increased by 2.8% from Rp 19,600 on 18 Jun 2026.",
+     "tags": [],
+     "third": 2.8061,
+     "third_text": "+2.8%",
+     "third_note": "from Rp 19,600 on 18 Jun 2026",
+     "rank": 2.8061,
+     "spark": "19600;19550;19550;19600;19600;19600;19600;19600;19600;19550;19550;19600;19600;19650;19650;19650;19700;19800;19850;20000;19950;20050;20050;20100;20050;20100;20150",
      "spark_end": "2026-12-17",
      "spark_mark": 0,
      "spark_unit": "IDR per kg",
@@ -285,22 +327,22 @@
    "down": [
     {
      "section": "down",
-     "series_id": "food.Chicken",
-     "series": "Chicken, traditional markets",
+     "series_id": "food.Shallots",
+     "series": "Shallots, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 40,800",
-     "current_value": "Rp 40,800",
-     "descriptor": "17 Dec 2026: Rp 40,800. Trending downward over the last 12 weeks. The indicator decreased by 3.1% from Rp 42,100 on 24 Sep 2026.",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 41,550",
+     "current_value": "Rp 41,550",
+     "descriptor": "**17 Dec 2026** **Rp 41,550**. Trending downward over the **last 6 months**. The indicator decreased by 22.8% from Rp 53,850 on 18 Jun 2026.",
      "tags": [
       "against long-run trend"
      ],
-     "third": -3.0879,
-     "third_text": "−3.1%",
-     "third_note": "from Rp 42,100 on 24 Sep 2026",
-     "rank": 3.0879,
-     "spark": "42100;41900;41450;41150;40200;39250;38750;38350;38800;38300;38550;39800;40800",
+     "third": -22.8412,
+     "third_text": "−22.8%",
+     "third_note": "from Rp 53,850 on 18 Jun 2026",
+     "rank": 22.8412,
+     "spark": "53850;51050;47950;45800;43950;42250;40400;39700;39400;39000;38450;38450;37800;37250;37450;37300;36950;37250;37150;37000;37550;38100;38950;39300;39450;39950;41550",
      "spark_end": "2026-12-17",
      "spark_mark": 0,
      "spark_unit": "IDR per kg",
@@ -312,18 +354,18 @@
      "series": "Garlic, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 38,200",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 38,200",
      "current_value": "Rp 38,200",
-     "descriptor": "17 Dec 2026: Rp 38,200. Trending downward over the last 12 weeks. The indicator decreased by 2.1% from Rp 39,000 on 24 Sep 2026.",
+     "descriptor": "**17 Dec 2026** **Rp 38,200**. Trending downward over the **last 6 months**. The indicator decreased by 11.5% from Rp 43,150 on 18 Jun 2026.",
      "tags": [
       "against long-run trend"
      ],
-     "third": -2.0513,
-     "third_text": "−2.1%",
-     "third_note": "from Rp 39,000 on 24 Sep 2026",
-     "rank": 2.0513,
-     "spark": "39000;38900;38800;38600;38500;38550;38400;38200;38200;38000;38100;37900;38200",
+     "third": -11.4716,
+     "third_text": "−11.5%",
+     "third_note": "from Rp 43,150 on 18 Jun 2026",
+     "rank": 11.4716,
+     "spark": "43150;43650;44050;44350;44000;42900;41900;41050;40400;40050;39850;39450;39350;39100;39000;38900;38800;38600;38500;38550;38400;38200;38200;38000;38100;37900;38200",
      "spark_end": "2026-12-17",
      "spark_mark": 0,
      "spark_unit": "IDR per kg",
@@ -339,9 +381,9 @@
      "group": "Inflation",
      "period": "month",
      "window": "6 months",
-     "current": "Nov 2026: 3.14%",
+     "current": "Nov 2026 3.14%",
      "current_value": "3.14%",
-     "descriptor": "Nov 2026: 3.14%. Possible new regime since Jul 2026: median 3.25% since then, down 0.16 pp from a median of 3.40% over the same span before.",
+     "descriptor": "**Nov 2026** **3.14%**. Possible new regime **since Jul 2026**: median 3.25% since then, down 0.16 pp from a median of 3.40% over the same span before.",
      "tags": [],
      "third": 3.2451,
      "third_text": "3.25%",
@@ -359,18 +401,18 @@
      "series": "Shallots, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 41,550",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 41,550",
      "current_value": "Rp 41,550",
-     "descriptor": "17 Dec 2026: Rp 41,550. Possible new regime since 20 Aug 2026: median Rp 37,950 since then, down 18.4% from a median of Rp 46,500 over the same span before.",
+     "descriptor": "**17 Dec 2026** **Rp 41,550**. Possible new regime **since 20 Aug 2026**: median Rp 37,950 since then, down 18.4% from a median of Rp 46,500 over the same span before.",
      "tags": [],
      "third": 37950.0,
      "third_text": "Rp 37,950",
      "third_note": "median since 20 Aug 2026, against Rp 46,500 before",
      "rank": 18.3871,
-     "spark": "37450;37300;36950;37250;37150;37000;37550;38100;38950;39300;39450;39950;41550",
+     "spark": "53850;51050;47950;45800;43950;42250;40400;39700;39400;39000;38450;38450;37800;37250;37450;37300;36950;37250;37150;37000;37550;38100;38950;39300;39450;39950;41550",
      "spark_end": "2026-12-17",
-     "spark_mark": -1,
+     "spark_mark": 9,
      "spark_unit": "IDR per kg",
      "spark_what": "level"
     },
@@ -380,18 +422,18 @@
      "series": "Garlic, traditional markets",
      "group": "Food prices",
      "period": "week",
-     "window": "12 weeks",
-     "current": "17 Dec 2026: Rp 38,200",
+     "window": "6 months",
+     "current": "17 Dec 2026 Rp 38,200",
      "current_value": "Rp 38,200",
-     "descriptor": "17 Dec 2026: Rp 38,200. Possible new regime since 27 Aug 2026: median Rp 38,550 since then, down 6.1% from a median of Rp 41,050 over the same span before.",
+     "descriptor": "**17 Dec 2026** **Rp 38,200**. Possible new regime **since 27 Aug 2026**: median Rp 38,550 since then, down 6.1% from a median of Rp 41,050 over the same span before.",
      "tags": [],
      "third": 38550.0,
      "third_text": "Rp 38,550",
      "third_note": "median since 27 Aug 2026, against Rp 41,050 before",
      "rank": 6.0901,
-     "spark": "39000;38900;38800;38600;38500;38550;38400;38200;38200;38000;38100;37900;38200",
+     "spark": "43150;43650;44050;44350;44000;42900;41900;41050;40400;40050;39850;39450;39350;39100;39000;38900;38800;38600;38500;38550;38400;38200;38200;38000;38100;37900;38200",
      "spark_end": "2026-12-17",
-     "spark_mark": -1,
+     "spark_mark": 10,
      "spark_unit": "IDR per kg",
      "spark_what": "level"
     }
@@ -420,52 +462,52 @@
     {
      "series": "Beef, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Bird's eye chilli, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Chicken, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Cooking oil, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Eggs, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Garlic, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Red chilli, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Rice, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Shallots, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     },
     {
      "series": "Sugar, traditional markets",
      "group": "Food prices",
-     "window": "12 weeks"
+     "window": "6 months"
     }
    ]
   },
@@ -477,42 +519,18 @@
      "series": "Quarterly GDP growth, current prices (y/y)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q3 2025: 11.23%",
+     "window": "4 quarters",
+     "current": "Q3 2026 11.23%",
      "current_value": "11.23%",
-     "descriptor": "Q3 2026 vs. Q3 2025: 11.23%. Trending upward over the last 8 quarters. The indicator increased by 4.74 pp from 6.49% in Q3 2024.",
+     "descriptor": "**Q3 2026** **11.23%**. Trending upward over the **last 4 quarters**. The indicator increased by 3.76 pp from 7.48% in Q3 2025.",
      "tags": [
       "against long-run trend"
      ],
-     "third": 4.7361,
-     "third_text": "+4.74 pp",
-     "third_note": "from 6.49% in Q3 2024",
-     "rank": 4.7361,
-     "spark": "6.49459;7.02278;7.13557;7.42223;7.4753;8.32272;9.20679;10.1646;11.2307",
-     "spark_end": "2026-07-01",
-     "spark_mark": 0,
-     "spark_unit": "pp",
-     "spark_what": "level"
-    },
-    {
-     "section": "up",
-     "series_id": "bi_seki.current.household_consumption.y/y",
-     "series": "Quarterly household consumption growth, current prices (y/y)",
-     "group": "SEKI national accounts",
-     "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q3 2025: 8.77%",
-     "current_value": "8.77%",
-     "descriptor": "Q3 2026 vs. Q3 2025: 8.77%. Trending upward over the last 8 quarters. The indicator increased by 1.40 pp from 7.38% in Q3 2024.",
-     "tags": [
-      "newly trending",
-      "against long-run trend"
-     ],
-     "third": 1.3974,
-     "third_text": "+1.40 pp",
-     "third_note": "from 7.38% in Q3 2024",
-     "rank": 1.3974,
-     "spark": "7.37643;6.79632;6.40576;6.85976;7.61667;8.15958;8.79727;8.28084;8.7738",
+     "third": 3.7554,
+     "third_text": "+3.76 pp",
+     "third_note": "from 7.48% in Q3 2025",
+     "rank": 3.7554,
+     "spark": "7.4753;8.32272;9.20679;10.1646;11.2307",
      "spark_end": "2026-07-01",
      "spark_mark": 0,
      "spark_unit": "pp",
@@ -524,16 +542,16 @@
      "series": "Quarterly GDP growth, current prices (q/q)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q2 2026: 2.88%",
+     "window": "4 quarters",
+     "current": "Q3 2026 2.88%",
      "current_value": "2.88%",
-     "descriptor": "Q3 2026 vs. Q2 2026: 2.88%. Trending upward over the last 8 quarters. The indicator increased by 1.04 pp from 1.85% in Q3 2024.",
+     "descriptor": "**Q3 2026** **2.88%**. Trending upward over the **last 4 quarters**. The indicator increased by 0.99 pp from 1.90% in Q3 2025.",
      "tags": [],
-     "third": 1.0364,
-     "third_text": "+1.04 pp",
-     "third_note": "from 1.85% in Q3 2024",
-     "rank": 1.0364,
-     "spark": "1.84736;0.639502;-0.158294;4.96969;1.89768;1.43302;0.656555;5.89036;2.88371",
+     "third": 0.986,
+     "third_text": "+0.99 pp",
+     "third_note": "from 1.90% in Q3 2025",
+     "rank": 0.986,
+     "spark": "1.89768;1.43302;0.656555;5.89036;2.88371",
      "spark_end": "2026-07-01",
      "spark_mark": 0,
      "spark_unit": "pp",
@@ -545,16 +563,18 @@
      "series": "Quarterly GDP growth, constant prices (y/y)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q3 2025: 5.47%",
+     "window": "4 quarters",
+     "current": "Q3 2026 5.47%",
      "current_value": "5.47%",
-     "descriptor": "Q3 2026 vs. Q3 2025: 5.47%. Trending upward over the last 8 quarters. The indicator increased by 0.52 pp from 4.94% in Q3 2024.",
-     "tags": [],
-     "third": 0.5205,
-     "third_text": "+0.52 pp",
-     "third_note": "from 4.94% in Q3 2024",
-     "rank": 0.5205,
-     "spark": "4.94455;5.02239;4.86823;5.1249;5.04309;5.39076;5.60812;5.28869;5.46507",
+     "descriptor": "**Q3 2026** **5.47%**. Trending upward over the **last 4 quarters**. The indicator increased by 0.42 pp from 5.04% in Q3 2025.",
+     "tags": [
+      "newly trending"
+     ],
+     "third": 0.422,
+     "third_text": "+0.42 pp",
+     "third_note": "from 5.04% in Q3 2025",
+     "rank": 0.422,
+     "spark": "5.04309;5.39076;5.60812;5.28869;5.46507",
      "spark_end": "2026-07-01",
      "spark_mark": 0,
      "spark_unit": "pp",
@@ -566,39 +586,16 @@
      "series": "Quarterly household consumption growth, constant prices (y/y)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q3 2025: 5.04%",
+     "window": "4 quarters",
+     "current": "Q3 2026 5.04%",
      "current_value": "5.04%",
-     "descriptor": "Q3 2026 vs. Q3 2025: 5.04%. Trending upward over the last 8 quarters. The indicator increased by 0.13 pp from 4.91% in Q3 2024.",
+     "descriptor": "**Q3 2026** **5.04%**. Trending upward over the **last 4 quarters**. The indicator increased by 0.14 pp from 4.90% in Q3 2025.",
      "tags": [],
-     "third": 0.127,
-     "third_text": "+0.13 pp",
-     "third_note": "from 4.91% in Q3 2024",
-     "rank": 0.127,
-     "spark": "4.91464;4.98373;4.95741;4.97675;4.89991;5.10908;5.51925;5.06286;5.0416",
-     "spark_end": "2026-07-01",
-     "spark_mark": 0,
-     "spark_unit": "pp",
-     "spark_what": "level"
-    },
-    {
-     "section": "up",
-     "series_id": "bi_seki.constant.gdp.q/q",
-     "series": "Quarterly GDP growth, constant prices (q/q)",
-     "group": "SEKI national accounts",
-     "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q2 2026: 1.59%",
-     "current_value": "1.59%",
-     "descriptor": "Q3 2026 vs. Q2 2026: 1.59%. Trending upward over the last 8 quarters. The indicator increased by 0.09 pp from 1.50% in Q3 2024.",
-     "tags": [
-      "newly trending"
-     ],
-     "third": 0.0909,
-     "third_text": "+0.09 pp",
-     "third_note": "from 1.50% in Q3 2024",
-     "rank": 0.0909,
-     "spark": "1.50169;0.525441;-0.975263;4.04295;1.42269;0.858165;-0.771032;3.72825;1.5926",
+     "third": 0.1417,
+     "third_text": "+0.14 pp",
+     "third_note": "from 4.90% in Q3 2025",
+     "rank": 0.1417,
+     "spark": "4.89991;5.10908;5.51925;5.06286;5.0416",
      "spark_end": "2026-07-01",
      "spark_mark": 0,
      "spark_unit": "pp",
@@ -613,9 +610,9 @@
      "group": "Confidence indices",
      "period": "month",
      "window": "6 months",
-     "current": "Nov 2026: 109.3",
+     "current": "Nov 2026 109.3",
      "current_value": "109.3",
-     "descriptor": "Nov 2026: 109.3. Trending downward over the last 6 months. The indicator decreased by 2.6% from 112.2 in May 2026.",
+     "descriptor": "**Nov 2026** **109.3**. Trending downward over the **last 6 months**. The indicator decreased by 2.6% from 112.2 in May 2026.",
      "tags": [
       "newly trending",
       "against long-run trend"
@@ -637,9 +634,9 @@
      "group": "Confidence indices",
      "period": "month",
      "window": "6 months",
-     "current": "Nov 2026: 123.9",
+     "current": "Nov 2026 123.9",
      "current_value": "123.9",
-     "descriptor": "Nov 2026: 123.9. Trending downward over the last 6 months. The indicator decreased by 0.5% from 124.5 in May 2026.",
+     "descriptor": "**Nov 2026** **123.9**. Trending downward over the **last 6 months**. The indicator decreased by 0.5% from 124.5 in May 2026.",
      "tags": [
       "newly trending"
      ],
@@ -661,10 +658,10 @@
      "series": "Quarterly household consumption growth, constant prices (q/q)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q2 2026: −0.57%",
+     "window": "4 quarters",
+     "current": "Q3 2026 −0.57%",
      "current_value": "−0.57%",
-     "descriptor": "Q3 2026 vs. Q2 2026: −0.57%. Outlier in its rate: the lowest since Q1 2021.",
+     "descriptor": "**Q3 2026** **−0.57%**. Outlier in its rate: the lowest **since Q1 2021**.",
      "tags": [
       "lowest since Q1 2021"
      ],
@@ -672,9 +669,9 @@
      "third_text": "−0.57%",
      "third_note": "current level",
      "rank": 0.0,
-     "spark": "-0.478796;1.642;0.61853;3.13981;-0.55164;1.84467;1.01118;2.69371;-0.571761",
+     "spark": "-0.55164;1.84467;1.01118;2.69371;-0.571761",
      "spark_end": "2026-07-01",
-     "spark_mark": 8,
+     "spark_mark": 4,
      "spark_unit": "pp",
      "spark_what": "level"
     },
@@ -684,10 +681,10 @@
      "series": "Quarterly GDP growth, current prices (y/y)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "8 quarters",
-     "current": "Q3 2026 vs. Q3 2025: 11.23%",
+     "window": "4 quarters",
+     "current": "Q3 2026 11.23%",
      "current_value": "11.23%",
-     "descriptor": "Q3 2026 vs. Q3 2025: 11.23%. Outlier in its rate: the highest since Q1 2023.",
+     "descriptor": "**Q3 2026** **11.23%**. Outlier in its rate: the highest **since Q1 2023**.",
      "tags": [
       "highest since Q1 2023"
      ],
@@ -695,9 +692,9 @@
      "third_text": "11.23%",
      "third_note": "current level",
      "rank": 0.0,
-     "spark": "6.49459;7.02278;7.13557;7.42223;7.4753;8.32272;9.20679;10.1646;11.2307",
+     "spark": "7.4753;8.32272;9.20679;10.1646;11.2307",
      "spark_end": "2026-07-01",
-     "spark_mark": 8,
+     "spark_mark": 4,
      "spark_unit": "pp",
      "spark_what": "level"
     }
@@ -767,49 +764,49 @@
     {
      "series": "Quarterly GDP growth, constant prices (q/q)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly GDP growth, constant prices (y/y)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly GDP growth, current prices (q/q)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly GDP growth, current prices (y/y)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly household consumption growth, constant prices (q/q)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly household consumption growth, constant prices (y/y)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly household consumption growth, current prices (q/q)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     },
     {
      "series": "Quarterly household consumption growth, current prices (y/y)",
      "group": "SEKI national accounts",
-     "window": "8 quarters"
+     "window": "4 quarters"
     }
    ]
   }
  },
  "ai": {
   "model": "claude-opus-5-5",
-  "generated": "2026-12-17",
-  "digest": "15b5cd564a0dac292a25ddd5c2007890738934f3e4ae9e3af8298deb509e6366"
+  "generated": "2026-12-21",
+  "digest": "0d51e453debc1b53e424d9a3ec7317d0910c8ef7a51b6d3686da73337e9e8f5c"
  }
 }
