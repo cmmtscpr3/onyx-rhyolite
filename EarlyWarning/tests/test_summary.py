@@ -89,21 +89,21 @@ def test_a_change_of_direction_is_a_possible_new_regime(rising, quiet):
     assert quiet.regime is None
 
 
-def test_a_sharp_move_and_a_two_year_low_are_outliers():
+def test_a_sharp_move_and_a_five_year_low_are_outliers():
     values = 10_000 * np.exp(_noise(220, 0.002, 2))
     values[-1] *= 1.10                                                   # one jump of 10% in the latest week
     jumped = summary.analyse(_weekly(values))
     assert jumped.outlier["sharp"] and jumped.row["sharp_move"] and jumped.row["sharp_move_z"] > 3
     assert jumped.row["latest_change"] == pytest.approx(10, abs=1)
     # A level series at its lowest reading on file: a low, with no date to give.
-    falling = summary.analyse(_monthly(np.linspace(130, 100, 60)))
+    falling = summary.analyse(_monthly(np.linspace(130, 100, 72)))
     assert not falling.outlier["sharp"] and falling.outlier["extreme"] == "lowest level on file"
     assert falling.row["last_time_as_low"] == "never on file" and falling.row["high_low_measure"] == "level"
-    # Back at a level last seen four years ago: a low since then.
-    dipped = np.concatenate([np.full(12, 100.0), np.full(47, 120.0), [100.0]])
+    # Back at a level last seen six years ago: a low since then.
+    dipped = np.concatenate([np.full(12, 100.0), np.full(71, 120.0), [100.0]])
     low = summary.analyse(_monthly(dipped))
-    assert low.outlier["extreme"] == "lowest level since Nov 2022"
-    # The same reading a year ago is not a two-year low (the drop itself is still a sharp move).
+    assert low.outlier["extreme"] == "lowest level since Nov 2020"
+    # The same reading a year ago is not a five-year low (the drop itself is still a sharp move).
     recent = np.concatenate([np.full(47, 120.0), [100.0], np.full(11, 120.0), [100.0]])
     again = summary.analyse(_monthly(recent))
     assert again.outlier["extreme"] is None and again.row["high_low_flag"] == "" and again.outlier["sharp"]

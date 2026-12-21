@@ -176,6 +176,10 @@ def _css(palette: str) -> str:
 
 
 def _when(end: pd.Timestamp, steps_back: int, period: str) -> str:
+    """The date ``steps_back`` periods before ``end``: 'Nov 2026', '17 Dec 2026' or 'Q3 2026'."""
+    if period == "quarter":
+        date = end - pd.DateOffset(months=3 * steps_back)
+        return f"Q{date.quarter} {date.year}"
     date = end - (pd.DateOffset(months=steps_back) if period == "month" else pd.Timedelta(weeks=steps_back))
     return f"{MONTHS[date.month - 1]} {date.year}" if period == "month" else f"{date.day} {MONTHS[date.month - 1]} {date.year}"
 

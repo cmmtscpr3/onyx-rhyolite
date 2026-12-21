@@ -18,14 +18,16 @@ component, every datapoint the latest figure against the one before it:
   year-on-year and quarter-on-quarter) and used-car sales (lots sold on ibid, week
   on week).
 
-A figure that is the highest or lowest in at least two years is flagged.  The
+A figure that is the highest or lowest in at least five years is flagged.  The
 toplines are drafted from the datapoints by rule; an AI-written topline can
 replace them later.
 
-**The graphs.**  For each theme, the series trending up, trending down, the
-outliers and the possible new regimes (probability above 90% only), found by the
-same checks as ``ews.summary`` (``ews.summary.analyse``) over the last 6 months
-(monthly and weekly series: 26 weeks) or 4 quarters (quarterly).  Inflation: the
+**The graphs.**  For each theme, the series trending up, trending down and the
+possible new regimes (probability above 90% only), found by the same checks as
+``ews.summary`` (``ews.summary.analyse``) over the last 6 months (monthly and
+weekly series: 26 weeks) or 4 quarters (quarterly); and the outliers, by the
+briefing's own rule (``two_year_outlier``): the latest reading, or its change on
+the period before, the highest or lowest of the last 2 years.  Inflation: the
 four year-on-year rates and the staple food prices.  Consumption: BI's consumer
 confidence index and real household consumption growth; used-car sales are in
 the brief only, their history being too short for the checks.  Each row carries
@@ -521,15 +523,44 @@ def _bold(text: str) -> str:
     return f"**{text}**"
 
 
-def _bold_since(extreme: str) -> str:
-    """'lowest since Q1 2021' -> 'lowest **since Q1 2021**': the span the reading is compared over."""
-    head, sep, when = extreme.rpartition(" since ")
-    return f"{head} {_bold('since ' + when)}" if sep else extreme
+#: The span an outlier is judged over: the latest reading and its change against the last 2 years.
+OUTLIER_YEARS = 2
 
 
-def _extreme_tag(extreme: str) -> str:
-    """'lowest year-on-year change since Dec 2023' -> 'lowest y-o-y change since Dec 2023'."""
-    return extreme.replace("year-on-year", "y-o-y")
+def _period_change(value: pd.Series, item) -> pd.Series:
+    """The change on the period before, as the page quotes it: points for a rate (pp), per cent otherwise.
+    On the regular date grid, so a missing reading leaves a gap rather than a change over two periods."""
+    v = value.dropna().asfreq(checks.SETTINGS[item.freq].grid)
+    return (v.diff() if item.unit == "pp" else v.pct_change() * 100).dropna()
+
+
+def _last_two_years(series: pd.Series) -> pd.Series:
+    """The readings of the last ``OUTLIER_YEARS`` years, the latest included."""
+    s = series.dropna()
+    return s[s.index > s.index[-1] - pd.DateOffset(years=OUTLIER_YEARS)]
+
+
+def two_year_outlier(item) -> dict | None:
+    """Whether the latest reading is the highest or lowest of the last 2 years, and whether its change on
+    the period before is the highest or lowest change of the last 2 years.  A tie with an earlier reading
+    is not a new high or low.  A series with less than 2 years on file is not judged."""
+    value = item.value.astype(float).dropna()
+    if value.index[0] > value.index[-1] - pd.DateOffset(years=OUTLIER_YEARS):
+        return None
+    found = {}
+    for what, series in (("level", value), ("change", _period_change(value, item))):
+        window = _last_two_years(series)
+        latest, earlier = window.iloc[-1], window.iloc[:-1]
+        if len(earlier) < 2:
+            continue
+        if latest > earlier.max():
+            found[what] = "highest"
+        elif latest < earlier.min():
+            found[what] = "lowest"
+    if not found:
+        return None
+    return dict(level=found.get("level"), change=found.get("change"),
+                latest_change=float(_period_change(value, item).iloc[-1]))
 
 
 def _graph_row(a, section: str) -> dict | None:
@@ -554,40 +585,27 @@ def _graph_row(a, section: str) -> dict | None:
         tags = (["newly trending"] if a.trend["new"] else []) + (["against long-run trend"] if a.trend["against_long_run"] else [])
     elif section == "outlier":
         o = a.outlier
-        tags = []
-        if o["sharp"]:
-            # The flag is on the latest change.
-            prev = float(value.iloc[-2])
-            third = latest - prev if item.kind != "log" and item.unit == "pp" else (latest / prev - 1) * 100
-            third_text = _change(third, item.unit)
-            third_note = f"change in the latest {s.period}"
-            rank = abs(third)
-            direction = "rise" if third > 0 else "fall"
-            first = item.x.dropna().index[1]          # the first change on file
-            since = checks._as_of(first, item.freq) if item.freq == "quarterly" else first.strftime("%b %Y")
-            descriptor = (f"Outlier in its change: an unusually sharp {_bold('one-' + s.period)} {direction} of {third_text}, "
-                          f"{abs(o['z']):.1f} robust standard deviations from its usual {s.period}ly change "
-                          f"{_bold('since ' + since)}.")
-            tags.append(f"sharp {s.period}ly {direction}")
+        # The chart is the 2 years the reading and its change were judged over.
+        window = f"{OUTLIER_YEARS} years"
+        chart = _last_two_years(value).asfreq(s.grid)
+        span = _bold(f"last {OUTLIER_YEARS} years")
+        change = o["latest_change"]
+        change_text = _change(change, item.unit)
+        found, tags = [], []
+        if o["level"]:
+            found.append(f"the {o['level']} {'rate' if item.unit == 'pp' else 'level'}")
+            tags.append(f"{o['level']} in {OUTLIER_YEARS} years")
+        if o["change"]:
+            found.append(f"the {o['change']} {s.period}ly change ({change_text})")
+            tags.append(f"{o['change']} {s.period}ly change in {OUTLIER_YEARS} years")
+        descriptor = f"Outlier: {' and '.join(found)} in the {span}."
+        if o["change"]:
+            third, third_text, third_note = change, change_text, f"change on the previous {s.period}"
             mark = len(chart) - 2
-            if o["extreme"]:
-                descriptor += f" Also the {_bold_since(o['extreme'])}."
         else:
-            extreme = o["extreme"]
-            if o["measure_name"] == "level":
-                third, third_text, third_note = latest, _value(latest, item.unit), "current level"
-                # 'highest level since Q1 2023' -> 'highest since Q1 2023': the reading itself, a level or a rate.
-                extreme = extreme.replace(" level", "")
-                descriptor = f"Outlier in its {'rate' if item.unit == 'pp' else 'level'}: the {_bold_since(extreme)}."
-                rank = abs(_year_change(value, item) or 0.0)
-                tags.append(_extreme_tag(extreme))
-            else:
-                third = float(o["latest"])
-                third_text, third_note = _signed(third), "change on a year earlier"
-                descriptor = f"Outlier in its year-on-year change: {_signed(third)}, the {_bold_since(extreme)}."
-                rank = abs(third)
-                tags.append(_extreme_tag(extreme))
+            third, third_text, third_note = latest, _value(latest, item.unit), "current level"
             mark = len(chart) - 1
+        rank = abs(change)
     else:
         r = a.regime
         since = value[value.index >= r["start"]]
@@ -632,9 +650,7 @@ def _level_moved(a) -> bool:
 
 #: The windows of the graphs: 6 months for weekly series as for monthly ones, and 4 quarters (the statistics
 #: page keeps 12 weeks and 8 quarters).  Over 4 quarters a trend is found only when every quarter moved the same way.
-#: A sharp move is judged against the changes of the series' whole history (the statistics page: the last 104
-#: weeks, 24 months or 20 quarters).
-SETTINGS = {freq: replace(s, history=None, trend={"weekly": 26, "quarterly": 4}.get(freq, s.trend))
+SETTINGS = {freq: replace(s, trend={"weekly": 26, "quarterly": 4}.get(freq, s.trend))
             for freq, s in checks.SETTINGS.items()}
 WINDOWS = {"monthly": "6 months", "weekly": "6 months", "quarterly": "4 quarters"}
 
@@ -664,6 +680,8 @@ def graphs(items: list) -> dict[str, list[dict]]:
         analyses = [checks.analyse(item, SETTINGS[item.freq]) for item in items]
     lists: dict[str, list] = {section: [] for section in SECTIONS}
     for a in analyses:
+        # Outliers by the briefing's own rule (``two_year_outlier``), not ``ews.summary``'s.
+        a.outlier = two_year_outlier(a.item)
         if a.trend:
             lists[a.trend["side"]].append(_graph_row(a, a.trend["side"]))
         if a.outlier:

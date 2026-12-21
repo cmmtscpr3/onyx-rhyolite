@@ -141,7 +141,7 @@ def _body(rows: list[dict], palette: str, label: bool) -> str:
 
 
 def _window(rows: list[dict]) -> str:
-    """'Last 6 months' or 'Last 6 months / 4 quarters', from the windows of the series in the card."""
+    """'Last 6 months', 'Last 6 months / 4 quarters' or 'Last 2 years', from the windows of the series in the card."""
     windows = list(dict.fromkeys(r["window"] for r in rows if r.get("window")))
     return "Last " + " / ".join(windows) if windows else "Recent readings"
 
