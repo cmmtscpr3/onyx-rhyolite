@@ -43,8 +43,8 @@
      {
       "name": "Red chilli",
       "change": 11.62,
-      "text": "Red chilli has risen by 11.6% to Rp 86,900 from Rp 77,850 last week. This is the highest since Jul 2022.",
-      "flag": "the highest since Jul 2022",
+      "text": "Red chilli has risen by 11.6% to Rp 86,900 from Rp 77,850 last week.",
+      "flag": "",
       "date": "2026-12-17"
      },
      {
@@ -116,7 +116,7 @@
     "down": 1
    }
   ],
-  "ai_topline": "Price pressures eased broadly in November, but staple food prices point to some pressure building into December. Headline inflation slowed to 3.02% compared with a year earlier, from 3.23% in October, and core, volatile food and administered price inflation all eased too. Yet nine of the ten staples rose in the week to 17 December, with bird's eye chilli, beef, rice and sugar at record highs (since January 2019) and red chilli up 53.0% over the last 6 months. One week's rise is something to watch, so the broad November easing carries more weight for now."
+  "ai_topline": "Price pressures eased in November across all four inflation measures, but food prices in traditional markets are building. Headline inflation slowed to 3.02% compared with a year earlier, from 3.23% in October, and core inflation eased to 2.42%. Yet nine of the ten staples rose in the week to 17 December, with rice, beef, sugar and bird's eye chilli at their highest on record. Red chilli is up 53.0% over the last 6 months while shallots and garlic have fallen, so the food pressure is concentrated in a few items rather than broad. One week's rises are something to watch, but they suggest the monthly easing may not yet reach food."
  },
  "consumption": {
   "topline": "Consumer confidence slipped to 119.7 in November 2026 from 119.9; the share of income households spend rose to 74.1% from 73.6%; quarterly household consumption grew 5.04% y/y in Q3 2026, down from 5.06% the quarter before, and contracted 0.57% q/q; used-car sales on ibid rose to 587 lots in the week of 14 Dec 2026 from 302.",
@@ -190,7 +190,7 @@
     "date": "2026-12-14"
    }
   ],
-  "ai_topline": "Household spending is holding up, and consumers remain optimistic, though a little less upbeat about current conditions. Household consumption grew 5.04% in Q3 2026 compared with a year earlier, close to the previous quarter's pace and edging up over the last 4 quarters. It fell 0.57% compared with the previous quarter, the weakest since Q1 2021, but that comparison ignores seasonal patterns, so the year-earlier figure carries more weight. Consumer confidence eased slightly to 119.7 in November, still clearly optimistic, though views of current conditions have weakened over the last 6 months. Households spent a larger share of income and saved less in November, and a weekly jump in used-car sales is worth watching."
+  "ai_topline": "Household spending is holding up, and consumers remain optimistic though slightly less upbeat. Consumption grew 5.04% in Q3 2026 compared with a year earlier, close to the previous quarter's pace and edging up over the last 4 quarters. It shrank by 0.57% compared with the previous quarter, the weakest since Q1 2021, but that comparison is not adjusted for the seasons, so the year-on-year figure carries more weight. Confidence edged down to 119.7 in November from 119.9, still clearly optimistic, though views of current conditions have slipped over the last 6 months. Weekly used-car sales jumped sharply, worth watching rather than reading as a turning point."
  },
  "graphs": {
   "inflation": {
@@ -372,7 +372,123 @@
      "spark_what": "level"
     }
    ],
-   "outlier": [],
+   "outlier": [
+    {
+     "section": "outlier",
+     "series_id": "food.Red chilli",
+     "series": "Red chilli, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "2 years",
+     "current": "17 Dec 2026 Rp 86,900",
+     "current_value": "Rp 86,900",
+     "descriptor": "**17 Dec 2026** **Rp 86,900**. Outlier: the highest level in the **last 2 years**.",
+     "tags": [
+      "highest in 2 years"
+     ],
+     "third": 86900.0,
+     "third_text": "Rp 86,900",
+     "third_note": "current level",
+     "rank": 11.6249,
+     "spark": "39000;45400;57500;57200;56350;58700;59650;60450;54650;53350;57950;65400;55700;53750;61950;65750;61650;61450;62000;58500;56650;55000;51700;48050;52100;51900;47350;46050;46200;48750;50700;49600;46900;48200;47000;46150;44300;48800;53150;57100;58950;57350;58250;56350;54300;53050;53850;56650;56450;59450;63950;62750;60300;53750;49150;44400;40700;39300;39550;42350;45350;49300;45800;43650;45500;55950;53400;46050;45600;45100;46900;47250;49850;52850;54450;70250;62000;59000;56800;54050;51300;49000;47200;46550;48700;49700;50500;51000;53450;56850;60700;65500;66050;71150;80600;84000;83450;80700;82750;79650;77850;74700;74750;77850;86900",
+     "spark_end": "2026-12-17",
+     "spark_mark": 104,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "outlier",
+     "series_id": "food.Bird's eye chilli",
+     "series": "Bird's eye chilli, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "2 years",
+     "current": "17 Dec 2026 Rp 94,450",
+     "current_value": "Rp 94,450",
+     "descriptor": "**17 Dec 2026** **Rp 94,450**. Outlier: the highest level in the **last 2 years**.",
+     "tags": [
+      "highest in 2 years"
+     ],
+     "third": 94450.0,
+     "third_text": "Rp 94,450",
+     "third_note": "current level",
+     "rank": 3.7342,
+     "spark": "45700;51800;61700;74150;74200;68050;66700;66150;66900;67050;73800;85450;75150;75650;80000;81300;71700;71900;67950;60300;56350;53900;50150;47600;51350;53900;53000;56950;59450;64250;66050;61250;56500;54550;51300;50100;48600;47750;49350;49300;48350;46750;46100;43950;40750;38900;39450;40250;45450;47850;63300;71800;71550;70000;66100;62950;56450;55150;56300;63000;65750;68650;65250;66200;69900;77250;76150;72200;70400;62700;56950;53700;57200;59350;63150;69950;65300;65550;67400;61500;58250;56900;56050;54550;55000;57350;59700;65000;69750;74100;78950;83500;84500;87850;91900;93950;94150;90900;88150;88050;86250;81500;83800;91050;94450",
+     "spark_end": "2026-12-17",
+     "spark_mark": 104,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "outlier",
+     "series_id": "food.Beef",
+     "series": "Beef, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "2 years",
+     "current": "17 Dec 2026 Rp 150,050",
+     "current_value": "Rp 150,050",
+     "descriptor": "**17 Dec 2026** **Rp 150,050**. Outlier: the highest level in the **last 2 years**.",
+     "tags": [
+      "highest in 2 years"
+     ],
+     "third": 150050.0,
+     "third_text": "Rp 150,050",
+     "third_note": "current level",
+     "rank": 0.6372,
+     "spark": "134900;135350;134750;135550;135400;135250;133700;135100;135150;135350;136050;136550;137150;136200;139200;140000;137400;136800;136750;136800;136700;136650;136650;136600;137150;136850;136550;136550;136550;136900;136900;136900;137000;136900;136900;136900;136900;137100;137100;137250;137300;137250;137300;137350;137350;137350;137600;137500;137650;137650;137750;137900;138000;139050;139350;138850;139100;139150;139700;140050;140500;142050;141300;141400;142650;147150;145950;144950;144450;144450;144600;144650;144150;144100;144650;148100;145000;145050;145600;146200;146600;146850;147050;147350;147400;147700;147600;147850;148150;148150;148400;148650;148800;148900;148950;149000;149150;149650;149100;149100;148350;148900;149550;149100;150050",
+     "spark_end": "2026-12-17",
+     "spark_mark": 104,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "outlier",
+     "series_id": "food.Rice",
+     "series": "Rice, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "2 years",
+     "current": "17 Dec 2026 Rp 16,600",
+     "current_value": "Rp 16,600",
+     "descriptor": "**17 Dec 2026** **Rp 16,600**. Outlier: the highest level in the **last 2 years**.",
+     "tags": [
+      "highest in 2 years"
+     ],
+     "third": 16600.0,
+     "third_text": "Rp 16,600",
+     "third_note": "current level",
+     "rank": 0.3021,
+     "spark": "15250;15200;15050;15200;15250;15250;15150;15250;15250;15250;15200;15250;15250;15250;15300;15300;15300;15300;15300;15300;15300;15350;15400;15400;15450;15500;15550;15600;15700;15750;15850;15900;15950;15950;15950;15950;15950;15950;15950;15900;15900;15900;15850;15800;15800;15800;15750;15750;15700;15700;15700;15750;15750;15750;15750;15750;15750;15750;15750;15750;15800;15800;15800;15800;15850;15850;15850;15900;15900;15950;15950;15950;15950;15950;16000;16000;16000;16050;16100;16150;16150;16150;16200;16200;16200;16250;16300;16300;16350;16350;16350;16350;16350;16400;16400;16400;16400;16500;16500;16500;16500;16500;16550;16550;16600",
+     "spark_end": "2026-12-17",
+     "spark_mark": 104,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    },
+    {
+     "section": "outlier",
+     "series_id": "food.Sugar",
+     "series": "Sugar, traditional markets",
+     "group": "Food prices",
+     "period": "week",
+     "window": "2 years",
+     "current": "17 Dec 2026 Rp 20,150",
+     "current_value": "Rp 20,150",
+     "descriptor": "**17 Dec 2026** **Rp 20,150**. Outlier: the highest level in the **last 2 years**.",
+     "tags": [
+      "highest in 2 years"
+     ],
+     "third": 20150.0,
+     "third_text": "Rp 20,150",
+     "third_note": "current level",
+     "rank": 0.2488,
+     "spark": "18600;18650;18650;18700;18850;18950;18900;19050;19050;19100;19100;19150;19250;19200;19300;19300;19300;19300;19300;19300;19300;19250;19250;19250;19200;19200;19150;19150;19100;19100;19050;19000;19000;18950;18950;18950;18900;18900;18850;18850;18850;18800;18800;18800;18750;18750;18800;18800;18750;18800;18850;18850;18900;18900;18900;18850;18900;18950;18950;19000;19000;19050;19050;19100;19200;19300;19350;19500;19500;19600;19650;19650;19600;19600;19550;19550;19550;19550;19600;19550;19550;19600;19600;19600;19600;19600;19600;19550;19550;19600;19600;19650;19650;19650;19700;19800;19850;20000;19950;20050;20050;20100;20050;20100;20150",
+     "spark_end": "2026-12-17",
+     "spark_mark": 104,
+     "spark_unit": "IDR per kg",
+     "spark_what": "level"
+    }
+   ],
    "regime": [
     {
      "section": "regime",
@@ -658,20 +774,20 @@
      "series": "Quarterly household consumption growth, constant prices (q/q)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "4 quarters",
+     "window": "2 years",
      "current": "Q3 2026 −0.57%",
      "current_value": "−0.57%",
-     "descriptor": "**Q3 2026** **−0.57%**. Outlier in its rate: the lowest **since Q1 2021**.",
+     "descriptor": "**Q3 2026** **−0.57%**. Outlier: the lowest rate in the **last 2 years**.",
      "tags": [
-      "lowest since Q1 2021"
+      "lowest in 2 years"
      ],
      "third": -0.5718,
      "third_text": "−0.57%",
      "third_note": "current level",
-     "rank": 0.0,
-     "spark": "-0.55164;1.84467;1.01118;2.69371;-0.571761",
+     "rank": 3.2655,
+     "spark": "1.642;0.61853;3.13981;-0.55164;1.84467;1.01118;2.69371;-0.571761",
      "spark_end": "2026-07-01",
-     "spark_mark": 4,
+     "spark_mark": 7,
      "spark_unit": "pp",
      "spark_what": "level"
     },
@@ -681,20 +797,21 @@
      "series": "Quarterly GDP growth, current prices (y/y)",
      "group": "SEKI national accounts",
      "period": "quarter",
-     "window": "4 quarters",
+     "window": "2 years",
      "current": "Q3 2026 11.23%",
      "current_value": "11.23%",
-     "descriptor": "**Q3 2026** **11.23%**. Outlier in its rate: the highest **since Q1 2023**.",
+     "descriptor": "**Q3 2026** **11.23%**. Outlier: the highest rate and the highest quarterly change (+1.07 pp) in the **last 2 years**.",
      "tags": [
-      "highest since Q1 2023"
+      "highest in 2 years",
+      "highest quarterly change in 2 years"
      ],
-     "third": 11.2307,
-     "third_text": "11.23%",
-     "third_note": "current level",
-     "rank": 0.0,
-     "spark": "7.4753;8.32272;9.20679;10.1646;11.2307",
+     "third": 1.066,
+     "third_text": "+1.07 pp",
+     "third_note": "change on the previous quarter",
+     "rank": 1.066,
+     "spark": "7.02278;7.13557;7.42223;7.4753;8.32272;9.20679;10.1646;11.2307",
      "spark_end": "2026-07-01",
-     "spark_mark": 4,
+     "spark_mark": 6,
      "spark_unit": "pp",
      "spark_what": "level"
     }
@@ -807,6 +924,6 @@
  "ai": {
   "model": "claude-opus-5-5",
   "generated": "2026-12-21",
-  "digest": "9c80e1dc306f84266d9d2bfa905ae0897093621c14ce0e4c3fac3a988a734b1e"
+  "digest": "78e63fe346e9b6845eb3bdd5e05333ad3cb16cf00cdc054ebb48cd452aab1aac"
  }
 }
