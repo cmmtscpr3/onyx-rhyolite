@@ -18,7 +18,7 @@ separately for the monthly and the weekly series:
    run alongside, for the audit files.
 3. **Outliers.**  The latest change against the series' own changes over the
    past two years (3 robust standard deviations), and whether the latest
-   reading is the highest or lowest in at least two years.
+   reading is the highest or lowest in at least five years.
 
 Series: the 54 of the Phase 1 pipeline (monthly BI payment series and weekly
 PIHPS prices, in logs, flows per day), plus 12 consumer-survey series and 4
@@ -83,7 +83,7 @@ POSSIBLE_REGIME = 0.20
 #: Latest change at least this many robust standard deviations from the median: a sharp move.
 SHARP_MOVE_SD = 3.0
 #: No reading as high / as low for at least this many years: a high / low.
-HIGH_LOW_YEARS = 2
+HIGH_LOW_YEARS = 5
 #: A high / low is not judged on fewer readings than this.
 MIN_READINGS_HIGH_LOW = 36
 

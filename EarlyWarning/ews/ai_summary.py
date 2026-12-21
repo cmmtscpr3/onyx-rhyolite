@@ -98,7 +98,7 @@ How the rows were chosen:
 - Trending up or down: a steady move over that window, judged with the seasonal pattern taken out.
 - Possible new regime: the series' behaviour probably changed at the date `detail` gives; `detail` also gives the \
 readings then and now and the percentage move since that date, which is a different figure from `change`.
-- Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least two years; `detail` gives \
+- Outlier: a sharp one-off move, or a reading that is the highest or lowest in at least five years; `detail` gives \
 the move or the year-on-year change concerned.
 - A tag of "against long-run trend" means the series' whole history trends the other way; "newly trending" means it \
 was not trending one period earlier.
@@ -185,8 +185,8 @@ SCHEMA = {
 }
 
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-#: The windows the lists are built on, which the text may name: 12 weeks, 6 months, 26 weeks, 2 years.
-WINDOWS = frozenset({"2", "6", "12", "26"})
+#: The windows the lists are built on, which the text may name: 12 weeks, 6 months, 26 weeks, 2 years, 5 years.
+WINDOWS = frozenset({"2", "5", "6", "12", "26"})
 
 
 #: The audience the Claude API expects on an identity token.
@@ -562,8 +562,8 @@ BRIEFING_FORMAT = 1
 BRIEFING_THEMES = ("inflation", "consumption")
 BRIEFING_LISTS = {"up": "Trending up", "down": "Trending down", "outlier": "Unusual reading",
                   "regime": "Level appears to have shifted"}
-#: Windows the text may name besides the figures it was given: 6 months, 12 weeks, 8 quarters, 2 years.
-BRIEFING_WINDOWS = frozenset({"2", "6", "8", "12"})
+#: Windows the text may name besides the figures it was given: 6 months, 4 quarters, 2 years, 5 years.
+BRIEFING_WINDOWS = frozenset({"2", "4", "5", "6"})
 
 BRIEFING_SYSTEM = """You write the opening paragraph of each section of a briefing on the Indonesian economy. The \
 readers are general analysts who want to understand the state of the economy quickly. They are not statisticians.
@@ -577,7 +577,8 @@ pay in loan instalments), quarterly household consumption growth after inflation
 previous quarter) and weekly sales of used cars at auction on ibid.
 - `indicator_lists`: the series the section's charts list, under four headings: trending up and trending down (a \
 steady move over the last 6 months for monthly and weekly series, 4 quarters for quarterly \
-series), unusual readings (a reading or a change that is the highest or lowest for at least two years), and series \
+series), unusual readings (the latest reading, or its change on the previous period, is the highest or lowest of the last \
+two years), and series \
 whose level appears to have shifted. Each row gives the series, its latest reading and what was found.
 - `background`: what some of the measures mean.
 
