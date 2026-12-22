@@ -1,14 +1,14 @@
 {
  "updated": "2026-12-22",
  "inflation": {
-  "topline": "Headline inflation eased to 3.02% year-on-year in November 2026 from 3.23%, with core at 2.42%, volatile food at 5.24% and administered price at 3.14%. In the week to 17 Dec 2026, 9 of 10 staple food prices rose in traditional markets, led by red chilli (+11.6%); 7 of 10 in modern markets and 10 of 10 at wholesale.",
+  "topline": "Headline inflation eased to 3.01% year-on-year in November 2026 from 3.23%, with core at 2.42%, volatile food at 5.24% and administered price at 3.14%. In the week to 17 Dec 2026, 9 of 10 staple food prices rose in traditional markets, led by red chilli (+11.6%); 7 of 10 in modern markets and 10 of 10 at wholesale.",
   "points": [
    {
     "component": "Headline inflation",
-    "text": "Headline inflation (year-on-year) recorded at 3.02% in November 2026, a decrease from October's rate of 3.23%.",
+    "text": "Headline inflation (year-on-year) recorded at 3.01% in November 2026, a decrease from October's rate of 3.23%.",
     "flag": "",
-    "latest": 3.016862663720299,
-    "previous": 3.2332846441062824,
+    "latest": 3.01,
+    "previous": 3.23,
     "date": "2026-11-01"
    },
    {
@@ -113,7 +113,8 @@
     ],
     "date": "2026-12-17",
     "up": 9,
-    "down": 1
+    "down": 1,
+    "priced": 10
    },
    {
     "component": "Food prices (modern markets)",
@@ -193,7 +194,8 @@
     ],
     "date": "2026-12-17",
     "up": 7,
-    "down": 3
+    "down": 3,
+    "priced": 10
    },
    {
     "component": "Food prices (wholesale)",
@@ -273,10 +275,11 @@
     ],
     "date": "2026-12-17",
     "up": 10,
-    "down": 0
+    "down": 0,
+    "priced": 10
    }
   ],
-  "ai_topline": "Price pressures eased in November, but food prices in December point to pressure building again. All four official measures slowed compared with a year earlier, with headline inflation at 3.02% against 3.23% in October and core inflation at 2.42%. Yet in the week to 17 December all ten staples rose at wholesale and nine of ten in traditional markets, with rice, beef and sugar at their highest on records that begin in 2019. One week's rise is something to watch, but chilli prices have climbed steadily, with red chilli in traditional markets up 53.0% over the last 6 months, while shallots and garlic have fallen."
+  "ai_topline": "Price pressures eased broadly in November 2026, with all four inflation measures lower, though volatile food inflation remains the highest. More recent food prices point the other way: most staples rose across markets in the latest week, and chillies, rice and sugar have climbed for months."
  },
  "consumption": {
   "topline": "Consumer confidence slipped to 119.7 in November 2026 from 119.9; the share of income households spend rose to 74.1% from 73.6%; quarterly household consumption grew 5.04% y/y in Q3 2026, down from 5.06% the quarter before, and contracted 0.57% q/q; used-car sales on ibid rose to 587 lots in the week of 14 Dec 2026 from 302.",
@@ -350,34 +353,11 @@
     "date": "2026-12-14"
    }
   ],
-  "ai_topline": "Household spending appears to be holding up, and consumers remain optimistic, if slightly less so. Bank Indonesia's Consumer Confidence Index edged down to 119.7 in November, still clearly on the optimistic side, though its measure of current conditions has declined over the last 6 months. Household consumption grew 5.04% in the third quarter compared with a year earlier, extending a rise over the last 4 quarters; the 0.57% fall compared with the previous quarter, the lowest since Q1 2021, is not adjusted for the seasons, so the comparison with a year earlier deserves more weight. Households spent a larger share of income and saved less, and used-car auction sales rose 94% in a week, something to watch."
+  "ai_topline": "Household spending is holding up: growth compared with a year earlier, the better guide, was nearly steady despite an unusually weak quarter-on-quarter fall. Consumers remain optimistic but slightly less so, saving a smaller share of income and spending more, while used-car sales jumped in the latest week."
  },
  "graphs": {
   "inflation": {
    "up": [
-    {
-     "section": "up",
-     "series_id": "inflation.administered_yoy",
-     "series": "Administered price inflation, year-on-year",
-     "group": "Inflation",
-     "period": "month",
-     "window": "6 months",
-     "current": "Nov 2026 3.14%",
-     "current_value": "3.14%",
-     "descriptor": "**Nov 2026** **3.14%**. Trending upward over the **last 6 months**. The indicator increased by 1.09 pp from 2.05% in May 2026.",
-     "tags": [
-      "against long-run trend"
-     ],
-     "third": 1.0871,
-     "third_text": "+1.09 pp",
-     "third_note": "from 2.05% in May 2026",
-     "rank": 1.0871,
-     "spark": "2.05496;3.40088;3.56617;3.30705;3.2451;3.23479;3.1421",
-     "spark_end": "2026-11-01",
-     "spark_mark": 0,
-     "spark_unit": "pp",
-     "spark_what": "level"
-    },
     {
      "section": "up",
      "series_id": "food.traditional.Red chilli",
@@ -1435,50 +1415,6 @@
      "spark_mark": 0,
      "spark_unit": "pp",
      "spark_what": "level"
-    },
-    {
-     "section": "up",
-     "series_id": "bi_seki.constant.gdp.y/y",
-     "series": "Quarterly GDP growth, constant prices (y/y)",
-     "group": "SEKI national accounts",
-     "period": "quarter",
-     "window": "4 quarters",
-     "current": "Q3 2026 5.47%",
-     "current_value": "5.47%",
-     "descriptor": "**Q3 2026** **5.47%**. Trending upward over the **last 4 quarters**. The indicator increased by 0.42 pp from 5.04% in Q3 2025.",
-     "tags": [
-      "newly trending"
-     ],
-     "third": 0.422,
-     "third_text": "+0.42 pp",
-     "third_note": "from 5.04% in Q3 2025",
-     "rank": 0.422,
-     "spark": "5.04309;5.39076;5.60812;5.28869;5.46507",
-     "spark_end": "2026-07-01",
-     "spark_mark": 0,
-     "spark_unit": "pp",
-     "spark_what": "level"
-    },
-    {
-     "section": "up",
-     "series_id": "bi_seki.constant.household_consumption.y/y",
-     "series": "Quarterly household consumption growth, constant prices (y/y)",
-     "group": "SEKI national accounts",
-     "period": "quarter",
-     "window": "4 quarters",
-     "current": "Q3 2026 5.04%",
-     "current_value": "5.04%",
-     "descriptor": "**Q3 2026** **5.04%**. Trending upward over the **last 4 quarters**. The indicator increased by 0.14 pp from 4.90% in Q3 2025.",
-     "tags": [],
-     "third": 0.1417,
-     "third_text": "+0.14 pp",
-     "third_note": "from 4.90% in Q3 2025",
-     "rank": 0.1417,
-     "spark": "4.89991;5.10908;5.51925;5.06286;5.0416",
-     "spark_end": "2026-07-01",
-     "spark_mark": 0,
-     "spark_unit": "pp",
-     "spark_what": "level"
     }
    ],
    "down": [
@@ -1685,8 +1621,8 @@
   }
  },
  "ai": {
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "generated": "2026-12-22",
-  "digest": "1231aabaecea37356794aebd2b0b582bc45057b085a6904f874c45cbf28bb4cf"
+  "digest": "47ed5d82be521d97a303736ea5e4d46b2e775e06abd6c2c8295aa2b16cb9807e"
  }
 }
