@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
+from html import unescape
 
 import pytest
 
-from dashboard import catalogue, charts, data, export
+from dashboard import catalogue, charts, data, export, paths
 
 
 @pytest.fixture(scope="session")
@@ -17,7 +19,8 @@ def html(series, pihps, lots, inflation):
 
 def test_export_has_every_dataset_section_and_one_plotly(html):
     for dataset in catalogue.DATASETS:
-        assert f'id="{dataset.key}"' in html, dataset.key
+        assert (f'id="{dataset.key}"' in html) == (dataset in catalogue.on_site()), dataset.key
+    assert "Magpie" not in html and "Deposits by owner" not in html.replace("Deposits by owner group (table I.18)", "")
     assert html.count("<title>Indonesia Indicators</title>") == 1
     assert html.count("Plotly.newPlot") >= 20
     assert html.count("plotly.js v") == 1  # the library banner, inlined once
@@ -39,17 +42,18 @@ def test_export_fragment_has_no_skeleton(series, pihps, lots, inflation):
 
 
 def test_export_marks_the_sub_headings(html):
-    expected = [heading for dataset in catalogue.DATASETS for heading in dataset.headings if heading and heading != "Discontinued series"]
-    assert html.count('<h3 class="subhead">') == len(expected)
+    expected = [heading for dataset in catalogue.on_site() for heading in dict.fromkeys(g.heading for g in catalogue.on_site_groups(dataset))
+                if heading and heading != "Discontinued series"]
+    assert html.count('<h3 class="subhead">') == len(expected) + 2  # and the briefing's two themes
     for heading in ("E-money", "Cards", "Currency and BI-RTGS", "Confidence indices"):
         assert f'<h3 class="subhead">{heading}</h3>' in html, heading
 
 
-def test_export_carries_the_summary_after_the_freshness_table(html):
-    assert '<a href="#summary">Summary</a>' in html
+def test_export_carries_the_briefing_after_the_freshness_table(html):
+    assert '<a href="#summary">Briefing Summary</a>' in html
     assert html.index('id="overview"') < html.index('id="summary"') < html.index('id="bps_inflation"')
     section = html[html.index('id="summary"'):html.index('id="bps_inflation"')]
-    assert "[Prototype] AI summary and update statistics" in section
-    for heading in ("Consumption", "Inflation", "Trending up", "Possible new regimes", "Outliers to watch"):
+    for heading in ("Consumption", "Inflation", "Trending Upwards", "Trending Downwards", "Possible New Regimes", "Outliers to Watch"):
         assert heading in section, heading
-    assert section.count('class="sum-card"') == 8
+    briefing = json.loads((paths.SUMMARY / "briefing.json").read_text(encoding="utf-8"))
+    assert briefing["inflation"]["points"][0]["text"] in unescape(section)

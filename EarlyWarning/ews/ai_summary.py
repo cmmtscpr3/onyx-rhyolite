@@ -401,21 +401,154 @@ def read_series(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, keep_default_na=False) if Path(path).exists() else pd.DataFrame()
 
 
-def _numbers(text: str) -> set[str]:
-    return {match.replace(",", "") for match in _NUMBER.findall(text)}
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b")
+#: A date in any form the rows or the text use: 17 Dec 2026, 17 December, November 2026, Q3 2026, 2026-12-17, 2021.
+_DATE = re.compile(rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b(?:\d{{1,2}} )?{_MONTH}(?:,? \d{{4}}\b| \d{{1,2}}\b(?!\.\d))?|"
+                   r"\bq[1-4](?: \d{4}\b)?|(?<![\d.,])(?:19|20)\d{2}\b(?![.,]\d|\s?%)", re.IGNORECASE)
+_SPAN = re.compile(r"\b(\d+)[- ](?:day|week|month|quarter|year)s?\b", re.IGNORECASE)
+_RATE = re.compile(r"(\d[\d,]*(?:\.\d+)?)(?=\s?(?:%|pp\b|per ?cent|percentage points?))", re.IGNORECASE)
+
+
+def _numbers(text: str) -> dict[str, set[str]]:
+    """The numbers in ``text`` by what they are: dates, spans of time, rates (per cent or points) and the rest."""
+    kinds: dict[str, set[str]] = {}
+
+    def take(pattern: re.Pattern, kind: str) -> None:
+        nonlocal text
+        found = kinds.setdefault(kind, set())
+        for match in pattern.finditer(text):
+            found |= {number.replace(",", "").rstrip(".") for number in _NUMBER.findall(match.group())}
+        text = pattern.sub(" ", text)
+
+    for pattern, kind in ((_DATE, "date"), (_SPAN, "span"), (_RATE, "rate"), (_NUMBER, "other")):
+        take(pattern, kind)
+    return kinds
 
 
 def unsupported_figures(text: str, rows: list[dict]) -> list[str]:
     """Figures in ``text`` that appear in none of ``rows``.
 
     A figure is compared as written, sign and thousands separators aside, so
-    a rounded or recomputed number does not pass.
+    a rounded or recomputed number does not pass.  It must also be the same
+    kind of number: the 17 of "17 December" or the 6 of "6 months" does not
+    vouch for "17%" or "6%".
     """
-    allowed: set[str] = set(WINDOWS)
+    allowed: dict[str, set[str]] = {"date": set(), "span": set(WINDOWS), "rate": set(), "other": set()}
     for row in rows:
         for value in row.values():
-            allowed |= _numbers(str(value))
-    return sorted(_numbers(text) - allowed)
+            for kind, numbers in _numbers(str(value)).items():
+                allowed[kind] |= numbers
+    # "from 3.01 to 3.23%" leaves the first figure without its sign; a year in a date may stand alone.
+    allowed["other"] |= allowed["rate"]
+    found = _numbers(text)
+    return sorted({number for kind, numbers in found.items() for number in numbers - allowed[kind]})
+
+
+# ---- directions: whether what is said to rise did rise
+
+_UP = (r"rose|risen|ris(?:e|es|ing)|climb(?:s|ed|ing)?|increas(?:e|es|ed|ing)|up|jump(?:s|ed|ing)?|surg(?:e|es|ed|ing)|"
+       r"accelerat(?:e|es|ed|ing)|gain(?:s|ed|ing)?")
+_DOWN = (r"fell|fallen|fall(?:s|ing)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing)?|slip(?:s|ped|ping)?|dip(?:s|ped|ping)?|"
+         r"declin(?:e|es|ed|ing)|decreas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|down|cool(?:s|ed|ing)?|soften(?:s|ed|ing)?|cheaper")
+_WAYS = {"up": re.compile(rf"\b(?:{_UP})\b", re.IGNORECASE), "down": re.compile(rf"\b(?:{_DOWN})\b", re.IGNORECASE)}
+#: "Holding up", "made up of": not a rise.
+_NOT_A_MOVE = re.compile(r"\b(?:hold(?:s|ing)?|held|ma[dk]e(?:s)?|making|taken?|took) up\b", re.IGNORECASE)
+#: Where one statement ends and the next begins.
+_CLAUSE = re.compile(r"[;:]|\.\s|\.$|,? (?:while|whereas|although|though|but|even as)\b|, with\b|, and\b|, yet\b", re.IGNORECASE)
+_OVER_WINDOW = re.compile(r"\b(?:6|six|4|four|12|twelve)[- ](?:month|quarter|week)s?\b", re.IGNORECASE)
+_EVERY_MARKET = re.compile(r"\b(?:across|all|every|each)\b[^,;.]*\bmarkets?\b", re.IGNORECASE)
+_TO_FROM = re.compile(r"\bto (?:Rp )?(\d[\d,]*(?:\.\d+)?)[^\d;.]*?\bfrom [^\d;.]*?(\d[\d,]*(?:\.\d+)?)", re.IGNORECASE)
+_BY = re.compile(rf"\b({_UP}|{_DOWN})\b(?: by)?(?: about| almost| nearly)? [+\u2212-]?(\d[\d,]*(?:\.\d+)?)(?=\s?(?:%|pp\b|percent))", re.IGNORECASE)
+_MARKETS = {"traditional": re.compile(r"\btraditional\b", re.IGNORECASE), "modern": re.compile(r"\bmodern\b", re.IGNORECASE),
+            "wholesale": re.compile(r"\bwholesale\b", re.IGNORECASE)}
+#: The indicators a text may name, each with how the text and the briefing's own rows write it.
+_INDICATORS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in {
+    "headline inflation": r"\bheadline inflation\b", "core inflation": r"\bcore inflation\b",
+    "volatile food inflation": r"\bvolatile[- ]food(?: price)? inflation\b",
+    "administered price inflation": r"\badministered[- ]prices? inflation\b",
+    "rice": r"\brice\b", "chicken": r"\bchicken\b", "beef": r"\bbeef\b", "eggs": r"\beggs?\b", "shallots": r"\bshallots?\b",
+    "garlic": r"\bgarlic\b", "red chilli": r"\bred chill?i(?:es)?\b", "bird's eye chilli": r"\bbird['\u2019]s[- ]eye chill?i(?:es)?\b",
+    "cooking oil": r"\bcooking oil\b", "sugar": r"\bsugar\b",
+    "consumer confidence": r"\bconsumer confidence\b", "used cars": r"\bused[- ]cars?\b",
+    "household consumption": r"\bconsumption\b(?! share)", "GDP": r"\bGDP\b",
+}.items()}
+#: Quarterly growth: "consumption rose 5.04%" is about the level and "growth slowed" about the rate, so only
+#: what is said of the last 4 quarters is checked, against the lists.
+_WINDOW_ONLY = frozenset({"household consumption", "GDP"})
+
+
+def _way(text: str) -> str | None:
+    """``up`` or ``down`` when the words of ``text`` point one way only."""
+    text = _NOT_A_MOVE.sub(" ", text)
+    ways = [way for way, pattern in _WAYS.items() if pattern.search(text)]
+    return ways[0] if len(ways) == 1 else None
+
+
+def _named(text: str) -> list[str]:
+    return [name for name, pattern in _INDICATORS.items() if pattern.search(text)]
+
+
+def _in_markets(text: str) -> set[str]:
+    return {market for market, pattern in _MARKETS.items() if pattern.search(text)}
+
+
+def _moves(section: dict) -> list[dict]:
+    """What the briefing itself says moved: the indicator, its market, over which span, which way."""
+    out = []
+    for point in section["datapoints"]:
+        markets = _in_markets(point["text"].split(",")[0])
+        for text in (point["text"], *point.get("details", [])):
+            out += [dict(name=name, markets=markets, over="latest", way=_way(text)) for name in _named(text)]
+    for heading, way in ((BRIEFING_LISTS["up"], "up"), (BRIEFING_LISTS["down"], "down")):
+        for row in section["indicator_lists"].get(heading, []):
+            out += [dict(name=name, markets=_in_markets(row["series"]), over="window", way=way) for name in _named(row["series"])]
+    return [move for move in out if move["way"]]
+
+
+def _signed_rates(section: dict) -> dict[str, set[str]]:
+    """Which way each rate of change in the briefing points: from its sign, or from "risen by" and the like."""
+    ways: dict[str, set[str]] = {}
+    text = " ; ".join(_strings(section))
+    for sign, number in re.findall(r"([+\u2212])(\d[\d,]*(?:\.\d+)?)(?=\s?(?:%|pp\b))", text):
+        ways.setdefault(number.replace(",", ""), set()).add("up" if sign == "+" else "down")
+    for word, number in re.findall(r"\b(risen|fallen|increased|decreased|increase|decrease) (?:by|of) (\d[\d,]*(?:\.\d+)?)", text):
+        ways.setdefault(number.replace(",", ""), set()).add("up" if word in ("risen", "increased", "increase") else "down")
+    return ways
+
+
+def wrong_directions(text: str, section: dict) -> list[str]:
+    """Statements in ``text`` that say something rose when the briefing says it fell, or the reverse.
+
+    Read clause by clause, and only where a clause points one way: a named indicator must have moved
+    that way in the briefing (in the market and over the span the clause names, if it names them; in
+    all of them, if it says "across markets"), a move "to A from B" must go the way of A and B, and a
+    rate of change must carry the sign it has in the briefing.
+    """
+    moves, rates, wrong = _moves(section), _signed_rates(section), []
+    for clause in filter(None, (part.strip(" ,") for part in _CLAUSE.split(text) if part)):
+        problems = []
+        for word, number in _BY.findall(clause):
+            known = rates.get(number.replace(",", ""))
+            if known and _way(word) not in known:
+                problems.append(clause)
+        way = _way(clause)
+        if way:
+            for after, before in _TO_FROM.findall(clause):
+                after, before = (float(number.replace(",", "")) for number in (after, before))
+                if after != before and (after > before) != (way == "up"):
+                    problems.append(clause)
+            markets, window, everywhere = _in_markets(clause), _OVER_WINDOW.search(clause), _EVERY_MARKET.search(clause)
+            for name in _named(clause):
+                if name in _WINDOW_ONLY and not window:
+                    continue
+                known = [move["way"] for move in moves if move["name"] == name
+                         and (not markets or not move["markets"] or move["markets"] & markets)
+                         and (not window or move["over"] == "window")]
+                if (known and way not in known) or (window and not known) or (everywhere and len(set(known)) > 1):
+                    problems.append(clause)
+        wrong += [problem for problem in dict.fromkeys(problems) if problem not in wrong]
+    return wrong
 
 
 def _request(facts_by_theme: dict[str, list[dict]], every_series: dict[str, list[dict]], feedback: str = "") -> list[dict]:
@@ -428,12 +561,12 @@ def _request(facts_by_theme: dict[str, list[dict]], every_series: dict[str, list
     return [{"role": "user", "content": content}]
 
 
-def _call(client, messages: list[dict], system: str = SYSTEM, schema: dict = SCHEMA):
+def _call(client, messages: list[dict], system: str = SYSTEM, schema: dict = SCHEMA, model: str = MODEL):
     """One request.  Thinking is always on for this model; effort sets how much."""
     import anthropic
 
     kwargs = dict(
-        model=MODEL,
+        model=model,
         max_tokens=MAX_TOKENS,
         system=system,
         messages=messages,
@@ -548,24 +681,23 @@ def _signed_in(work):
 #
 #     python -m ews.ai_summary --briefing           # reads and updates data/summary/briefing.json
 #
-# One paragraph for inflation and one for consumption: an assessment, in plain words for a general
-# analyst, of everything the briefing shows under that heading (its datapoints and the rows of its
-# four lists).  The same rules as the summary above: the model sees only those figures, every figure
+# One short paragraph for inflation and one for consumption, in plain words for a general analyst:
+# the overall situation, judged from every datapoint under that heading and the rows of its four lists.  The same rules as the summary above: the model sees only those figures, every figure
 # it writes is checked against them, and a draft that fails twice is given up on.  The page then
 # shows the rule-based topline ``ews.briefing`` drafted.
 
 BRIEFING_NAME = "briefing.json"
 #: The last toplines written and the facts they were written from, so an unchanged briefing calls nothing.
 BRIEFING_CACHE = "briefing_ai.json"
-#: Shape of the toplines and of the prompt behind them.
-BRIEFING_FORMAT = 1
+#: The model that writes them.
+BRIEFING_MODEL = "claude-opus-5-6"
+#: Shape of the toplines and of the prompt behind them.  3: the overall situation only, without figures.
+BRIEFING_FORMAT = 3
 BRIEFING_THEMES = ("inflation", "consumption")
 BRIEFING_LISTS = {"up": "Trending up", "down": "Trending down", "outlier": "Unusual reading",
                   "regime": "Level appears to have shifted"}
-#: Windows the text may name besides the figures it was given: 6 months, 4 quarters, 2 years, 5 years.
-BRIEFING_WINDOWS = frozenset({"2", "4", "5", "6"})
 
-BRIEFING_SYSTEM = """You write the opening paragraph of each section of a briefing on the Indonesian economy. The \
+BRIEFING_SYSTEM = """You write the opening of each section of a briefing on the Indonesian economy. The \
 readers are general analysts who want to understand the state of the economy quickly. They are not statisticians.
 
 The briefing has two sections, inflation and consumption. For each you are given:
@@ -583,21 +715,19 @@ two years), and series \
 whose level appears to have shifted. Each row gives the series, its latest reading and what was found.
 - `background`: what some of the measures mean.
 
-Write, for each section, one paragraph of three to five sentences and at most 120 words that tells the reader where \
-things stand:
-- Open with a clear overall judgement in plain words: for inflation, whether price pressures are easing or building \
-and how widespread they are; for consumption, whether household spending is strengthening, holding up or weakening, \
-and how consumers feel.
-- Support it with the most telling evidence from both the datapoints and the lists: how many measures point the \
-same way, whether a move is broad or confined to a few items, and where the signals disagree. Where they disagree, \
-say so, and say which carries more weight and why.
+Write, for each section, the overall situation: one paragraph of one or two sentences and at most 45 words.
+- It is a clear judgement of where things stand once every datapoint is weighed together: for inflation, whether price \
+pressures are easing or building and how widespread they are; for consumption, whether household spending is \
+strengthening, holding up or weakening, and how consumers feel.
+- Take account of every datapoint in the section, and of what the lists add. For inflation that is all four inflation \
+measures and food prices in all three markets; for consumption it is confidence, the household budget shares, \
+household consumption growth and used-car sales. Where they disagree, say so.
+- It is a conclusion, not a list of readings: use no figures. The page prints every datapoint below it.
 - Growth compared with the previous quarter is not adjusted for the seasons, so a single quarter's fall can be a \
 seasonal pattern. When it disagrees with growth compared with a year earlier, give the year-on-year figure more \
 weight, and say so plainly.
 - Weekly figures (food prices, used-car sales) swing from week to week: treat one week's move as something to \
 watch, not a turning point.
-- Use at most four figures in a paragraph, dates aside, and say what each compares: with a year earlier, with the \
-previous month, quarter or week, or over the last 6 months or 4 quarters.
 
 Language:
 - Plain, everyday words. No statistical or technical terms: do not write regime, outlier, standard deviation, \
@@ -607,10 +737,12 @@ y-o-y. Write instead, for example, "has settled at a lower level", "unusually lo
 - Sound and accurate: claim only what the data show, and hedge interpretation ("suggests", "points to"). Do not \
 name causes that are not in the data (weather, holidays, policy decisions, world events), do not forecast, and do \
 not give advice.
-- Copy the digits of every figure exactly as they appear in what you were given. Do not round, combine or compute \
-new figures. Write counts and other small numbers as words ("seven of the ten staples").
+- Write counts as words ("most of the ten staples"). If you name a date or a period, copy it exactly from what you \
+were given.
 - Give a direction once: in words or with a sign, never both.
-- Plain text only: one paragraph per section, no bullet characters, bold or other markup."""
+- Say that an indicator rose or fell only where its own entry says so, over the span the entry gives. Food prices can \
+move differently in the three markets: name the market, and write "across markets" only when all three agree.
+- Plain text only: one paragraph per section, with no heading, bullet characters, bold or other markup."""
 
 BRIEFING_BACKGROUND = [
     "Bank Indonesia's consumer confidence indices are above 100 when more consumers are optimistic than "
@@ -624,8 +756,8 @@ BRIEFING_BACKGROUND = [
 BRIEFING_SCHEMA = {
     "type": "object",
     "properties": {
-        "inflation": {"type": "string", "description": "One paragraph, three to five sentences, at most 120 words."},
-        "consumption": {"type": "string", "description": "One paragraph, three to five sentences, at most 120 words."},
+        theme: {"type": "string", "description": "The overall situation: one or two sentences, at most 45 words, no figures."}
+        for theme in BRIEFING_THEMES
     },
     "required": list(BRIEFING_THEMES),
     "additionalProperties": False,
@@ -692,12 +824,12 @@ def _toplines(response) -> dict[str, str] | None:
 def generate_briefing(client, facts_: dict) -> tuple[dict | None, str]:
     """The two toplines and the model that wrote them, or ``None`` with the reason nothing was kept."""
     feedback, reason = "", "no response"
-    allowed = {theme: [{"text": " ".join(_strings(facts_[theme]) + list(BRIEFING_WINDOWS))}] for theme in BRIEFING_THEMES}
-    for _ in range(2):
+    allowed = {theme: [{"text": " ".join(_strings(facts_[theme]) + _strings(facts_.get("background", [])))}] for theme in BRIEFING_THEMES}
+    for _ in range(3):
         content = "The briefing:\n\n" + json.dumps(facts_, ensure_ascii=False, indent=1)
         if feedback:
             content += "\n\n" + feedback
-        response = _call(client, [{"role": "user", "content": content}], BRIEFING_SYSTEM, BRIEFING_SCHEMA)
+        response = _call(client, [{"role": "user", "content": content}], BRIEFING_SYSTEM, BRIEFING_SCHEMA, BRIEFING_MODEL)
         toplines = _toplines(response)
         if toplines is None:
             reason = f"the model returned no usable text (stop reason: {response.stop_reason})"
@@ -706,12 +838,23 @@ def generate_briefing(client, facts_: dict) -> tuple[dict | None, str]:
             continue
         wrong = {theme: unsupported_figures(toplines[theme], allowed[theme]) for theme in BRIEFING_THEMES}
         wrong = {theme: figures for theme, figures in wrong.items() if figures}
-        if not wrong:
+        backwards = {theme: wrong_directions(toplines[theme], facts_[theme]) for theme in BRIEFING_THEMES}
+        backwards = {theme: clauses for theme, clauses in backwards.items() if clauses}
+        if not wrong and not backwards:
             return toplines, response.model
-        listed = "; ".join(f"{theme}: {', '.join(figures)}" for theme, figures in wrong.items())
-        reason = f"figures not found in the briefing ({listed})"
-        feedback = ("Your previous draft used figures that are not in the briefing: " + listed + ". Write it again, "
-                    "copying figures exactly from what you were given and writing small counts as words.")
+        reasons, feedbacks = [], []
+        if wrong:
+            listed = "; ".join(f"{theme}: {', '.join(figures)}" for theme, figures in wrong.items())
+            reasons.append(f"figures not found in the briefing ({listed})")
+            feedbacks.append("Your previous draft used figures that are not in the briefing: " + listed + ". Copy figures "
+                             "exactly from what you were given and write small counts as words.")
+        if backwards:
+            listed = "; ".join(f"{theme}: \"{clause}\"" for theme, clauses in backwards.items() for clause in clauses)
+            reasons.append(f"directions the briefing does not support ({listed})")
+            feedbacks.append("These statements give a direction the briefing does not support: " + listed + ". Say that an "
+                             "indicator rose or fell only where its own entry says so, over the same span and in the same market.")
+        reason = "; ".join(reasons)
+        feedback = " ".join(feedbacks) + " Write it again."
     return None, reason
 
 

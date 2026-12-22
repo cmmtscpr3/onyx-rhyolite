@@ -167,7 +167,7 @@ def _dashboard():
 
 
 def inflation_rates() -> dict[str, pd.Series]:
-    """Headline year-on-year as BPS publishes it; the components compounded from BI's monthly rates."""
+    """Headline year-on-year as BPS publishes it (compounded from its monthly rates before 2024); the components compounded from BI's monthly rates."""
     _, data, transform = _dashboard()
     inflation = data.load_bps_inflation()
     rates = {"headline": inflation.national["yoy"].dropna().astype(float)}
@@ -189,23 +189,46 @@ def food_prices(market: str = "Traditional Market") -> dict[str, pd.Series]:
     return out
 
 
+def _weekly_grid(s: pd.Series) -> pd.Series:
+    """A weekly price series on one regular grid, 7 days apart, ending at its latest reading.
+
+    PIHPS restarts its weeks on 1 January each year, so the dates drift off one weekly grid and the
+    turn of the year has two columns a day or two apart (31 Dec 2025 and 1 Jan 2026).  Each date is
+    moved to the nearest week on the latest week's grid, and where two land on one week the later
+    reading is kept.
+    """
+    steps = np.round((s.index[-1] - s.index).days / 7).astype(int)
+    return s.groupby(s.index[-1] - pd.to_timedelta(steps * 7, unit="D")).last().sort_index()
+
+
 def _food_point(prices: dict[str, pd.Series], market: str = "Traditional Market") -> dict:
-    rows = []
+    prices = {name: s.dropna() for name, s in prices.items()}
+    newest = max(s.index[-1] for s in prices.values())
+    rows, unpriced = [], []
     for name, s in prices.items():
-        s = s.dropna()
-        latest, previous = float(s.iloc[-1]), float(s.iloc[-2])
+        if s.index[-1] < newest:
+            # No price in the latest week: said, not counted as a rise or a fall of this week.
+            unpriced.append(dict(name=name, change=None, flag="", date=str(s.index[-1].date()),
+                                 text=f"{name} {'have' if name in PLURAL else 'has'} no price for this week; the latest is "
+                                      f"{_rupiah(float(s.iloc[-1]))} on {_day(s.index[-1])}."))
+            continue
+        # The week before, about 7 days earlier, not simply the column before: see ``_weekly_grid``.
+        weekly = _weekly_grid(s)
+        latest, previous = float(weekly.iloc[-1]), float(weekly.iloc[-2])
+        gap = (weekly.index[-1] - weekly.index[-2]).days
+        then = "last week" if gap == 7 else f"{gap // 7} weeks earlier"
         change = (latest / previous - 1) * 100
         if latest == previous:
-            text = f"{name} stayed at {_rupiah(latest)}, no change from last week."
+            text = f"{name} stayed at {_rupiah(latest)}, no change from {then}."
         else:
             verb = "risen" if latest > previous else "fallen"
             have = "have" if name in PLURAL else "has"
-            text = f"{name} {have} {verb} by {abs(change):.1f}% to {_rupiah(latest)} from {_rupiah(previous)} last week."
+            text = f"{name} {have} {verb} by {abs(change):.1f}% to {_rupiah(latest)} from {_rupiah(previous)} {then}."
         flag = new_high_low(s)
         rows.append(dict(name=name, change=round(change, 2), text=_with_flag(text, flag), flag=flag,
                          date=str(s.index[-1].date())))
     rows.sort(key=lambda r: -r["change"])
-    week = max(r["date"] for r in rows)
+    week = str(newest.date())
     up = sum(r["change"] > 0 for r in rows)
     down = sum(r["change"] < 0 for r in rows)
     flat = len(rows) - up - down
@@ -213,7 +236,9 @@ def _food_point(prices: dict[str, pd.Series], market: str = "Traditional Market"
         ([f"{flat} {'was' if flat == 1 else 'were'} unchanged"] if flat else [])
     text = (f"Food prices {FOOD_MARKETS[market]['phrase']}, week to {_day(week)}: "
             + (", ".join(moves[:-1]) + " and " + moves[-1] if len(moves) > 1 else moves[0]) + ".")
-    return dict(text=text, flag="", subpoints=rows, date=week, up=up, down=down)
+    if unpriced:
+        text += f" {len(unpriced)} had no price this week."
+    return dict(text=text, flag="", subpoints=rows + unpriced, date=week, up=up, down=down, priced=len(rows))
 
 
 def _consumer_confidence() -> dict | None:
@@ -318,7 +343,7 @@ def used_car_weeks() -> pd.DataFrame:
     """Cars sold on ibid per auction week, weeks the scrapes covered day by day and that have ended."""
     _, data, transform = _dashboard()
     lots = data.load_lots()
-    weekly = transform.weekly_lots(lots[lots["category"] == "cars"])
+    weekly = transform.weekly_lots(lots[lots["category"] == "cars"], reach_of=lots)
     last_scrape = pd.Timestamp(lots["first_seen"].max()).normalize()
     ended = weekly.index + pd.Timedelta(days=6) < last_scrape
     return weekly[weekly["complete"].astype(bool) & ended]
@@ -368,11 +393,11 @@ def inflation_brief() -> dict:
             f"{name.split(' inflation')[0].lower()} at {p['latest']:.2f}%"
             for i, (name, p) in enumerate(others.items())
         )
-        + f". In the week to {_day(food['date'])}, {food['up']} of {len(food['subpoints'])} staple food prices rose "
+        + f". In the week to {_day(food['date'])}, {food['up']} of {food['priced']} staple food prices rose "
         + FOOD_MARKETS["Traditional Market"]["phrase"]
         + (f", led by {food['subpoints'][0]['name'].lower()} ({_signed(food['subpoints'][0]['change'])})"
            if food["up"] else "")
-        + "".join(f"{'; ' if i == 0 else ' and '}{f['up']} of {len(f['subpoints'])} {FOOD_MARKETS[m]['phrase']}"
+        + "".join(f"{'; ' if i == 0 else ' and '}{f['up']} of {f['priced']} {FOOD_MARKETS[m]['phrase']}"
                   for i, (m, f) in enumerate((m, f) for m, f in foods.items() if m != "Traditional Market"))
         + "."
     )
@@ -422,15 +447,11 @@ def _items_inflation() -> list:
     items = []
     for kind, s in inflation_rates().items():
         items.append(checks.Item(id=f"inflation.{kind}_yoy", name=f"{INFLATION_KINDS[kind]}, year-on-year",
-                                 group="Inflation", freq="monthly", kind="level", unit="pp", x=s, value=s))
+                                 group="Inflation", freq="monthly", kind="level", unit="pp", x=s, value=s,
+                                 seasonal=False))
     for market, words in FOOD_MARKETS.items():
         for name, s in food_prices(market).items():
-            s = s[s > 0].dropna()
-            # PIHPS restarts its weeks on 1 January each year, so the dates drift off one weekly grid.
-            # The checks need a regular grid: each date is moved to the nearest week on the latest
-            # week's grid, and where two land on one week the later reading is kept.
-            steps = np.round((s.index[-1] - s.index).days / 7).astype(int)
-            s = s.groupby(s.index[-1] - pd.to_timedelta(steps * 7, unit="D")).last().sort_index()
+            s = _weekly_grid(s[s > 0].dropna())
             items.append(checks.Item(id=f"food.{words['key']}.{name}", name=f"{name}, {words['label']}",
                                      group=f"Food prices, {words['label']}", freq="weekly", kind="log",
                                      unit="IDR per kg", x=np.log(s), value=s))
@@ -482,7 +503,8 @@ def _items_consumption(today: dt.date) -> list:
                     label = "GDP" if key == "gdp" else catalogue.GDP_LABELS[key].lower()
                     items.append(checks.Item(
                         id=f"bi_seki.{prices}.{key}.{measure}", name=f"Quarterly {label} growth, {prices} prices ({measure})",
-                        group="SEKI national accounts", freq="quarterly", kind="level", unit="pp", x=growth, value=growth))
+                        group="SEKI national accounts", freq="quarterly", kind="level", unit="pp", x=growth, value=growth,
+                        seasonal=measure != "y/y"))
     return items
 
 
@@ -666,7 +688,8 @@ def _level_moved(a) -> bool:
 
 
 #: The windows of the graphs: 6 months for weekly series as for monthly ones, and 4 quarters (the statistics
-#: page keeps 12 weeks and 8 quarters).  Over 4 quarters a trend is found only when every quarter moved the same way.
+#: page keeps 12 weeks and 8 quarters).  Year-on-year rates are
+#: tested as published; the other series are seasonally adjusted first.
 SETTINGS = {freq: replace(s, trend={"weekly": 26, "quarterly": 4}.get(freq, s.trend))
             for freq, s in checks.SETTINGS.items()}
 WINDOWS = {"monthly": "6 months", "weekly": "6 months", "quarterly": "4 quarters"}

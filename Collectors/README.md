@@ -233,7 +233,8 @@ identical backup every run, for no new information.
 - **Food prices are national averages.** The file name says *Berdasarkan
   Daerah* ("by region"), but the grid has no geographic dimension: rows are a
   two-level commodity hierarchy and columns are weeks.
-- **Only the current year's workbook is updated** by default. `--year 2023`
+- **Only the current year's workbook is updated** by default, and in January last
+  year's too, so that December's last weeks are not left out. `--year 2023`
   backfills deliberately; that matters because
   `Traditional Market/... 2023.xlsx` is two years wide and duplicates the 2024
   file, so it is best left alone unless asked for.

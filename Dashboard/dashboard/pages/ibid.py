@@ -90,24 +90,28 @@ def _category(lots, category: str) -> None:
     # up still narrows them, so they answer for that brand or model.
     every_lot = charts.narrowed(lots, category, top, scope, sold_only=False)
     sold = every_lot[every_lot["sold"]]
+    # A lot still to be auctioned has not failed to sell: the share is of the lots whose day had passed
+    # when the site was last read.
+    held = every_lot[every_lot["auction_date"] < lots["first_seen"].max().normalize()]
     noun = "car" if category == "cars" else "motorcycle"
     first, other, third, fourth = st.columns(4)
     first.metric(
-        "Number of Auctions Held",
+        "Lots Listed",
         f"{len(every_lot):,}",
+        help=f"Every {noun} lot on file, including the {len(every_lot) - len(held):,} not yet auctioned when the site was last read",
     )
     other.metric(f"Number of unique {noun} plates sold", f"{sold['plate'].nunique():,}")
     third.metric(
         "Median Sold Price",
         f"Rp {sold['price_idr'].median() / 1e6:,.1f} Million" if not sold.empty else "–",
-        help="The median price of the sold lots: the price formed at auction (Harga Terbentuk)",
+        help="The median price shown on the sold lots' cards: the listed price, not a confirmed hammer price",
     )
     fourth.metric(
         f"Percentage of {noun}s sold",
-        f"{len(sold) / len(every_lot):.0%}" if not every_lot.empty else "–",
+        f"{held['sold'].mean():.0%}" if not held.empty else "–",
         help=(
-            "Sold lots as a percentage of all lots. A lot is sold when its detail page shows a formed price "
-            "(Harga Terbentuk)"
+            "Sold lots as a percentage of the lots already auctioned when the site was last read. A lot is sold when "
+            "ibid marks it Terjual (sold) or prices it in orange"
         ),
     )
 

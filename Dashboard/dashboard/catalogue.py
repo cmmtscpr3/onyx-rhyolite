@@ -535,7 +535,7 @@ DATASETS: tuple[Dataset, ...] = (
         late_after_days=21,
         notes=(
             "Weekly national average prices for 31 commodities (10 groups, 21 varieties) at three market levels: traditional markets, modern markets and wholesalers.",
-            "Prices are rupiah per kilogram, or per litre for cooking oil, as PIHPS publishes them. Group rows are the average of their varieties.",
+            "Prices are rupiah per kilogram, or per litre for cooking oil, as PIHPS publishes them. Group rows (e.g. Rice) are the group's own price as Bank Indonesia publishes it, not an average worked out here.",
             NATIONAL_NOTE,
         ),
     ),
@@ -549,15 +549,19 @@ DATASETS: tuple[Dataset, ...] = (
         cadence="monthly",
         sources=("BPS-Inflation",),
         collector="bps_inflation, bps_province_inflation (run by hand in a browser window)",
-        late_after_days=45,
+        # A month is dated its first day, published on the next month's first working day and read in
+        # by its 6th: October's figure stays the newest until about 6 December, 66 days on.
+        late_after_days=68,
         notes=(
             "Consumer price inflation as BPS publishes it on the first working day of the following month: the "
-            "year-on-year and month-on-month headline rates since January 2009, and the year-on-year rate for "
+            "month-on-month headline rate since January 2009, and the year-on-year rate for "
             "Indonesia and each of the 38 provinces since January 2024, when the provincial series restarted "
             "on the 2022 base with the new Papua provinces.",
+            "The headline year-on-year rate is BPS's published one from January 2024. Before that it is worked out by "
+            "compounding the twelve monthly rates, which are rounded, so it can differ from the published rate by a few "
+            "tenths of a point.",
             "Bank Indonesia's disaggregation of the same index into core, administered prices and volatile food "
-            "is month-on-month. Two months are blank at source (March 2022 for the components, July 2026 for all "
-            "four series) and are left as gaps.",
+            "is month-on-month.",
             "In the province table a cell is red when that province's year-on-year rate is above Indonesia's for "
             "the same month.",
             "The files are updated by the bps_inflation and bps_province_inflation collectors, which read BPS "
@@ -594,7 +598,9 @@ DATASETS: tuple[Dataset, ...] = (
         cadence="monthly and quarterly",
         sources=("bi_seki",),
         collector="bi_seki",
-        late_after_days=95,
+        # Judged on the quarterly GDP figures, the part with a page.  A quarter is dated its first day
+        # and stays the newest until the next one is out, up to 8 months later (Q3 until late February).
+        late_after_days=245,
         notes=(
             "GDP by expenditure is BPS's quarterly national accounts republished by BI (tables VII.3 and VII.4), so it is the official series, not an independent one.",
             "Deposits by owner group (table I.18) start in January 2025.",
@@ -611,7 +617,8 @@ DATASETS: tuple[Dataset, ...] = (
         cadence="monthly",
         sources=("bi_consumer_survey",),
         collector="bi_consumer_survey",
-        late_after_days=60,
+        # A month is dated its first day and read in by the 15th of the next: the newest for up to 75 days.
+        late_after_days=75,
         notes=(
             "About 4,600 households in 18 cities; urban only, so rural and informal households are under-represented.",
             "Budget shares are what respondents report doing with their income; the confidence indices are what they expect.",
@@ -748,6 +755,22 @@ WORSE_WHEN: dict[str, str] = {
 
 def datasets_in(section: str) -> list[Dataset]:
     return [dataset for dataset in DATASETS if dataset.section == section]
+
+
+#: Datasets and groups whose pages are not in the sidebar (``app.py``): left out of the offline page
+#: too.  Magpie IQ's terms also mark its data as not free to republish.
+OFF_SITE_DATASETS = frozenset({"ojk", "ecommerce"})
+OFF_SITE_GROUPS = frozenset({"deposits"})
+
+
+def on_site() -> tuple[Dataset, ...]:
+    """The datasets the site has a page for."""
+    return tuple(dataset for dataset in DATASETS if dataset.key not in OFF_SITE_DATASETS)
+
+
+def on_site_groups(dataset: Dataset) -> tuple[Group, ...]:
+    """The charts of a dataset that its page shows."""
+    return tuple(candidate for candidate in dataset.groups if candidate.key not in OFF_SITE_GROUPS)
 
 
 def group(dataset_key: str, group_key: str) -> Group:

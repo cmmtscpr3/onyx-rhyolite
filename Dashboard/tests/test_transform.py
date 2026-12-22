@@ -188,3 +188,21 @@ def test_is_worse_follows_the_direction_that_signals_a_worse_outcome():
     assert not transform.is_worse(0.0, "up")
     assert not transform.is_worse(np.nan, "down")
     assert not transform.is_worse(5.0, "")
+
+
+def test_weekly_lots_judges_the_reach_on_every_category_and_expects_no_sunday():
+    def lots(days, category):
+        return pd.DataFrame({"auction_date": pd.to_datetime(days), "sold": True, "category": category,
+                             "first_seen": pd.Timestamp("2026-08-17")})
+
+    cars = lots(["2026-08-10", "2026-08-15"], "cars")            # Monday to Saturday
+    motorcycles = lots(["2026-08-12", "2026-08-13"], "motorcycles")
+    assert transform.weekly_lots(cars).loc["2026-08-10", "complete"]
+    assert not transform.weekly_lots(motorcycles).loc["2026-08-10", "complete"]
+    assert transform.weekly_lots(motorcycles, reach_of=pd.concat([cars, motorcycles])).loc["2026-08-10", "complete"]
+
+
+def test_the_weekly_table_does_not_compare_new_year_with_the_day_before():
+    frame = pd.DataFrame({"a": [100.0, 119.0, 120.0]}, index=pd.to_datetime(["2025-12-24", "2025-12-31", "2026-01-01"]))
+    row = transform.latest_table(frame, "weekly", {}, "IDR").iloc[0]
+    assert row["Previous"] == 100.0 and row["vs previous"] == pytest.approx(20.0)

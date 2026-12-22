@@ -87,6 +87,12 @@ few words over one sentence, written from the listed rows and nothing else. Ever
 is not in them is sent back once and then dropped. The text records a digest of the rows it was written from, so the
 dashboard never shows it beside other rows, and a run with unchanged rows and series figures calls nothing.
 
+`python -m ews.ai_summary --briefing` asks Claude (`claude-opus-5-6`) for the text at the top of the **Briefing Summary**
+page: the overall situation for inflation and for consumption, a judgement in one or two sentences, without figures, that
+weighs all the datapoints and lists under that heading. Any figure and the direction
+of each named indicator are checked against the briefing; after three failed drafts the page shows the rule-based
+topline from `ews/briefing.py` instead. A run with unchanged figures keeps the text it has.
+
 Both run from `.github/workflows/summary.yml` after every collection, whenever a file under `Dataset/` is changed
 by hand, and whenever the checks under `EarlyWarning/ews/` are changed. The workflow signs in to the Claude API with **Workload Identity Federation**: GitHub issues the run a
 short-lived identity token and the Anthropic client exchanges it for access, so no API key is stored. The workflow

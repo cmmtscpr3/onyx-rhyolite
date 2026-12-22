@@ -157,7 +157,9 @@ class Item:
     ``x`` is what the checks run on and ``value`` the published figure the
     page quotes.  ``kind`` says how they relate: ``log`` (``x = ln(value)``,
     per day for flows), ``level`` (``x = value``) or ``rate`` (``x = value``,
-    already a period-to-period change).
+    already a period-to-period change).  ``seasonal`` is False for a year-on-year rate: comparing a
+    period with the same one a year earlier has already taken the season out, and adjusting it again
+    invents a pattern.
     """
 
     id: str
@@ -168,6 +170,7 @@ class Item:
     unit: str
     x: pd.Series
     value: pd.Series
+    seasonal: bool = True
 
 
 def series_name(series_id: str) -> str:
@@ -214,7 +217,7 @@ def extra_items() -> list[Item]:
         v = inflation.national["yoy"].dropna().astype(float)
         if not v.empty:
             items.append(Item(id="inflation.yoy", name="Headline inflation, year-on-year", group="Inflation",
-                              freq="monthly", kind="level", unit="pp", x=v, value=v))
+                              freq="monthly", kind="level", unit="pp", x=v, value=v, seasonal=False))
     for column, name in COMPONENTS.items():
         if column in inflation.components.columns:
             v = inflation.components[column].dropna().astype(float)
@@ -276,7 +279,7 @@ def analyse(item: Item, settings: Settings | None = None) -> Analysis:
     if kind == "rate":
         row.update(trend_result="not tested (already a monthly change)")
     else:
-        adjusted = _seasonally_adjusted(x, s)
+        adjusted = _seasonally_adjusted(x, s) if item.seasonal else x
         now = _mann_kendall(adjusted.iloc[-(w + 1):])            # the last w + 1 readings
         before = _mann_kendall(adjusted.iloc[-(w + 2):-1])       # the same test one period earlier
         long_run = _mann_kendall(adjusted)                       # the whole history

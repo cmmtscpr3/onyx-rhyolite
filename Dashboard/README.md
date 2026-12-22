@@ -57,8 +57,9 @@ core, administered prices and volatile food inflation on one axis, each
 year-on-year and month-on-month, with a multiselect to show any of the eight
 lines (the four year-on-year rates are on when the tab opens). Each kind keeps
 one colour and its month-on-month line is dotted. It has no Show-as switch,
-since a percentage change of a rate says nothing. Headline is BPS's, on both
-measures as published. Core, administered prices and volatile food are BI's
+since a percentage change of a rate says nothing. Headline is BPS's:
+month-on-month as published, year-on-year as published from January 2024 and
+compounded from the monthly rates before that. Core, administered prices and volatile food are BI's
 components, which BI's file carries month-on-month only, so their
 year-on-year rates are worked out by compounding the twelve monthly rates.
 Volatile food's year-on-year series is also saved as
@@ -176,7 +177,9 @@ the same way.
 The offline file is not committed (it is several megabytes and would change
 with every collection). Build it with `export_html.py`, or in the app press
 **Prepare offline HTML** in the sidebar and download it. It opens with no
-network connection: Plotly is embedded in the file.
+network connection: Plotly is embedded in the file. It holds the datasets that
+have a page in the sidebar and the Briefing Summary; `catalogue.OFF_SITE_DATASETS`
+and `OFF_SITE_GROUPS` name what is left out.
 
 ## Layout
 

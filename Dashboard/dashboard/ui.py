@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Sequence
 
 import pandas as pd
@@ -24,14 +25,20 @@ PLOTLY_CONFIG = {
 WIB = dt.timezone(dt.timedelta(hours=7))
 
 
+def _code_stamp() -> float:
+    """When this package's code last changed.  A new commit is pulled into the running app, so a cache
+    keyed on the data alone would go on serving what the old code made of it."""
+    return max(path.stat().st_mtime for path in Path(__file__).parent.rglob("*.py"))
+
+
 @st.cache_data(show_spinner="Reading the datasets…")
-def _load(digest: str) -> charts.Bundle:
+def _load(digest: str, code: float) -> charts.Bundle:
     return charts.load_bundle()
 
 
 def bundle() -> charts.Bundle:
-    """The data, cached until any file under Dataset/ changes."""
-    return _load(data.fingerprint().digest)
+    """The data, cached until any file under Dataset/ or the code that reads it changes."""
+    return _load(data.fingerprint().digest, _code_stamp())
 
 
 def palette() -> str:
@@ -346,7 +353,7 @@ def sidebar() -> None:
         if st.button("Prepare offline HTML", key="prepare_offline", help="Build a single self-contained file of every chart at its default selection."):
             st.session_state["offline_ready"] = True
         if st.session_state.get("offline_ready"):
-            html = _offline_html(fp.digest)
+            html = _offline_html(fp.digest, _code_stamp(), export.briefing_stamp(), dt.datetime.now(WIB).date().isoformat())
             st.download_button(
                 "Download offline HTML",
                 data=html,
@@ -358,5 +365,6 @@ def sidebar() -> None:
 
 
 @st.cache_data(show_spinner="Building the offline page…")
-def _offline_html(digest: str) -> bytes:
-    return export.build_offline_html(_load(digest))
+def _offline_html(digest: str, code: float, briefing: str, today: str) -> bytes:
+    """Built again when the data, the code, the briefing or the day changes: the page prints all four."""
+    return export.build_offline_html(_load(digest, code))

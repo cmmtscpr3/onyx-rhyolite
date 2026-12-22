@@ -235,7 +235,7 @@ def test_bps_inflation_loads_three_monthly_frames(inflation):
 
 def test_bps_inflation_reads_the_published_values(inflation):
     # BPS's export writes month-first dates: 12/1/2009 is December, not January.
-    assert inflation.national.loc["2009-12-01", "yoy"] == pytest.approx(2.75)
+    assert inflation.national.loc["2009-12-01", "yoy"] == pytest.approx(2.78, abs=0.01)
     assert inflation.national.loc["2013-07-01", "mtm"] == pytest.approx(3.29)
     assert inflation.national["yoy"].first_valid_index() == pd.Timestamp("2009-12-01")
     # BI's headline is the month-on-month rate BPS publishes, bar one month
@@ -243,10 +243,17 @@ def test_bps_inflation_reads_the_published_values(inflation):
     both = inflation.national["mtm"].to_frame("bps").join(inflation.components["headline"], how="inner").dropna()
     differs = both[(both["bps"] - both["headline"]).abs() > 1e-9]
     assert list(differs.index) == [pd.Timestamp("2010-02-01")]
-    # Months blank at source stay blank rather than being dropped or filled.
-    assert inflation.components.loc["2026-07-01"].isna().all()
+    # Two months that were once blank at source have since been filled.
+    assert inflation.components.loc[["2022-03-01", "2026-07-01"]].notna().all(axis=None)
     assert inflation.components.loc["2022-03-01", "headline"] == pytest.approx(0.66)
-    assert inflation.components.loc["2022-03-01", ["core", "administered", "volatile"]].isna().all()
+
+
+def test_headline_year_on_year_is_the_published_rate_where_there_is_one(inflation):
+    published = inflation.provinces["INDONESIA"].dropna()
+    assert inflation.published_from == published.index[0] == pd.Timestamp("2024-01-01")
+    assert (inflation.national["yoy"].loc[published.index] == published).all()
+    # Before the published series starts, the compounded rates stay.
+    assert inflation.national["yoy"].loc["2023-12-01"] == pytest.approx(2.61, abs=0.01)
 
 
 def test_bps_inflation_tolerates_a_missing_folder(tmp_path):

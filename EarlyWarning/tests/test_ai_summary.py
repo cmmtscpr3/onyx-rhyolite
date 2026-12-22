@@ -41,9 +41,9 @@ def _flags():
     return frame[list(summary.FLAG_COLUMNS)].astype(str)
 
 
-def _response(payload, stop_reason="end_turn"):
+def _response(payload, stop_reason="end_turn", model="claude-opus-5-5"):
     text = payload if isinstance(payload, str) else json.dumps(payload)
-    return SimpleNamespace(stop_reason=stop_reason, model="claude-opus-5-5", content=[SimpleNamespace(type="text", text=text)])
+    return SimpleNamespace(stop_reason=stop_reason, model=model, content=[SimpleNamespace(type="text", text=text)])
 
 
 class FakeClient:
@@ -533,10 +533,11 @@ def test_the_briefing_model_sees_the_datapoints_and_the_lists():
 
 def test_briefing_toplines_with_a_figure_not_in_the_briefing_are_asked_for_again_then_given_up():
     facts = ai_summary.briefing_facts(BRIEFING)
-    client = FakeClient(_response(BRIEFING_GOOD))
+    client = FakeClient(_response(BRIEFING_GOOD, model=ai_summary.BRIEFING_MODEL))
     toplines, model = ai_summary.generate_briefing(client, facts)
-    assert toplines == BRIEFING_GOOD and model == "claude-opus-5-5"
+    assert toplines == BRIEFING_GOOD and model == "claude-opus-5-6"
     request = client.calls[0][1]
+    assert request["model"] == "claude-opus-5-6"
     assert request["system"] == ai_summary.BRIEFING_SYSTEM
     assert request["output_config"]["format"]["schema"] == ai_summary.BRIEFING_SCHEMA
 
@@ -544,7 +545,7 @@ def test_briefing_toplines_with_a_figure_not_in_the_briefing_are_asked_for_again
     client = FakeClient(_response(rounded), _response(BRIEFING_GOOD))
     assert ai_summary.generate_briefing(client, facts)[0] == BRIEFING_GOOD and len(client.calls) == 2
     assert "inflation: 3.1" in client.calls[1][1]["messages"][0]["content"]
-    client = FakeClient(_response(rounded), _response(rounded))
+    client = FakeClient(_response(rounded), _response(rounded), _response(rounded))
     toplines, reason = ai_summary.generate_briefing(client, facts)
     assert toplines is None and "figures not found" in reason
 
@@ -557,7 +558,7 @@ def test_the_briefing_command_writes_the_toplines_and_calls_once_per_briefing(tm
     assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0
     assert "ai" not in json.loads((tmp_path / "briefing.json").read_text(encoding="utf-8"))
 
-    client = FakeClient(_response(BRIEFING_GOOD))
+    client = FakeClient(_response(BRIEFING_GOOD, model=ai_summary.BRIEFING_MODEL))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
     assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0
@@ -565,7 +566,7 @@ def test_the_briefing_command_writes_the_toplines_and_calls_once_per_briefing(tm
     assert written["inflation"]["ai_topline"] == BRIEFING_GOOD["inflation"]
     assert written["consumption"]["ai_topline"] == BRIEFING_GOOD["consumption"]
     assert written["inflation"]["topline"] == "Headline inflation eased."       # the draft stays as the fallback
-    assert written["ai"]["model"] == "claude-opus-5-5"
+    assert written["ai"]["model"] == "claude-opus-5-6"
 
     # The briefing rebuilt with the same figures: the toplines come back from the cache, no call.
     (tmp_path / "briefing.json").write_text(json.dumps(BRIEFING), encoding="utf-8")
@@ -579,3 +580,71 @@ def test_the_briefing_command_writes_the_toplines_and_calls_once_per_briefing(tm
     assert ai_summary.main(["--summary", str(tmp_path), "--briefing"]) == 0 and len(client.calls) == 2
     client.responses.append(_response(dict(BRIEFING_GOOD, consumption="Confidence dipped to 119.5.")))
     assert ai_summary.main(["--summary", str(tmp_path), "--briefing", "--force"]) == 0 and len(client.calls) == 3
+
+
+# ---------------------------------------------------------------------------
+# What the check reads besides the digits
+
+SECTION = {
+    "datapoints": [
+        {"text": "Headline inflation (year-on-year) recorded at 3.01% in November 2026, a decrease from October's rate of 3.23%."},
+        {"text": "Food prices in modern markets, week to 17 Dec 2026: 7 of 10 staples rose and 3 fell.",
+         "details": ["Garlic has fallen by 3.5% to Rp 47,550 from Rp 49,250 last week."]},
+        {"text": "Food prices at wholesale, week to 17 Dec 2026: 10 of 10 staples rose.",
+         "details": ["Garlic has risen by 1.0% to Rp 29,350 from Rp 29,050 last week."]},
+        {"text": "Sales of used cars on ibid recorded at 587 lots sold in the week of 14 Dec 2026, an increase of 94% from 302 "
+                 "in the week of 7 Dec 2026."},
+    ],
+    "indicator_lists": {
+        "Trending up": [{"series": "Red chilli, wholesale", "group": "Food prices, wholesale",
+                         "finding": "Trending upward over the last 6 months. The indicator increased by 51.8%.", "figure": "+51.8%"}],
+        "Trending down": [{"series": "Garlic, wholesale", "group": "Food prices, wholesale",
+                           "finding": "Trending downward over the last 6 months. The indicator decreased by 15.9%.", "figure": "−15.9%"}],
+    },
+}
+
+
+@pytest.mark.parametrize("text", [
+    "Headline inflation eased to 3.01% compared with a year earlier, from 3.23% in October.",
+    "Garlic fell 3.5% in modern markets this week, while wholesale garlic rose.",
+    "Red chilli is up 51.8% at wholesale over the last 6 months, while garlic has fallen.",
+    "Consumption grew 5.04% compared with a year earlier, and household spending is holding up.",
+    "Used-car sales jumped 94% to 587 lots from 302.",
+])
+def test_statements_the_briefing_bears_out_pass(text):
+    assert ai_summary.wrong_directions(text, SECTION) == []
+
+
+@pytest.mark.parametrize("text", [
+    "Headline inflation rose to 3.01% from 3.23%.",                       # the digits are right, the direction is not
+    "Headline inflation accelerated in November.",
+    "Garlic fell across markets this week.",                              # it rose at wholesale
+    "Garlic rose at wholesale over the last six months.",
+    "Red chilli fell 51.8% over the last 6 months.",
+    "Consumption grew 5.04%, edging up over the last 4 quarters.",        # not in the lists
+    "Used-car sales fell 94% in the week.",
+])
+def test_statements_against_the_briefing_are_caught(text):
+    assert ai_summary.wrong_directions(text, SECTION)
+
+
+def test_a_date_or_a_span_does_not_vouch_for_a_percentage():
+    rows = [{"text": "Rice has risen by 2.4% in the week to 17 Dec 2026, trending upward over the last 6 months."}]
+    assert ai_summary.unsupported_figures("Rice rose 2.4% in the week to 17 December 2026, up over 6 months.", rows) == []
+    assert ai_summary.unsupported_figures("Rice rose 17%.", rows) == ["17"]
+    assert ai_summary.unsupported_figures("Rice rose 6%.", rows) == ["6"]
+    assert ai_summary.unsupported_figures("Rice rose 2.4% in the week to 18 December 2026.", rows) == ["18"]
+
+
+def test_a_topline_with_a_wrong_direction_is_asked_for_again():
+    facts = ai_summary.briefing_facts(BRIEFING)
+    backwards = dict(BRIEFING_GOOD, inflation="Headline inflation rose to 3.02% from 3.23%.")
+    client = FakeClient(_response(backwards), _response(BRIEFING_GOOD))
+    assert ai_summary.generate_briefing(client, facts)[0] == BRIEFING_GOOD
+    assert "Headline inflation rose to 3.02% from 3.23%" in client.calls[1][1]["messages"][0]["content"]
+
+
+def test_a_briefing_reply_that_does_not_match_the_schema_is_asked_for_again():
+    client = FakeClient(_response(BRIEFING_GOOD, stop_reason="schema_enforcement_failed"), _response(BRIEFING_GOOD))
+    toplines, _ = ai_summary.generate_briefing(client, ai_summary.briefing_facts(BRIEFING))
+    assert toplines == BRIEFING_GOOD and len(client.calls) == 2

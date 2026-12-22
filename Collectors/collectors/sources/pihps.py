@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import paths
+from ..errors import SourceUnavailable
 from ..http import fetch
 from ..sinks import wide_xlsx
 from ..sinks.wide_xlsx import Grid, Row
@@ -163,6 +164,15 @@ def fetch_market(
     return grid_from_response(body.get("data") if isinstance(body, dict) else body)
 
 
+def default_years(today: dt.date) -> list[int]:
+    """This year, and in January last year as well.
+
+    The portal fills a week's column after the week has begun, so the last weeks
+    of December are published, or corrected, once the year has already turned.
+    """
+    return [today.year - 1, today.year] if today.month == 1 else [today.year]
+
+
 def collect(
     *,
     sess=None,
@@ -175,15 +185,17 @@ def collect(
 ) -> list[wide_xlsx.MergeReport]:
     """Update one workbook per market per requested year.
 
-    Defaults to the current year alone.  That keeps each request inside the
+    Defaults to the current year, and in January the year before too, so that
+    December's last weeks are not left out (see ``default_years``).  That keeps each request inside the
     portal's fast window (180 days answers in about 17 seconds, two years in
     about three minutes) and it means the odd two-years-wide
     ``Traditional Market/... 2023.xlsx`` is never rewritten unless a backfill
     asks for 2023 explicitly.
     """
     today = today or dt.date.today()
-    years = sorted(set(years or [today.year]))
+    years = sorted(set(years or default_years(today)))
     reports: list[wide_xlsx.MergeReport] = []
+    empty: list[str] = []
     for year in years:
         if year < EARLIEST_YEAR:
             raise ValueError(f"PIHPS has no history before {EARLIEST_YEAR}; got {year}")
@@ -191,7 +203,17 @@ def collect(
             path = paths.market_workbook(market.price_type_id, year)
             start = start_for(path, year, overlap=overlap, full=full)
             fetched = fetch_market(market, year, sess=sess, today=today, start=start)
+            if not fetched.weeks:
+                # Nothing came back.  Writing it would leave an empty workbook, or
+                # report "no change" for a source that gave no answer.
+                empty.append(f"{market.directory} {year}")
+                continue
             reports.append(
                 wide_xlsx.write(path, fetched, dry_run=dry_run, backups=backups)
             )
+    if empty and not reports:
+        raise SourceUnavailable(f"PIHPS returned no weeks for {', '.join(empty)}")
+    if empty:
+        # The first days of January: last year answered, the new year has no week yet.
+        print(f"   no weeks came back for {', '.join(empty)}")
     return reports

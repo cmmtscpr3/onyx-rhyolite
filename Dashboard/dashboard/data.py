@@ -424,7 +424,9 @@ NATIONAL_COLUMN = "INDONESIA"
 class Inflation:
     """The inflation files as three wide frames, each on a monthly DatetimeIndex.
 
-    ``national`` has one column per measure (``yoy``, ``mtm``), ``components``
+    ``national`` has one column per measure (``yoy``, ``mtm``); its ``yoy`` is BPS's
+    published rate from ``published_from`` on and compounded from the rounded
+    monthly rates before that.  ``components`` has
     one per BI component (month-on-month), ``provinces`` the national rate
     first and then one column per province (year-on-year), named as the
     file names them.
@@ -433,6 +435,7 @@ class Inflation:
     national: pd.DataFrame
     components: pd.DataFrame
     provinces: pd.DataFrame
+    published_from: pd.Timestamp | None = None
 
     @property
     def latest(self) -> pd.Timestamp | None:
@@ -505,7 +508,20 @@ def load_bps_inflation(root: Path = paths.BPS_INFLATION) -> Inflation:
         provinces = pd.DataFrame(columns=[NATIONAL_COLUMN])
         provinces.index = pd.DatetimeIndex([], name="date")
 
-    return Inflation(national=national, components=components, provinces=provinces)
+    # The year-on-year file is compounded from monthly rates rounded to two decimals, which can
+    # land up to 0.27 points from BPS's own figure.  The province table carries the published
+    # national rate, so where that exists it is the one used.
+    published = provinces[NATIONAL_COLUMN].dropna()
+    if not published.empty:
+        national = national.reindex(national.index.union(published.index))
+        national["yoy"] = published.reindex(national.index).fillna(national["yoy"])
+        national.index.name = "date"
+    return Inflation(
+        national=national,
+        components=components,
+        provinces=provinces,
+        published_from=None if published.empty else published.index[0],
+    )
 
 
 def province_label(column: str) -> str:
