@@ -272,7 +272,6 @@ def pihps_chart(
         figure=figure,
         table=table,
         frequency="weekly",
-        note="Group rows (e.g. Rice) are Bank Indonesia's own price for the group, not an average worked out here.",
         mode=mode,
         worse_when=catalogue.WORSE_UP,
     )
