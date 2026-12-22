@@ -571,7 +571,8 @@ readers are general analysts who want to understand the state of the economy qui
 The briefing has two sections, inflation and consumption. For each you are given:
 - `datapoints`: the facts the section lists, exactly as printed, each the latest figure against the one before it. \
 Inflation: headline, core, volatile food and administered price inflation, each compared with a year earlier, and \
-the week's change in the prices of ten staple foods in traditional markets. Consumption: Bank Indonesia's Consumer \
+the week's change in the prices of ten staple foods in each of three markets (traditional markets, modern \
+markets and wholesale). Consumption: Bank Indonesia's Consumer \
 Confidence Index, the household budget shares (the shares of income households spend on consumption, save and \
 pay in loan instalments), quarterly household consumption growth after inflation (compared with a year earlier and with the \
 previous quarter) and weekly sales of used cars at auction on ibid.
@@ -616,7 +617,8 @@ BRIEFING_BACKGROUND = [
     "pessimistic, and below 100 when more are pessimistic.",
     "Inflation rates are percentages; a change in an inflation rate is in percentage points.",
     "Household consumption growth and GDP growth are for one quarter: the quarter against the same quarter a year "
-    "earlier (y/y), or against the previous quarter (q/q). They are not annual figures.",
+    "earlier (y/y), or against the previous quarter (q/q). They are not annual figures.",    "Food prices are national averages from PIHPS in three markets: traditional markets, modern markets "
+    "(supermarkets and minimarkets) and wholesale. Wholesale prices can move ahead of retail prices.",
 ]
 
 BRIEFING_SCHEMA = {

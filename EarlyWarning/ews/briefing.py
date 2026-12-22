@@ -11,7 +11,8 @@ component, every datapoint the latest figure against the one before it:
 
 * inflation -- headline, core, volatile food and administered prices, each
   year-on-year (this month's year-on-year rate against last month's), and food
-  prices: every staple in traditional markets, week on week, largest rise first;
+  prices: every staple in each of PIHPS's three markets (traditional markets, modern
+  markets, wholesale), week on week, largest rise first;
 * consumption -- BI's consumer confidence index (month on month), the household
   budget shares of the consumer survey (consumption, saving and loan instalments as
   shares of income, month on month), household consumption (real growth, both
@@ -59,8 +60,13 @@ MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "
                "October", "November", "December")
 #: A figure is a new high or low when nothing at least as high (or as low) came in this many years.
 HIGH_LOW_YEARS = checks.HIGH_LOW_YEARS
-#: Food prices are quoted for traditional markets, the national average.
-FOOD_MARKET = "Traditional Market"
+#: Food prices are quoted for each of PIHPS's three markets, the national average: how each is named in a
+#: datapoint ("Food prices in traditional markets"), in a series name ("Rice, traditional markets") and in an id.
+FOOD_MARKETS = {
+    "Traditional Market": dict(phrase="in traditional markets", label="traditional markets", key="traditional"),
+    "Modern Market": dict(phrase="in modern markets", label="modern markets", key="modern"),
+    "Wholesale": dict(phrase="at wholesale", label="wholesale", key="wholesale"),
+}
 FOOD_NAMES = {
     "Beras": "Rice", "Daging Ayam": "Chicken", "Daging Sapi": "Beef", "Telur Ayam": "Eggs",
     "Bawang Merah": "Shallots", "Bawang Putih": "Garlic", "Cabai Merah": "Red chilli",
@@ -172,18 +178,18 @@ def inflation_rates() -> dict[str, pd.Series]:
     return rates
 
 
-def food_prices() -> dict[str, pd.Series]:
-    """Each staple's weekly price in traditional markets, national average, by its English name."""
+def food_prices(market: str = "Traditional Market") -> dict[str, pd.Series]:
+    """Each staple's weekly price in one PIHPS market, national average, by its English name."""
     _, data, _ = _dashboard()
     pihps = data.load_pihps()
-    chosen = pihps[(pihps["market"] == FOOD_MARKET) & (pihps["level"] == 1)]
+    chosen = pihps[(pihps["market"] == market) & (pihps["level"] == 1)]
     out = {}
     for commodity, g in chosen.groupby("commodity"):
         out[FOOD_NAMES.get(commodity, commodity)] = g.set_index("week")["price"].astype(float).sort_index()
     return out
 
 
-def _food_point(prices: dict[str, pd.Series]) -> dict:
+def _food_point(prices: dict[str, pd.Series], market: str = "Traditional Market") -> dict:
     rows = []
     for name, s in prices.items():
         s = s.dropna()
@@ -203,8 +209,10 @@ def _food_point(prices: dict[str, pd.Series]) -> dict:
     up = sum(r["change"] > 0 for r in rows)
     down = sum(r["change"] < 0 for r in rows)
     flat = len(rows) - up - down
-    text = (f"Food prices in traditional markets, week to {_day(week)}: {up} of {len(rows)} staples rose, "
-            f"{down} fell" + (f" and {flat} were unchanged." if flat else "."))
+    moves = [f"{up} of {len(rows)} staples rose"] + ([f"{down} fell"] if down else []) + \
+        ([f"{flat} {'was' if flat == 1 else 'were'} unchanged"] if flat else [])
+    text = (f"Food prices {FOOD_MARKETS[market]['phrase']}, week to {_day(week)}: "
+            + (", ".join(moves[:-1]) + " and " + moves[-1] if len(moves) > 1 else moves[0]) + ".")
     return dict(text=text, flag="", subpoints=rows, date=week, up=up, down=down)
 
 
@@ -344,10 +352,13 @@ def inflation_brief() -> dict:
         if kind in rates and len(rates[kind]) >= 2:
             points.append(dict(component=name, **_rate_point(
                 f"{name} (year-on-year)", rates[kind], when=_month, before=lambda ts: MONTH_NAMES[ts.month - 1])))
-    food = _food_point(food_prices())
-    points.append(dict(component="Food prices", **food))
     head = points[0]
-    others = {p["component"]: p for p in points[1:-1]}
+    others = {p["component"]: p for p in points[1:]}
+    foods = {}
+    for market, words in FOOD_MARKETS.items():
+        foods[market] = _food_point(food_prices(market), market)
+        points.append(dict(component=f"Food prices ({words['label']})", **foods[market]))
+    food = foods["Traditional Market"]
     topline = (
         f"Headline inflation {_direction(head['latest'], head['previous'], 'rose', 'eased', 'held')} to "
         f"{head['latest']:.2f}% year-on-year in {_month(head['date'])}"
@@ -357,9 +368,13 @@ def inflation_brief() -> dict:
             f"{name.split(' inflation')[0].lower()} at {p['latest']:.2f}%"
             for i, (name, p) in enumerate(others.items())
         )
-        + f". In the week to {_day(food['date'])}, {food['up']} of {len(food['subpoints'])} staple food prices rose"
-        + (f", led by {food['subpoints'][0]['name'].lower()} ({_signed(food['subpoints'][0]['change'])})."
-           if food["up"] else ".")
+        + f". In the week to {_day(food['date'])}, {food['up']} of {len(food['subpoints'])} staple food prices rose "
+        + FOOD_MARKETS["Traditional Market"]["phrase"]
+        + (f", led by {food['subpoints'][0]['name'].lower()} ({_signed(food['subpoints'][0]['change'])})"
+           if food["up"] else "")
+        + "".join(f"{'; ' if i == 0 else ' and '}{f['up']} of {len(f['subpoints'])} {FOOD_MARKETS[m]['phrase']}"
+                  for i, (m, f) in enumerate((m, f) for m, f in foods.items() if m != "Traditional Market"))
+        + "."
     )
     return dict(topline=topline, points=points)
 
@@ -408,15 +423,17 @@ def _items_inflation() -> list:
     for kind, s in inflation_rates().items():
         items.append(checks.Item(id=f"inflation.{kind}_yoy", name=f"{INFLATION_KINDS[kind]}, year-on-year",
                                  group="Inflation", freq="monthly", kind="level", unit="pp", x=s, value=s))
-    for name, s in food_prices().items():
-        s = s[s > 0].dropna()
-        # PIHPS restarts its weeks on 1 January each year, so the dates drift off one weekly grid.
-        # The checks need a regular grid: each date is moved to the nearest week on the latest
-        # week's grid, and where two land on one week the later reading is kept.
-        steps = np.round((s.index[-1] - s.index).days / 7).astype(int)
-        s = s.groupby(s.index[-1] - pd.to_timedelta(steps * 7, unit="D")).last().sort_index()
-        items.append(checks.Item(id=f"food.{name}", name=f"{name}, traditional markets", group="Food prices",
-                                 freq="weekly", kind="log", unit="IDR per kg", x=np.log(s), value=s))
+    for market, words in FOOD_MARKETS.items():
+        for name, s in food_prices(market).items():
+            s = s[s > 0].dropna()
+            # PIHPS restarts its weeks on 1 January each year, so the dates drift off one weekly grid.
+            # The checks need a regular grid: each date is moved to the nearest week on the latest
+            # week's grid, and where two land on one week the later reading is kept.
+            steps = np.round((s.index[-1] - s.index).days / 7).astype(int)
+            s = s.groupby(s.index[-1] - pd.to_timedelta(steps * 7, unit="D")).last().sort_index()
+            items.append(checks.Item(id=f"food.{words['key']}.{name}", name=f"{name}, {words['label']}",
+                                     group=f"Food prices, {words['label']}", freq="weekly", kind="log",
+                                     unit="IDR per kg", x=np.log(s), value=s))
     return items
 
 
@@ -661,7 +678,8 @@ def _window(freq: str) -> str:
 
 
 #: The order the groups of series take within each graph list.
-GROUP_ORDER = ["Inflation", "Food prices", "Confidence indices", "Household budget shares", "SEKI national accounts"]
+GROUP_ORDER = ["Inflation", *(f"Food prices, {m['label']}" for m in FOOD_MARKETS.values()),
+               "Confidence indices", "Household budget shares", "SEKI national accounts"]
 #: The household budget shares analysed: all respondents, by what the income goes to.
 BUDGET_SHARES = {"consumption": "Consumption share of income", "saving": "Saving share of income",
                  "loan_instalment": "Loan instalment share of income"}
