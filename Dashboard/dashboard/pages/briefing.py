@@ -41,7 +41,9 @@ TOP = 5
 #: The subheading over each group of like series within a list.
 GROUPS = {
     "Inflation": "Inflation rates (year-on-year)",
-    "Food prices": "Food prices (traditional markets)",
+    "Food prices, traditional markets": "Food prices (traditional markets)",
+    "Food prices, modern markets": "Food prices (modern markets)",
+    "Food prices, wholesale": "Food prices (wholesale)",
     "Confidence indices": "Confidence indices",
     "Household budget shares": "Household budget shares (all respondents)",
     "SEKI national accounts": "SEKI: quarterly GDP and household consumption growth (q/q: against the previous quarter; y/y: against the same quarter a year earlier)",
