@@ -14,6 +14,7 @@ import shutil
 import pytest
 
 from collectors import incremental, paths
+from collectors.errors import SourceUnavailable
 from collectors.model import Listing, Obs
 from collectors.sinks import listings_csv, long_csv, wide_xlsx
 from collectors.sources import ibid, pihps
@@ -180,6 +181,33 @@ def test_a_short_workbook_starts_at_its_first_column_not_before_it():
 def test_the_window_ends_at_today_or_the_year_end():
     assert pihps.window(2026, today=dt.date(2026, 9, 16))[1] == dt.date(2026, 9, 16)
     assert pihps.window(2025, today=dt.date(2026, 9, 16))[1] == dt.date(2025, 12, 31)
+
+
+def _new_year(tmp_path, monkeypatch, weeks):
+    """``collect`` on 4 January 2027 with a portal answering ``weeks`` (by year) in place of the network."""
+    row = wide_xlsx.Row(no="I", name="Beras", level=1)
+    monkeypatch.setattr(paths, "market_workbook", lambda market, year: tmp_path / f"{market} {year}.xlsx")
+    monkeypatch.setattr(pihps, "fetch_market", lambda market, year, **_: wide_xlsx.Grid(
+        rows=[row] if weeks[year] else [], values={(row.key, week): "15,000" for week in weeks[year]}))
+    return pihps.collect(today=dt.date(2027, 1, 4))
+
+
+def test_january_also_collects_the_last_weeks_of_the_year_before(tmp_path, monkeypatch):
+    assert pihps.default_years(dt.date(2027, 1, 31)) == [2026, 2027]
+    assert pihps.default_years(dt.date(2027, 2, 1)) == [2027]
+    reports = _new_year(tmp_path, monkeypatch, {2026: [dt.date(2026, 12, 24), dt.date(2026, 12, 31)], 2027: [dt.date(2027, 1, 1)]})
+    assert len(reports) == 6 and all(report.written for report in reports)
+    assert wide_xlsx.existing_weeks(tmp_path / "1 2026.xlsx")[-1] == dt.date(2026, 12, 31)
+
+
+def test_a_year_with_no_weeks_yet_writes_no_empty_workbook(tmp_path, monkeypatch):
+    reports = _new_year(tmp_path, monkeypatch, {2026: [dt.date(2026, 12, 31)], 2027: []})
+    assert len(reports) == 3 and not list(tmp_path.glob("*2027*"))
+
+
+def test_an_empty_answer_is_not_reported_as_no_change(tmp_path, monkeypatch):
+    with pytest.raises(SourceUnavailable, match="no weeks"):
+        _new_year(tmp_path, monkeypatch, {2026: [], 2027: []})
 
 
 # ------------------------------------------------------------------- browser

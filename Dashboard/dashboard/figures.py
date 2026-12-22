@@ -94,6 +94,7 @@ def line_chart(
     height: int = PLOT_PX,
     range_slider: bool = True,
     decimals: int | None = None,
+    fitted: bool = False,
 ) -> go.Figure:
     chrome = theme.CHROME[palette]
     fig = go.Figure()
@@ -174,7 +175,8 @@ def line_chart(
             title=dict(text=axis_title(unit, mode)),
             tickformat=f",.{decimals}f",
             separatethousands=True,
-            rangemode="tozero" if mode == LEVEL and _all_positive(frame) else "normal",
+            # ``fitted`` scales the axis to the values instead of starting it at zero.
+            rangemode="tozero" if mode == LEVEL and _all_positive(frame) and not fitted else "normal",
         ),
     )
     return fig

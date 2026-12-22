@@ -64,6 +64,23 @@ class Chart:
 # Long series groups
 
 
+#: The household budget share charts, whose lines run close together: hues that are far apart, and an
+#: axis scaled to the values.
+BUDGET_GROUPS = frozenset({"share_consumption", "share_loan_instalment", "share_saving"})
+#: The five expenditure brackets, lowest first.  Neighbours on the chart get hues that are far apart; all
+#: respondents, the reference, is in ink.
+BUDGET_HUES = ("orange", "blue", "red", "green", "violet")
+
+
+def group_colours(group: Group, palette: str = "light") -> dict[str, str]:
+    """A colour per series, fixed whatever is selected."""
+    if group.key not in BUDGET_GROUPS:
+        return theme.colour_map(group.series, palette)
+    everyone, *brackets = group.series
+    hues = theme.DISTINCT[palette]
+    return {everyone: theme.CHROME[palette]["primary"], **{s: hues[h] for s, h in zip(brackets, BUDGET_HUES)}}
+
+
 def group_chart(
     series: pd.DataFrame,
     group: Group,
@@ -86,7 +103,8 @@ def group_chart(
         shown,
         labels=group.labels,
         unit=group.unit,
-        colours=theme.colour_map(group.series, palette),
+        colours=group_colours(group, palette),
+        fitted=group.key in BUDGET_GROUPS,
         dashes=theme.dash_map(group.series),
         mode=mode,
         markers=group.markers,
@@ -173,24 +191,37 @@ PIHPS_DEFAULT: tuple[str, ...] = (
 PIHPS_UNIT = "IDR per kg or litre"
 
 
+#: Each food's hue.  The staples that share the crowded band around Rp 30,000-90,000 get the hues
+#: furthest apart.
+PIHPS_HUES: dict[str, str] = {
+    "Beras": "blue",
+    "Daging Ayam": "orange",
+    "Daging Sapi": "green",
+    "Telur Ayam": "gold",
+    "Bawang Merah": "plum",
+    "Bawang Putih": "teal",
+    "Cabai Merah": "violet",
+    "Cabai Rawit": "red",
+    "Minyak Goreng": "brown",
+    "Gula Pasir": "magenta",
+}
+
+
 def pihps_styles(commodities: pd.DataFrame, palette: str = "light") -> tuple[dict[str, str], dict[str, str]]:
     """Colour by commodity group, dash by variety, fixed for every selection.
 
-    Ten groups share eight hues: the ninth and tenth reuse the first two with a
-    long dash so every commodity keeps one look whatever else is selected.
-    Varieties take their group's hue with a distinct dash; the group row is
-    solid.
+    Each of the ten groups has a hue of its own (``PIHPS_HUES``).  Varieties
+    take their group's hue with a distinct dash; the group row is solid.
     """
-    hues = theme.CATEGORICAL[palette]
+    hues = theme.DISTINCT[palette]
     groups = commodities.loc[commodities["level"] == 1, "commodity"].tolist()
     colours: dict[str, str] = {}
     dashes: dict[str, str] = {}
     variety_dashes = ("dash", "dot", "dashdot", "longdash", "longdashdot", "dash")
-    for index, group_name in enumerate(groups):
-        hue = hues[index % len(hues)]
-        overflow = index >= len(hues)
+    for group_name in groups:
+        hue = hues[PIHPS_HUES[group_name]] if group_name in PIHPS_HUES else theme.CHROME[palette]["muted"]
         colours[group_name] = hue
-        dashes[group_name] = "longdash" if overflow else "solid"
+        dashes[group_name] = "solid"
         varieties = commodities.loc[
             (commodities["level"] == 2) & (commodities["group"] == group_name), "commodity"
         ].tolist()
@@ -226,6 +257,7 @@ def pihps_chart(
         shown,
         labels=labels,
         unit=PIHPS_UNIT,
+        fitted=True,
         colours=colours,
         dashes=dashes,
         mode=mode,
@@ -240,7 +272,6 @@ def pihps_chart(
         figure=figure,
         table=table,
         frequency="weekly",
-        note="Group rows (e.g. Rice) are the average of their varieties.",
         mode=mode,
         worse_when=catalogue.WORSE_UP,
     )
@@ -321,7 +352,8 @@ def province_legend_html(palette: str = "light") -> str:
 def inflation_frame(inflation: data.Inflation) -> pd.DataFrame:
     """Every line the first tab offers, one column each.
 
-    Headline inflation is BPS's, on both measures as BPS publishes them.  Core, administered prices and
+    Headline inflation is BPS's: month-on-month as published, year-on-year as published from January 2024
+    and compounded from the monthly rates before that (``data.load_bps_inflation``).  Core, administered prices and
     volatile food are Bank Indonesia's components, which BI publishes month-on-month only; their
     year-on-year rates are the twelve monthly rates compounded (``transform.year_on_year``).
     """
@@ -512,7 +544,12 @@ def lots_subset(lots: pd.DataFrame, category: str, *, sold_only: bool = True) ->
 # Freshness and defaults
 
 
-def latest_observation(bundle: Bundle, dataset: Dataset) -> pd.Timestamp | None:
+def latest_observation(bundle: Bundle, dataset: Dataset, groups: Sequence[Group] | None = None) -> pd.Timestamp | None:
+    """The newest date among the series the site shows, or among ``groups`` where a page shows only those.
+
+    Not the newest date in the file: SEKI's holds monthly deposits, which have no page and run ahead
+    of the quarterly GDP figures its page is about.
+    """
     if dataset.key == "pihps":
         return bundle.pihps["week"].max() if not bundle.pihps.empty else None
     if dataset.key == "ibid":
@@ -522,9 +559,10 @@ def latest_observation(bundle: Bundle, dataset: Dataset) -> pd.Timestamp | None:
         return None if pd.isna(scraped) else scraped.normalize()
     if dataset.key == INFLATION_KEY:
         return bundle.inflation.latest
-    latest = data.latest_by_dataset(bundle.series)
-    dates = [latest[source] for source in dataset.sources if source in latest]
-    return max(dates) if dates else None
+    shown = groups if groups is not None else (catalogue.on_site_groups(dataset) or dataset.groups)
+    ids = {series_id for group in shown for series_id in group.series}
+    dates = bundle.series.loc[bundle.series["series_id"].isin(ids) & bundle.series["value"].notna(), "ref_date"]
+    return dates.max() if not dates.empty else None
 
 
 def freshness_table(bundle: Bundle, now: dt.date | None = None) -> pd.DataFrame:
@@ -549,9 +587,9 @@ def freshness_table(bundle: Bundle, now: dt.date | None = None) -> pd.DataFrame:
 
 
 def default_charts(bundle: Bundle, palette: str = "light") -> list[tuple[Dataset, list[Chart | Panel]]]:
-    """Every dataset's charts at their default selections, for the export."""
+    """The charts of every dataset the site shows, at their default selections, for the export."""
     out: list[tuple[Dataset, list[Chart | Panel]]] = []
-    for dataset in catalogue.DATASETS:
+    for dataset in catalogue.on_site():
         if dataset.key == "pihps":
             charts = [pihps_chart(bundle.pihps, market=market, palette=palette) for market in data.MARKETS]
         elif dataset.key == "ibid":
@@ -564,7 +602,7 @@ def default_charts(bundle: Bundle, palette: str = "light") -> list[tuple[Dataset
         else:
             charts = [
                 group_chart(bundle.series, group, annotations=dataset.annotations, palette=palette)
-                for group in dataset.groups
+                for group in catalogue.on_site_groups(dataset)
                 if group.heading != "Discontinued series"
             ]
         out.append((dataset, charts))
@@ -810,10 +848,10 @@ def _slug(text: str) -> str:
 
 
 def ibid_panels(lots: pd.DataFrame, spec: Breakdown, *, palette: str = "light") -> list[Panel]:
-    """What a category's tab opens on: its weekly counts, then the top layer."""
+    """What a category's tab opens on: its weekly counts, then the top layer, over all lots as the page does."""
     out: list[Panel] = []
     for category, scope in CATEGORY_LABEL.items():
-        subset = lots_subset(lots, category)
+        subset = lots_subset(lots, category, sold_only=False)
         out += [
             weekly_panel(lots, category, scope=scope, palette=palette),
             count_panel(subset, spec, scope=scope, palette=palette),
@@ -835,7 +873,7 @@ def weekly_panel(lots: pd.DataFrame, category: str, *, scope: str = "", palette:
     is visibly mid-flight rather than a collapse in sales.
     """
     subset = lots_subset(lots, category, sold_only=False)
-    weekly = transform.weekly_lots(subset)
+    weekly = transform.weekly_lots(subset, reach_of=lots)
     figure = figures.weekly_volume(
         weekly,
         labels=WEEKLY_LABELS,

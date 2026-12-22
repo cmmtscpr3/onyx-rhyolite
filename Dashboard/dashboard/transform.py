@@ -141,7 +141,11 @@ def latest_table(
             continue
         latest_date = values.index[-1]
         latest = float(values.iloc[-1])
-        prior = float(values.iloc[-2]) if len(values) > 1 else np.nan
+        earlier = values.iloc[:-1]
+        if frequency == "weekly":
+            # PIHPS restarts its weeks on 1 January, so the column before can be a day old: not a week.
+            earlier = earlier[earlier.index <= latest_date - pd.Timedelta(days=4)]
+        prior = float(earlier.iloc[-1]) if len(earlier) else np.nan
         a_year_ago = previous_year.at[latest_date, column] if latest_date in previous_year.index else np.nan
         rows.append(
             {
@@ -232,8 +236,14 @@ def freshness_status(latest, late_after_days: int | None, now: dt.date, forced: 
     return ("stale", age)
 
 
-def weekly_lots(lots: pd.DataFrame, date: str = "auction_date", seen: str = "first_seen") -> pd.DataFrame:
-    """Lots per auction week, and whether every day of the week was scraped.
+#: Auctions run Monday to Saturday: no lot on file has ever been put up on a Sunday.
+AUCTION_DAYS = 6
+
+
+def weekly_lots(
+    lots: pd.DataFrame, date: str = "auction_date", seen: str = "first_seen", *, reach_of: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """Lots per auction week, and whether every auction day of the week was scraped.
 
     Each scrape sees the lots ibid still lists, which is the auctions of the
     few weeks around it, so a week at the edge of what the scrapes reached
@@ -242,17 +252,22 @@ def weekly_lots(lots: pd.DataFrame, date: str = "auction_date", seen: str = "fir
     covers it alone.  The weeks covered day by day are the ones whose totals
     can be compared with each other, and the frame says which those are
     rather than leaving a reader to trust a truncated end.
+
+    A scrape reads every category in one go, so how far it reached is judged on
+    ``reach_of``, the lots of all categories, where ``lots`` is only one of them:
+    a day without a motorcycle auction is not a day that was missed.
     """
     columns = ["lots", "sold", "complete"]
     if lots.empty:
         return pd.DataFrame(columns=columns, index=pd.DatetimeIndex([], name="week"))
     weeks = lots[date].dt.to_period("W-SUN").dt.start_time
     table = lots.assign(week=weeks).groupby("week").agg(lots=(date, "size"), sold=("sold", "sum"))
-    reach = lots.groupby(lots[seen].dt.tz_localize(None).dt.normalize())[date].agg(["min", "max"])
+    every = lots if reach_of is None else reach_of
+    reach = every.groupby(every[seen].dt.tz_localize(None).dt.normalize())[date].agg(["min", "max"])
     spans = list(zip(reach["min"], reach["max"]))
     scraped = lambda day: any(low <= day <= high for low, high in spans)  # noqa: E731
     table["complete"] = [
-        all(scraped(start + pd.Timedelta(days=offset)) for offset in range(7))
+        all(scraped(start + pd.Timedelta(days=offset)) for offset in range(AUCTION_DAYS))
         for start in pd.DatetimeIndex(table.index)
     ]
     table.index.name = "week"

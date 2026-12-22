@@ -17,7 +17,8 @@ def bundle(series, pihps, lots, inflation):
 
 def test_every_default_chart_builds(bundle):
     built = charts.default_charts(bundle)
-    assert [dataset.key for dataset, _ in built] == [d.key for d in catalogue.DATASETS]
+    assert [dataset.key for dataset, _ in built] == [d.key for d in catalogue.on_site()]
+    assert "deposits" not in {chart.key for _, chart_list in built for chart in chart_list}  # no page shows it
     for dataset, chart_list in built:
         assert chart_list, dataset.key
         for chart in chart_list:
@@ -88,8 +89,13 @@ def test_pihps_chart_defaults_and_styles(bundle):
     assert len(colours) == 31
     assert colours["Beras Kualitas Medium I"] == colours["Beras"]
     assert dashes["Beras"] == "solid" and dashes["Beras Kualitas Medium I"] != "solid"
-    # Ten groups, eight hues: the last two reuse hues but with a long dash.
-    assert colours["Minyak Goreng"] == colours["Beras"] and dashes["Minyak Goreng"] == "longdash"
+    # Every food has a hue of its own, in both themes, and a solid line.
+    rows = data.pihps_commodities(bundle.pihps)
+    staples = rows.loc[rows["level"] == 1, "commodity"]
+    for palette in ("light", "dark"):
+        colours, dashes = charts.pihps_styles(rows, palette)
+        assert len({colours[s] for s in staples}) == len(staples) and {dashes[s] for s in staples} == {"solid"}
+    assert chart.figure.layout.yaxis.rangemode == "normal"  # scaled to the prices, not from 0
     beras = chart.table[chart.table["Series"] == "Rice"].iloc[0]
     assert beras["Value"] == 16350 or beras["Latest"].year >= 2026
 
@@ -306,7 +312,7 @@ def test_a_cut_that_narrows_everything_away_says_so(bundle):
 def test_the_weekly_panel_pairs_lots_in_auction_with_lots_sold(bundle):
     panel = charts.weekly_panel(bundle.lots, "cars")
     assert panel.title == "Lots in auction and lots sold each week" and panel.unit == "lots"
-    weekly = transform.weekly_lots(charts.lots_subset(bundle.lots, "cars", sold_only=False))
+    weekly = transform.weekly_lots(charts.lots_subset(bundle.lots, "cars", sold_only=False), reach_of=bundle.lots)
     traces = {trace.name: trace for trace in panel.figure.data}
     assert set(traces) == set(charts.WEEKLY_LABELS)
     listed, sold = traces["Lots in auction"], traces["Lots sold"]
@@ -331,7 +337,7 @@ def test_the_weekly_panel_pairs_lots_in_auction_with_lots_sold(bundle):
 
 def test_the_weekly_table_carries_the_share_sold(bundle):
     panel = charts.weekly_panel(bundle.lots, "motorcycles")
-    weekly = transform.weekly_lots(charts.lots_subset(bundle.lots, "motorcycles", sold_only=False))
+    weekly = transform.weekly_lots(charts.lots_subset(bundle.lots, "motorcycles", sold_only=False), reach_of=bundle.lots)
     assert list(panel.table.columns) == [
         "Auction week",
         "Lots in auction",
@@ -428,10 +434,13 @@ def test_component_year_on_year_rates_match_the_rates_bank_indonesia_reports(inf
         assert yoy.index[0] == pd.Timestamp("2009-12-01") and yoy.index[-1] == inflation.components[kind].dropna().index[-1]
         for year, rate in rates.items():
             assert yoy.loc[f"{year}-12-01"] == pytest.approx(rate, abs=0.03), (column, year)
-    # The same compounding gives back the headline year-on-year rate on file.
+    # The same compounding gives back the headline rate on file before BPS's published one takes over, and
+    # stays within 0.3 points of the published one after that.
     headline = transform.year_on_year(inflation.national["mtm"])
     both = headline.to_frame("compounded").join(inflation.national["yoy"], how="inner").dropna()
-    assert len(both) > 190 and (both["compounded"] - both["yoy"]).abs().max() < 0.01
+    apart = (both["compounded"] - both["yoy"]).abs()
+    before = apart.index < inflation.published_from
+    assert before.sum() > 160 and apart[before].max() < 0.01 and apart[~before].max() < 0.3
 
 
 def test_province_table_pins_indonesia_and_sides_each_cell_against_it(inflation):
@@ -499,3 +508,18 @@ def test_province_panel_colours_the_bars_by_side(inflation):
     assert "above the national level" in panel.note and "below the national level" in panel.note
     assert list(panel.table.columns) == ["Region", "Year-on-year (Nov 2026)", "vs Indonesia"]
     assert panel.table.iloc[0]["vs Indonesia"] == "" and panel.table.iloc[1]["vs Indonesia"] == "+4.46 pts"
+
+
+def test_the_seki_page_is_dated_by_its_own_figures_not_the_deposits_in_the_same_file(bundle):
+    seki = catalogue.BY_KEY["seki"]
+    gdp, deposits = (charts.latest_observation(bundle, seki, [catalogue.group("seki", key)]) for key in ("gdp_constant", "deposits"))
+    assert charts.latest_observation(bundle, seki) == gdp != deposits
+
+
+def test_the_budget_share_charts_have_distinct_hues_and_a_scaled_axis(bundle):
+    chart = charts.group_chart(bundle.series, catalogue.group("consumer_survey", "share_consumption"))
+    colours = [trace.line.color for trace in chart.figure.data]
+    assert len(set(colours)) == len(colours) == 6 and colours[0] == theme.CHROME["light"]["primary"]
+    assert chart.figure.layout.yaxis.rangemode == "normal" and chart.figure.layout.showlegend
+    confidence = charts.group_chart(bundle.series, catalogue.group("consumer_survey", "confidence"))
+    assert confidence.figure.layout.yaxis.rangemode == "tozero"  # the other charts are untouched

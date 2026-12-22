@@ -17,7 +17,7 @@ import pandas as pd
 import plotly.io as pio
 from plotly.offline import get_plotlyjs
 
-from . import catalogue, charts, definitions, summary, transform
+from . import catalogue, charts, definitions, transform
 from .catalogue import Dataset, Group
 from .theme import CHROME, STATUS
 
@@ -45,6 +45,18 @@ def data_commit() -> str:
         return out.stdout.strip()
     except Exception:  # pragma: no cover - not a git checkout
         return ""
+
+
+def _briefing():
+    """The Briefing Summary page's module, imported late: it imports ``ui``, which imports this one."""
+    from .pages import briefing
+
+    return briefing
+
+
+def briefing_stamp() -> str:
+    """Changes whenever the briefing on file does."""
+    return _briefing()._stamp()
 
 
 def plotlyjs() -> str:
@@ -155,6 +167,7 @@ def _plain_table_html(table: pd.DataFrame) -> str:
 
 def _freshness_html(bundle: charts.Bundle, now: dt.date) -> str:
     table = charts.freshness_table(bundle, now)
+    table = table[table["key"].isin([dataset.key for dataset in catalogue.on_site()])]
     head = "<tr><th>Dataset</th><th>Publisher</th><th>Cadence</th><th>Latest observation</th><th class=num>Age (days)</th><th>Status</th></tr>"
     rows = []
     for row in table.itertuples(index=False):
@@ -218,12 +231,13 @@ def build_offline_html(bundle: charts.Bundle, *, now: dt.datetime | None = None,
     meta += f" · {bundle.fingerprint.files} data files, last changed {bundle.fingerprint.newest.astimezone(WIB):%d %b %Y}"
     parts.append(f'<header class="top"><h1>Indonesia Indicators</h1><p class="meta">{html.escape(meta)}</p></header>')
 
-    found = summary.load()
+    page = _briefing()
+    found = page.read()
     toc = ['<a href="#overview">Overview</a>']
     if found is not None:
-        toc.append('<a href="#summary">Summary</a>')
+        toc.append('<a href="#summary">Briefing Summary</a>')
     for section in catalogue.SECTIONS[1:]:
-        datasets = catalogue.datasets_in(section)
+        datasets = [dataset for dataset in catalogue.datasets_in(section) if dataset in catalogue.on_site()]
         if not datasets:
             continue
         toc.append(f'<span class="sec">{html.escape(section)}</span>')
@@ -239,8 +253,8 @@ def build_offline_html(bundle: charts.Bundle, *, now: dt.datetime | None = None,
     parts.append("</section>")
 
     if found is not None:
-        parts.append(f'<section class="dataset" id="summary"><h2>{html.escape(summary.TITLE)}</h2>')
-        parts.append(summary.export_html(found))
+        parts.append(f'<section class="dataset" id="summary"><h2>{html.escape(page.TITLE)}</h2>')
+        parts.append(page.export_html(found))
         parts.append("</section>")
 
     for dataset, chart_list in charts.default_charts(bundle, palette="light"):

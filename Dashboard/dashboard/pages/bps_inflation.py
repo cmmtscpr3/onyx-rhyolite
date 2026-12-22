@@ -52,7 +52,9 @@ def _headline(inflation: data.Inflation) -> None:
             key=f"{KEY}:headline:series",
             help=(
                 "Any of the rates on its own, or together on the one axis: each kind has one colour, "
-                "month-on-month dotted. Headline inflation is BPS's. Core, administered prices and volatile food "
+                "month-on-month dotted. Headline inflation is BPS's: its published year-on-year rate from January 2024, "
+                "and before that the twelve monthly rates compounded, which can differ from the published rate by a "
+                "few tenths of a point. Core, administered prices and volatile food "
                 "are Bank Indonesia's components, published month-on-month; their year-on-year rates are worked "
                 "out here by compounding the twelve monthly rates."
             ),
