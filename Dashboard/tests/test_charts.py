@@ -95,6 +95,7 @@ def test_pihps_chart_defaults_and_styles(bundle):
     for palette in ("light", "dark"):
         colours, dashes = charts.pihps_styles(rows, palette)
         assert len({colours[s] for s in staples}) == len(staples) and {dashes[s] for s in staples} == {"solid"}
+        assert set(theme.FOODS[palette]) == set(staples)
     assert chart.figure.layout.yaxis.rangemode == "normal"  # scaled to the prices, not from 0
     beras = chart.table[chart.table["Series"] == "Rice"].iloc[0]
     assert beras["Value"] == 16350 or beras["Latest"].year >= 2026

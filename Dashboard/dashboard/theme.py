@@ -18,17 +18,26 @@ CATEGORICAL: dict[str, tuple[str, ...]] = {
     "dark": ("#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"),
 }
 
-#: Ten hues that stay apart wherever the lines cross, for the charts that draw
-#: many overlapping series.  They differ in lightness as well as hue; every
-#: pair clears the normal-vision floor.
+#: Hues that stay apart wherever the lines cross, for the household budget
+#: shares.
 DISTINCT: dict[str, dict[str, str]] = {
+    "light": {"blue": "#456def", "orange": "#fc9417", "green": "#61cb7c", "red": "#e55458", "violet": "#5403af"},
+    "dark": {"blue": "#0a58ea", "orange": "#f5871a", "green": "#28bc5e", "red": "#f21823", "violet": "#9282f1"},
+}
+
+#: One hue for each of PIHPS's ten foods.  Red is the only colour of its kind:
+#: no pink or magenta beside it.  The foods whose prices cross most often take
+#: the hues furthest apart, one of them the neutral (black, or white on dark).
+FOODS: dict[str, dict[str, str]] = {
     "light": {
-        "blue": "#456def", "orange": "#fc9417", "green": "#61cb7c", "red": "#e55458", "violet": "#5403af",
-        "teal": "#179696", "plum": "#fb70f9", "brown": "#673c14", "gold": "#8d7a00", "magenta": "#a22375",
+        "Beras": "#6304d5", "Daging Ayam": "#ef7d00", "Daging Sapi": "#127a2c", "Telur Ayam": "#c9c21a",
+        "Bawang Merah": "#121212", "Bawang Putih": "#17a3b8", "Cabai Merah": "#4b78f6", "Cabai Rawit": "#e0141f",
+        "Minyak Goreng": "#cfa98f", "Gula Pasir": "#475d6f",
     },
     "dark": {
-        "blue": "#0a58ea", "orange": "#f5871a", "green": "#28bc5e", "red": "#f21823", "violet": "#9282f1",
-        "teal": "#7ee3d0", "plum": "#fa8ee9", "brown": "#a26b52", "gold": "#e8ce49", "magenta": "#b51482",
+        "Beras": "#964eb8", "Daging Ayam": "#ee9146", "Daging Sapi": "#59fc96", "Telur Ayam": "#f3df29",
+        "Bawang Merah": "#f9f2f7", "Bawang Putih": "#49d3f1", "Cabai Merah": "#2f63fe", "Cabai Rawit": "#e3040e",
+        "Minyak Goreng": "#8b674d", "Gula Pasir": "#8f9ba9",
     },
 }
 
