@@ -121,7 +121,14 @@ def h2_specificity(d, block=6, B=2000):
     diff = out[:, 0] - out[:, 1]
     p = 2 * min((1 + (diff - est >= abs(est)).sum()) / (1 + len(diff)), (1 + (diff - est <= -abs(est)).sum()) / (1 + len(diff)))
     lo, hi = np.percentile(diff, [2.5, 97.5])
-    return {"diff": est, "lo": lo, "hi": hi, "p": min(1.0, p), "ratio_of_irr": np.exp(est), "ratio_lo": np.exp(lo), "ratio_hi": np.exp(hi),
+    # timing placebo, as in H3: slide the pressure series round and recompute the difference
+    null = []
+    for k in range(6, len(d) - 6):
+        Z1, Z2 = X1.copy(), X2.copy()
+        Z1[:, j], Z2[:, j] = np.roll(X1[:, j], k), np.roll(X2[:, j], k)
+        null.append(_poisson_beta(y1, Z1, off)[j] - _poisson_beta(y2, Z2, off)[j])
+    p_circ = (1 + (np.abs(null) >= abs(est)).sum()) / (1 + len(null))
+    return {"p_circular": float(p_circ), "diff": est, "lo": lo, "hi": hi, "p": min(1.0, p), "ratio_of_irr": np.exp(est), "ratio_lo": np.exp(lo), "ratio_hi": np.exp(hi),
             "irr_econ": np.exp(_poisson_beta(y1, X1, off)[j]), "irr_other": np.exp(_poisson_beta(y2, X2, off)[j]), "n": len(d)}
 
 
@@ -154,7 +161,7 @@ def _power_job(args):
     r, d, X = count_model(frame(), "econ", ["epi"])
     rng, b = np.random.default_rng(seed), r.params.copy()
     b["epi"] = beta
-    a, off, hits = r.alpha_hat, np.log(d.articles).values, 0
+    a, off, pv = r.alpha_hat, np.log(d.articles).values, []
     ilag, art = list(X).index("lag_dep"), d.articles.values
     for _ in range(reps):
         Xs, y = X.values.copy(), np.empty(len(d))
@@ -164,17 +171,21 @@ def _power_job(args):
             mu = np.exp(min(Xs[t] @ b.values + off[t], 12))
             y[t] = rng.poisson(rng.gamma(1 / a, a * mu))
         f = sm.GLM(y, Xs, family=sm.families.NegativeBinomial(alpha=a), offset=off).fit(cov_type="HAC", cov_kwds={"maxlags": HAC})
-        hits += f.pvalues[list(X).index("epi")] < 0.05
-    return beta, reps, hits
+        pv.append(f.pvalues[list(X).index("epi")])
+    return beta, pv
 
 
-def power(reps=400):
+def power(p_obs, reps=400):
+    """Power of the H1 test, plus its true size. beta = 0 shows how often it rejects a true null; `size_adjusted` uses the
+    p-value cut-off that would make that exactly 5%, and p_sim is H1's p-value read off the simulated null."""
     betas = [0, .05, .10, .15, .20, .25, .30, .40]
+    jobs = [(b, reps // 2, SEED + 10 * i + j) for i, b in enumerate(betas) for j in range(6 if b == 0 else 2)]
     with ProcessPoolExecutor(4) as ex:
-        out = list(ex.map(_power_job, [(b, reps // 2, SEED + 10 * i + j) for i, b in enumerate(betas) for j in (0, 1)]))
-    d = pd.DataFrame(out, columns=["beta", "reps", "hits"]).groupby("beta").sum()
-    d["power"], d["irr"] = d.hits / d.reps, np.exp(d.index)
-    return d.reset_index()
+        out = list(ex.map(_power_job, jobs))
+    pv = {b: np.concatenate([p for bb, p in out if bb == b]) for b in betas}
+    cut = np.quantile(pv[0], .05)
+    t = pd.DataFrame([{"beta": b, "irr": np.exp(b), "reps": len(p), "power": (p < .05).mean(), "size_adjusted": (p < cut).mean()} for b, p in pv.items()])
+    return t, float(cut), float((1 + (pv[0] <= p_obs).sum()) / (1 + len(pv[0])))
 
 
 # ---------------------------------------------------------------- exploratory
@@ -236,7 +247,18 @@ def weekly_food(lags=8):
     t = r.t_test(c)
     w_ = r.wald_test(np.eye(len(X.columns))[[list(X).index(n) for n in xs]], scalar=True)
     sd = d.x.std()
-    return {"n": len(d), "cum_irr_1sd": float(np.exp(t.effect[0] * sd)), "lo": float(np.exp(t.conf_int()[0][0] * sd)),
+    # timing placebo: slide the whole block of price lags round by 13 weeks or more
+    lr = lambda Z: sm.GLM(d.econ, Z, family=sm.families.Poisson(), offset=np.log(d.articles)).fit()
+    f0, null = lr(X), []
+    for k in range(13, len(d) - 13, 2):
+        Z = X.copy()
+        Z[xs] = np.roll(X[xs].values, k, axis=0)
+        g = lr(Z)
+        null.append((g.deviance, abs(g.params[xs].sum())))
+    null = np.array(null)
+    p_joint_c = (1 + (null[:, 0] <= f0.deviance).sum()) / (1 + len(null))
+    p_sum_c = (1 + (null[:, 1] >= abs(f0.params[xs].sum())).sum()) / (1 + len(null))
+    return {"p_joint_circular": float(p_joint_c), "p_sum_circular": float(p_sum_c), "n": len(d), "cum_irr_1sd": float(np.exp(t.effect[0] * sd)), "lo": float(np.exp(t.conf_int()[0][0] * sd)),
             "hi": float(np.exp(t.conf_int()[0][1] * sd)), "p_sum": float(t.pvalue), "p_joint": float(w_.pvalue), "sd_pct": float(sd)}
 
 
@@ -384,10 +406,9 @@ def main():
     R["H2"] = h2_specificity(d)
     R["H2_blocks"] = {b: h2_specificity(d, b, 500)["p"] for b in (3, 12)}
     R["H3"] = h3_granger(d)
-    pw = power(120 if "--quick" in sys.argv else 400)
+    pw, R["size_cut"], R["H1"]["p_sim"] = power(R["H1"]["p"], 120 if "--quick" in sys.argv else 400)
     pw.to_csv(RES / "power.csv", index=False)
-    above = pw[pw.power >= .8]
-    R["mde_irr"] = float(np.exp(np.interp(.8, pw.power, pw.beta))) if len(above) else None
+    R["mde_irr"], R["mde_irr_adjusted"] = (float(np.exp(np.interp(.8, pw[c], pw.beta))) for c in ("power", "size_adjusted"))
     local_projections().to_csv(RES / "local_projections.csv", index=False)
     single_indicators(d).to_csv(RES / "single_indicators.csv", index=False)
     robustness(d).to_csv(RES / "robustness.csv", index=False)
@@ -395,6 +416,12 @@ def main():
     t, fills = interpolation()
     t.to_csv(RES / "interpolation.csv", index=False)
     fills.to_csv(RES / "interpolation_fills.csv")
+    names = ["H1", "H2", "H3"]
+    if (RES / "ml.json").exists():
+        R["H4"] = json.load(open(RES / "ml.json"))["H4"]
+        names.append("H4")
+        rej, adj, *_ = multipletests([R[h]["p"] for h in names], method="holm")
+        R["holm"] = {h: {"p": R[h]["p"], "p_holm": float(a), "reject": bool(x)} for h, a, x in zip(names, adj, rej)}
     f, ft_, cw = forecasting()
     f.to_csv(RES / "forecasts.csv", index=False)
     ft_.to_csv(RES / "forecast_scores.csv", index=False)

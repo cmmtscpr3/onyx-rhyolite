@@ -88,6 +88,8 @@ def _raw(m, X):
 
 def _platt(raw, y):
     """Calibration map learnt on inner out-of-fold scores only."""
+    if len(np.unique(y)) < 2:                                           # nothing to calibrate on: a smoothed frequency
+        return lambda r: np.full(np.size(r), (y.sum() + 1) / (len(y) + 2))
     s = raw.std() or 1.0
     c = LogisticRegression(C=1.0).fit((raw / s)[:, None], y)
     return lambda r: c.predict_proba((np.atleast_1d(r) / s)[:, None])[:, 1]
@@ -286,7 +288,7 @@ def main():
          "H4": paired(o, "Elastic net", B1),
          "H4_auprc": paired(o, "Elastic net", B1, "auprc", 2000), "H4_auc": paired(o, "Elastic net", B1, "auc", 2000),
          "final_vs_benchmark": {s: {m: paired(x, final, B1, m, 2000) for m in ("brier", "auprc", "auc")} for s, x in (("development", dev), ("locked", lock), ("all", o))},
-         "econ_only_vs_base_auc": paired(o, "Economics only", "Base rate", "brier", 2000),
+         "econ_only_vs_base_brier": paired(o, "Economics only", "Base rate", "brier", 2000),
          "confusion": {s: confusion(x.y, risk_score(x[final], x["Base rate"]) >= cut) for s, x in (("development", dev), ("locked", lock), ("all", o))},
          "confusion_benchmark": {s: confusion(x.y, risk_score(x[B1], x["Base rate"]) >= pick_alert_cut(dev, B1)) for s, x in (("development", dev), ("locked", lock))},
          "confusion_persistence": {s: confusion(x.y, D.loc[x.origin, "elevated_now"].values == 1) for s, x in (("development", dev), ("locked", lock), ("all", o))}}

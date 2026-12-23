@@ -1,0 +1,5 @@
+method,mae,blocks
+last value (causal),0.5976190476190476,21
+linear,0.4704761904761906,21
+cubic spline,0.5819071087177177,21
+Kalman smoother,0.4556248180189989,21

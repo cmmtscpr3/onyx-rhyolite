@@ -71,7 +71,9 @@ def test_scaler_is_fitted_on_training_rows_only(D):
     L = ml.labelled(D)
     X, y = L[ml.BLOCKS["all"]].values.astype(float), L.y.values.astype(int)
     m = ml._fit(ml.enet, {"C": .1, "l1_ratio": .5}, X[:60], y[:60])
-    np.testing.assert_allclose(m.named_steps["standardscaler"].mean_, np.nanmean(X[:60], axis=0))
+    past = np.where(np.isnan(X[:60]), np.nanmedian(X[:60], axis=0), X[:60])      # gaps get the training median first
+    np.testing.assert_allclose(m.named_steps["standardscaler"].mean_, past.mean(axis=0))
+    assert not np.allclose(m.named_steps["standardscaler"].mean_, np.nanmean(X, axis=0))
 
 
 def test_shuffled_labels_carry_no_signal(D):
