@@ -176,7 +176,7 @@ pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,Bayesian changepoint (N
 pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2022-05-09,29650,False
 pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2022-12-12,32300,False
 pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2024-12-23,34100,False
-pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2026-06-22,33600,True
+pihps.modern.04_telur_ayam,"Eggs, modern markets",weekly,PELT,2026-06-15,33750,False
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-22,68350,False
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2020-10-05,44550,False
 pihps.modern.05_bawang_merah,"Shallots, modern markets",weekly,Bayesian changepoint (Normal-Gamma),2022-08-15,70600,False
@@ -293,7 +293,7 @@ pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian cha
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-11-18,135300,False
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2025-04-28,136800,False
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-02-09,140500,False
-pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,146200,True
+pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,146200,False
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2021-04-12,122050,False
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2022-04-04,131350,False
 pihps.traditional.03_daging_sapi,"Beef, traditional markets",weekly,PELT,2026-02-16,142050,False
@@ -311,7 +311,7 @@ pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2025-10-
 pihps.traditional.04_telur_ayam,"Eggs, traditional markets",weekly,PELT,2026-05-11,30850,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-07-01,37100,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2019-09-30,22800,False
-pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-08,56750,False
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-06-15,50800,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2020-08-10,33150,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-05-09,39100,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2022-07-25,59100,False
@@ -320,7 +320,7 @@ pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesia
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2023-10-23,26750,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-04-15,42900,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2024-08-26,28250,False
-pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,51050,True
+pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,51050,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,Bayesian changepoint (Normal-Gamma),2026-08-10,39400,True
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-03-30,41250,False
 pihps.traditional.05_bawang_merah,"Shallots, traditional markets",weekly,PELT,2020-07-13,38050,False
@@ -476,7 +476,7 @@ pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint 
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2024-07-22,35600,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-04-21,39750,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2025-07-28,32500,False
-pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,35500,True
+pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-06-22,35500,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2026-08-17,31300,True
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2019-03-18,23250,False
 pihps.wholesale.06_bawang_putih,"Garlic, wholesale",weekly,PELT,2020-06-08,22400,False
@@ -498,6 +498,7 @@ pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-03-25,43
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-09-16,30100,False
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2024-12-30,37400,False
 pihps.wholesale.07_cabai_merah,"Red chilli, wholesale",weekly,PELT,2026-09-14,53450,True
+pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-05-25,23900,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,Bayesian changepoint (Normal-Gamma),2020-10-19,23750,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-07-08,41500,False
 pihps.wholesale.08_cabai_rawit,"Bird's eye chilli, wholesale",weekly,PELT,2019-11-25,37700,False
