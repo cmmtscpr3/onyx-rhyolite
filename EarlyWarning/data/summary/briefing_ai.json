@@ -1,8 +1,8 @@
 {
  "format": 3,
- "digest": "47ed5d82be521d97a303736ea5e4d46b2e775e06abd6c2c8295aa2b16cb9807e",
- "generated": "2026-12-22",
+ "digest": "1eb53f9ec592ba3308ec8057b7b4d0058404ff86cb4feed6a2f26273361560db",
+ "generated": "2026-12-24",
  "model": "claude-opus-5-6",
- "inflation": "Price pressures eased broadly in November 2026, with all four inflation measures lower, though volatile food inflation remains the highest. More recent food prices point the other way: most staples rose across markets in the latest week, and chillies, rice and sugar have climbed for months.",
- "consumption": "Household spending is holding up: growth compared with a year earlier, the better guide, was nearly steady despite an unusually weak quarter-on-quarter fall. Consumers remain optimistic but slightly less so, saving a smaller share of income and spending more, while used-car sales jumped in the latest week."
+ "inflation": "Price pressures eased broadly in November, with all four inflation measures lower, though food remains the fastest-rising. The latest week's food prices disagree: most staples fell in traditional markets but rose in modern markets and at wholesale, where red chilli and sugar are unusually expensive.",
+ "consumption": "Household spending is holding up: growth compared with a year earlier, the better guide, was nearly steady despite an unusually weak quarter. Consumers remain optimistic but slightly less so, spending more of their income and saving less, while used-car sales rose in the latest week."
 }

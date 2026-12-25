@@ -191,35 +191,19 @@ PIHPS_DEFAULT: tuple[str, ...] = (
 PIHPS_UNIT = "IDR per kg or litre"
 
 
-#: Each food's hue.  The staples that share the crowded band around Rp 30,000-90,000 get the hues
-#: furthest apart.
-PIHPS_HUES: dict[str, str] = {
-    "Beras": "blue",
-    "Daging Ayam": "orange",
-    "Daging Sapi": "green",
-    "Telur Ayam": "gold",
-    "Bawang Merah": "plum",
-    "Bawang Putih": "teal",
-    "Cabai Merah": "violet",
-    "Cabai Rawit": "red",
-    "Minyak Goreng": "brown",
-    "Gula Pasir": "magenta",
-}
-
-
 def pihps_styles(commodities: pd.DataFrame, palette: str = "light") -> tuple[dict[str, str], dict[str, str]]:
     """Colour by commodity group, dash by variety, fixed for every selection.
 
-    Each of the ten groups has a hue of its own (``PIHPS_HUES``).  Varieties
+    Each of the ten groups has a hue of its own (``theme.FOODS``).  Varieties
     take their group's hue with a distinct dash; the group row is solid.
     """
-    hues = theme.DISTINCT[palette]
+    hues = theme.FOODS[palette]
     groups = commodities.loc[commodities["level"] == 1, "commodity"].tolist()
     colours: dict[str, str] = {}
     dashes: dict[str, str] = {}
     variety_dashes = ("dash", "dot", "dashdot", "longdash", "longdashdot", "dash")
     for group_name in groups:
-        hue = hues[PIHPS_HUES[group_name]] if group_name in PIHPS_HUES else theme.CHROME[palette]["muted"]
+        hue = hues.get(group_name, theme.CHROME[palette]["muted"])
         colours[group_name] = hue
         dashes[group_name] = "solid"
         varieties = commodities.loc[
