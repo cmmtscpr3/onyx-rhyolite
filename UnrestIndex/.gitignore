@@ -1,0 +1,6 @@
+# ACLED files must never be committed: this repository is public and the licence does not allow sharing them.
+acled/
+*acled*.csv
+*acled*.xlsx
+*ACLED*.csv
+*ACLED*.xlsx

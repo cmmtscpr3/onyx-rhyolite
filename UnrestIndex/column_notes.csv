@@ -1,0 +1,60 @@
+column,role,meaning,unit,source
+week_start,key,Saturday that starts the week. Join ACLED weeks on this column,date,
+week_end,key,Friday that ends the week. The row holds only what was published by this day,date,
+month,key,Month the figures describe (first day of the month),date,
+pihps_week,key,Date PIHPS gives for the week,date,PIHPS
+known_from,key,Day from which the figure counts as published,date,
+province,key,Province name in English. Match it to the ACLED region name,text,
+bps_name,key,Province name as BPS writes it,text,BPS
+economic_pressure_index,main,Average of the five z_ columns. Up = more economic pressure,z-score,Calculated
+inflation_headline_yoy,index part,Consumer prices compared with a year earlier,%,BPS via Bank Indonesia
+inflation_volatile_yoy,index part,Volatile food prices compared with a year earlier,%,BPS via Bank Indonesia
+inflation_administered_yoy,index part,Government-set prices (fuel; power; transport) compared with a year earlier,%,BPS via Bank Indonesia
+rupiah_yoy,index part,Rupiah per US dollar compared with a year earlier. Up = weaker rupiah,log %,OECD via FRED
+consumer_confidence,index part,Consumer Confidence Index (IKK). Above 100 = optimistic. Down = more pressure,index,Bank Indonesia survey
+z_inflation_headline_yoy,index part,Headline inflation against its own past,z-score,Calculated
+z_inflation_volatile_yoy,index part,Volatile food inflation against its own past,z-score,Calculated
+z_inflation_administered_yoy,index part,Government-set price inflation against its own past,z-score,Calculated
+z_rupiah_yoy,index part,Rupiah weakening against its own past,z-score,Calculated
+z_consumer_confidence,index part,Consumer confidence against its own past with the sign reversed. Up = more pressure,z-score,Calculated
+inflation_core_yoy,extra,Core prices compared with a year earlier,%,BPS via Bank Indonesia
+inflation_headline_mom,extra,Consumer prices compared with the month before,%,BPS via Bank Indonesia
+rupiah_per_usd,extra,Average exchange rate in the month,rupiah per US dollar,OECD via FRED
+rupiah_chg3m,extra,Rupiah per US dollar compared with three months earlier. Up = weaker rupiah,log %,OECD via FRED
+current_conditions,extra,Current Economic Condition Index (IKE),index,Bank Indonesia survey
+expectations,extra,Consumer Expectations Index (IEK),index,Bank Indonesia survey
+current_income,extra,Current Income Index (IPSI),index,Bank Indonesia survey
+job_availability,extra,Current Job Availability Index (IKLK),index,Bank Indonesia survey
+durable_goods,extra,Durable Goods Purchase Index,index,Bank Indonesia survey
+share_consumption,extra,Share of income spent on consumption. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey
+share_saving,extra,Share of income saved. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey
+share_loan_instalment,extra,Share of income that goes to loan instalments. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey
+cash_in_circulation_yoy,extra,Currency in circulation compared with a year earlier. Moves with Idul Fitri,%,Bank Indonesia payment statistics
+debit_card_value_yoy,extra,Value of ATM and debit card transactions compared with a year earlier,%,Bank Indonesia payment statistics
+credit_card_value_yoy,extra,Value of credit card transactions compared with a year earlier,%,Bank Indonesia payment statistics
+emoney_purchases_yoy,extra,Value of e-money purchases compared with a year earlier,%,Bank Indonesia payment statistics
+fuel_pertalite_price,extra,Price of Pertalite (subsidised petrol) in Jakarta. Source ends Dec 2024,rupiah per litre,World Bank Global Fuel Prices Database
+fuel_pertalite_chg3m,extra,Pertalite price compared with three months earlier,%,World Bank Global Fuel Prices Database
+fuel_pertamax_price,extra,Price of Pertamax petrol in Jakarta. Source ends Apr 2025,rupiah per litre,World Bank Global Fuel Prices Database
+fuel_pertamax_chg3m,extra,Pertamax price compared with three months earlier,%,World Bank Global Fuel Prices Database
+food_basket_chg4w,extra,Average change over four weeks in ten foods at traditional markets (equal weights),%,PIHPS
+food_basket_yoy,extra,Average change over a year in ten foods at traditional markets (equal weights),%,PIHPS
+rice_yoy,extra,Rice at traditional markets compared with a year earlier,%,PIHPS
+cooking_oil_yoy,extra,Cooking oil at traditional markets compared with a year earlier,%,PIHPS
+red_chili_yoy,extra,Red chili at traditional markets compared with a year earlier,%,PIHPS
+eggs_yoy,extra,Eggs at traditional markets compared with a year earlier,%,PIHPS
+ramadan_days,control,Days of Ramadan in the period (the 30 days before Idul Fitri),days,Calendar
+idul_fitri,control,1 if Idul Fitri falls in the period,0 or 1,Calendar
+labour_day,control,1 if 1 May falls in the period,0 or 1,Calendar
+national_election_month,control,1 if the period touches April 2019 or February 2024,0 or 1,Calendar
+regional_election,control,1 if a nationwide regional election day falls in the period,0 or 1,Calendar
+covid_restrictions,control,1 from April to June 2020,0 or 1,Calendar
+season_sin,control,Time of year (use together with season_cos),number,Calendar
+season_cos,control,Time of year (use together with season_sin),number,Calendar
+month_of_inflation,audit,Month that the inflation figures in this row describe,date,
+month_of_rupiah,audit,Month that the exchange rate in this row describes,date,
+month_of_survey,audit,Month that the consumer survey figures in this row describe,date,
+month_of_payments,audit,Month that the card and cash figures in this row describe,date,
+inflation_yoy,main,Consumer prices in the province compared with a year earlier,%,BPS
+gap_to_national,main,Province inflation minus national inflation,percentage points,BPS
+food_price,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS

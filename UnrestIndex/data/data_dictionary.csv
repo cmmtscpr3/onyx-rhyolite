@@ -1,0 +1,129 @@
+file,column,role,meaning,unit,source,first,last,blank_rows
+indicators_weekly.csv,week_start,key,Saturday that starts the week. Join ACLED weeks on this column,date,,2015-01-03,2026-12-19,0
+indicators_weekly.csv,week_end,key,Friday that ends the week. The row holds only what was published by this day,date,,2015-01-03,2026-12-19,0
+indicators_weekly.csv,economic_pressure_index,main,Average of the five z_ columns. Up = more economic pressure,z-score,Calculated,2015-01-10,2026-12-19,1
+indicators_weekly.csv,inflation_headline_yoy,index part,Consumer prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-03,2026-12-19,0
+indicators_weekly.csv,inflation_volatile_yoy,index part,Volatile food prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-03,2026-12-19,0
+indicators_weekly.csv,inflation_administered_yoy,index part,Government-set prices (fuel; power; transport) compared with a year earlier,%,BPS via Bank Indonesia,2015-01-03,2026-12-19,0
+indicators_weekly.csv,inflation_core_yoy,extra,Core prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-03,2026-12-19,0
+indicators_weekly.csv,inflation_headline_mom,extra,Consumer prices compared with the month before,%,BPS via Bank Indonesia,2015-01-03,2026-12-19,0
+indicators_weekly.csv,rupiah_per_usd,extra,Average exchange rate in the month,rupiah per US dollar,OECD via FRED,2015-01-03,2026-12-19,0
+indicators_weekly.csv,rupiah_yoy,index part,Rupiah per US dollar compared with a year earlier. Up = weaker rupiah,log %,OECD via FRED,2015-01-03,2026-12-19,0
+indicators_weekly.csv,rupiah_chg3m,extra,Rupiah per US dollar compared with three months earlier. Up = weaker rupiah,log %,OECD via FRED,2015-01-03,2026-12-19,0
+indicators_weekly.csv,durable_goods,extra,Durable Goods Purchase Index,index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,share_consumption,extra,Share of income spent on consumption. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,share_loan_instalment,extra,Share of income that goes to loan instalments. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,share_saving,extra,Share of income saved. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,expectations,extra,Consumer Expectations Index (IEK),index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,current_conditions,extra,Current Economic Condition Index (IKE),index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,consumer_confidence,index part,Consumer Confidence Index (IKK). Above 100 = optimistic. Down = more pressure,index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,job_availability,extra,Current Job Availability Index (IKLK),index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,current_income,extra,Current Income Index (IPSI),index,Bank Indonesia survey,2015-01-03,2026-12-19,0
+indicators_weekly.csv,cash_in_circulation_yoy,extra,Currency in circulation compared with a year earlier. Moves with Idul Fitri,%,Bank Indonesia payment statistics,2015-01-03,2026-12-19,0
+indicators_weekly.csv,debit_card_value_yoy,extra,Value of ATM and debit card transactions compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-03,2026-12-19,0
+indicators_weekly.csv,credit_card_value_yoy,extra,Value of credit card transactions compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-03,2026-12-19,0
+indicators_weekly.csv,emoney_purchases_yoy,extra,Value of e-money purchases compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-03,2026-12-19,0
+indicators_weekly.csv,fuel_pertalite_price,extra,Price of Pertalite (subsidised petrol) in Jakarta. Source ends Dec 2024,rupiah per litre,World Bank Global Fuel Prices Database,2016-03-26,2025-02-01,162
+indicators_weekly.csv,fuel_pertalite_chg3m,extra,Pertalite price compared with three months earlier,%,World Bank Global Fuel Prices Database,2016-06-25,2025-02-01,175
+indicators_weekly.csv,fuel_pertamax_price,extra,Price of Pertamax petrol in Jakarta. Source ends Apr 2025,rupiah per litre,World Bank Global Fuel Prices Database,2015-12-26,2025-05-31,132
+indicators_weekly.csv,fuel_pertamax_chg3m,extra,Pertamax price compared with three months earlier,%,World Bank Global Fuel Prices Database,2016-03-26,2025-05-31,145
+indicators_weekly.csv,z_inflation_headline_yoy,index part,Headline inflation against its own past,z-score,Calculated,2015-01-03,2026-12-19,0
+indicators_weekly.csv,z_inflation_volatile_yoy,index part,Volatile food inflation against its own past,z-score,Calculated,2015-01-03,2026-12-19,0
+indicators_weekly.csv,z_inflation_administered_yoy,index part,Government-set price inflation against its own past,z-score,Calculated,2015-01-03,2026-12-19,0
+indicators_weekly.csv,z_rupiah_yoy,index part,Rupiah weakening against its own past,z-score,Calculated,2015-01-03,2026-12-19,0
+indicators_weekly.csv,z_consumer_confidence,index part,Consumer confidence against its own past with the sign reversed. Up = more pressure,z-score,Calculated,2015-01-10,2026-12-19,1
+indicators_weekly.csv,food_basket_chg4w,extra,Average change over four weeks in ten foods at traditional markets (equal weights),%,PIHPS,2019-02-02,2026-12-19,213
+indicators_weekly.csv,food_basket_yoy,extra,Average change over a year in ten foods at traditional markets (equal weights),%,PIHPS,2020-01-04,2026-12-19,261
+indicators_weekly.csv,rice_yoy,extra,Rice at traditional markets compared with a year earlier,%,PIHPS,2020-01-04,2026-12-19,261
+indicators_weekly.csv,cooking_oil_yoy,extra,Cooking oil at traditional markets compared with a year earlier,%,PIHPS,2020-01-04,2026-12-19,261
+indicators_weekly.csv,red_chili_yoy,extra,Red chili at traditional markets compared with a year earlier,%,PIHPS,2020-01-04,2026-12-19,261
+indicators_weekly.csv,eggs_yoy,extra,Eggs at traditional markets compared with a year earlier,%,PIHPS,2020-01-04,2026-12-19,261
+indicators_weekly.csv,ramadan_days,control,Days of Ramadan in the period (the 30 days before Idul Fitri),days,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,idul_fitri,control,1 if Idul Fitri falls in the period,0 or 1,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,labour_day,control,1 if 1 May falls in the period,0 or 1,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,national_election_month,control,1 if the period touches April 2019 or February 2024,0 or 1,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,regional_election,control,1 if a nationwide regional election day falls in the period,0 or 1,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,covid_restrictions,control,1 from April to June 2020,0 or 1,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,season_sin,control,Time of year (use together with season_cos),number,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,season_cos,control,Time of year (use together with season_sin),number,Calendar,2015-01-03,2026-12-19,0
+indicators_weekly.csv,month_of_inflation,audit,Month that the inflation figures in this row describe,date,,2015-01-03,2026-12-19,0
+indicators_weekly.csv,month_of_rupiah,audit,Month that the exchange rate in this row describes,date,,2015-01-03,2026-12-19,0
+indicators_weekly.csv,month_of_survey,audit,Month that the consumer survey figures in this row describe,date,,2015-01-03,2026-12-19,0
+indicators_weekly.csv,month_of_payments,audit,Month that the card and cash figures in this row describe,date,,2015-01-03,2026-12-19,0
+indicators_monthly.csv,month,key,Month the figures describe (first day of the month),date,,2015-01-01,2026-11-01,0
+indicators_monthly.csv,economic_pressure_index,main,Average of the five z_ columns. Up = more economic pressure,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,inflation_headline_yoy,index part,Consumer prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-01,2026-11-01,0
+indicators_monthly.csv,inflation_volatile_yoy,index part,Volatile food prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-01,2026-11-01,0
+indicators_monthly.csv,inflation_administered_yoy,index part,Government-set prices (fuel; power; transport) compared with a year earlier,%,BPS via Bank Indonesia,2015-01-01,2026-11-01,0
+indicators_monthly.csv,inflation_core_yoy,extra,Core prices compared with a year earlier,%,BPS via Bank Indonesia,2015-01-01,2026-11-01,0
+indicators_monthly.csv,inflation_headline_mom,extra,Consumer prices compared with the month before,%,BPS via Bank Indonesia,2015-01-01,2026-11-01,0
+indicators_monthly.csv,rupiah_per_usd,extra,Average exchange rate in the month,rupiah per US dollar,OECD via FRED,2015-01-01,2026-11-01,0
+indicators_monthly.csv,rupiah_yoy,index part,Rupiah per US dollar compared with a year earlier. Up = weaker rupiah,log %,OECD via FRED,2015-01-01,2026-11-01,0
+indicators_monthly.csv,rupiah_chg3m,extra,Rupiah per US dollar compared with three months earlier. Up = weaker rupiah,log %,OECD via FRED,2015-01-01,2026-11-01,0
+indicators_monthly.csv,durable_goods,extra,Durable Goods Purchase Index,index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,share_consumption,extra,Share of income spent on consumption. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-01,2026-11-01,4
+indicators_monthly.csv,share_loan_instalment,extra,Share of income that goes to loan instalments. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-01,2026-11-01,4
+indicators_monthly.csv,share_saving,extra,Share of income saved. No survey data Apr-Jul 2020,% of income,Bank Indonesia survey,2015-01-01,2026-11-01,4
+indicators_monthly.csv,expectations,extra,Consumer Expectations Index (IEK),index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,current_conditions,extra,Current Economic Condition Index (IKE),index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,consumer_confidence,index part,Consumer Confidence Index (IKK). Above 100 = optimistic. Down = more pressure,index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,job_availability,extra,Current Job Availability Index (IKLK),index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,current_income,extra,Current Income Index (IPSI),index,Bank Indonesia survey,2015-01-01,2026-11-01,0
+indicators_monthly.csv,cash_in_circulation_yoy,extra,Currency in circulation compared with a year earlier. Moves with Idul Fitri,%,Bank Indonesia payment statistics,2015-01-01,2026-10-01,1
+indicators_monthly.csv,debit_card_value_yoy,extra,Value of ATM and debit card transactions compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-01,2026-09-01,2
+indicators_monthly.csv,credit_card_value_yoy,extra,Value of credit card transactions compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-01,2026-09-01,2
+indicators_monthly.csv,emoney_purchases_yoy,extra,Value of e-money purchases compared with a year earlier,%,Bank Indonesia payment statistics,2015-01-01,2026-09-01,2
+indicators_monthly.csv,fuel_pertalite_price,extra,Price of Pertalite (subsidised petrol) in Jakarta. Source ends Dec 2024,rupiah per litre,World Bank Global Fuel Prices Database,2016-03-01,2024-12-01,37
+indicators_monthly.csv,fuel_pertalite_chg3m,extra,Pertalite price compared with three months earlier,%,World Bank Global Fuel Prices Database,2016-06-01,2024-12-01,40
+indicators_monthly.csv,fuel_pertamax_price,extra,Price of Pertamax petrol in Jakarta. Source ends Apr 2025,rupiah per litre,World Bank Global Fuel Prices Database,2015-12-01,2025-04-01,30
+indicators_monthly.csv,fuel_pertamax_chg3m,extra,Pertamax price compared with three months earlier,%,World Bank Global Fuel Prices Database,2016-03-01,2025-04-01,33
+indicators_monthly.csv,z_inflation_headline_yoy,index part,Headline inflation against its own past,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,z_inflation_volatile_yoy,index part,Volatile food inflation against its own past,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,z_inflation_administered_yoy,index part,Government-set price inflation against its own past,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,z_rupiah_yoy,index part,Rupiah weakening against its own past,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,z_consumer_confidence,index part,Consumer confidence against its own past with the sign reversed. Up = more pressure,z-score,Calculated,2015-01-01,2026-11-01,0
+indicators_monthly.csv,ramadan_days,control,Days of Ramadan in the period (the 30 days before Idul Fitri),days,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,idul_fitri,control,1 if Idul Fitri falls in the period,0 or 1,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,labour_day,control,1 if 1 May falls in the period,0 or 1,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,national_election_month,control,1 if the period touches April 2019 or February 2024,0 or 1,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,regional_election,control,1 if a nationwide regional election day falls in the period,0 or 1,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,covid_restrictions,control,1 from April to June 2020,0 or 1,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,season_sin,control,Time of year (use together with season_cos),number,Calendar,2015-01-01,2026-11-01,0
+indicators_monthly.csv,season_cos,control,Time of year (use together with season_sin),number,Calendar,2015-01-01,2026-11-01,0
+inflation_by_province.csv,month,key,Month the figures describe (first day of the month),date,,2024-01-01,2026-11-01,0
+inflation_by_province.csv,known_from,key,Day from which the figure counts as published,date,,2024-01-01,2026-11-01,0
+inflation_by_province.csv,province,key,Province name in English. Match it to the ACLED region name,text,,2024-01-01,2026-11-01,0
+inflation_by_province.csv,bps_name,key,Province name as BPS writes it,text,BPS,2024-01-01,2026-11-01,0
+inflation_by_province.csv,inflation_yoy,main,Consumer prices in the province compared with a year earlier,%,BPS,2024-01-01,2026-11-01,0
+inflation_by_province.csv,gap_to_national,main,Province inflation minus national inflation,percentage points,BPS,2024-01-01,2026-11-01,0
+food_prices_weekly.csv,pihps_week,key,Date PIHPS gives for the week,date,PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,traditional_rice,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_chicken,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_beef,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_eggs,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_shallots,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_garlic,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_red_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_birds_eye_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_cooking_oil,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,traditional_sugar,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,4
+food_prices_weekly.csv,modern_rice,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_chicken,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_beef,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_eggs,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_shallots,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_garlic,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_red_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_birds_eye_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_cooking_oil,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,modern_sugar,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_rice,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_chicken,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_beef,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_eggs,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_shallots,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_garlic,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_red_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_birds_eye_chili,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_cooking_oil,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
+food_prices_weekly.csv,wholesale_sugar,raw price,National average price. The column name gives the market type and the food,rupiah per kg (cooking oil per litre),PIHPS,2019-01-01,2026-12-17,0
