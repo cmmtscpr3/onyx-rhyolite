@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-31",
  "inflation": {
   "topline": "Headline inflation eased to 3.01% year-on-year in November 2026 from 3.23%, with core at 2.42%, volatile food at 5.24% and administered price at 3.14%. In the week to 24 Dec 2026, 2 of 10 staple food prices rose in traditional markets, led by sugar (+1.5%); 8 of 10 in modern markets and 6 of 10 at wholesale.",
   "points": [
@@ -279,10 +279,10 @@
     "priced": 10
    }
   ],
-  "ai_topline": "Price pressures eased broadly in November, with all four inflation measures lower, though volatile food inflation remains the highest. Weekly food prices disagree: most staples fell in traditional markets but rose in modern markets and wholesale, and chillies and sugar have climbed across markets over six months."
+  "ai_topline": "Price pressures eased broadly in November, with all four inflation measures lower, though volatile food inflation remains the highest. Food prices are the caution: in the latest week most staples fell in traditional markets but rose in modern markets and at wholesale, with red chilli at record highs in both."
  },
  "consumption": {
-  "topline": "Consumer confidence slipped to 119.7 in November 2026 from 119.9; the share of income households spend rose to 74.1% from 73.6%; quarterly household consumption grew 5.04% y/y in Q3 2026, down from 5.06% the quarter before, and contracted 0.57% q/q; used-car sales on ibid rose to 564 lots in the week of 21 Dec 2026 from 340.",
+  "topline": "Consumer confidence slipped to 119.7 in November 2026 from 119.9; the share of income households spend rose to 74.1% from 73.6%; quarterly household consumption grew 5.04% y/y in Q3 2026, down from 5.06% the quarter before, and contracted 0.57% q/q; used-car sales on ibid fell to 235 lots in the week of 21 Dec 2026 from 332.",
   "points": [
    {
     "component": "BI Consumer Confidence Index",
@@ -346,14 +346,14 @@
    },
    {
     "component": "Sales of used automobiles",
-    "text": "Sales of used cars on ibid recorded at 564 lots sold in the week of 21 Dec 2026, an increase of 66% from 340 in the week of 14 Dec 2026.",
+    "text": "Sales of used cars on ibid recorded at 235 lots sold in the week of 21 Dec 2026, a decrease of 29% from 332 in the week of 14 Dec 2026.",
     "flag": "",
-    "latest": 564,
-    "previous": 340,
+    "latest": 235,
+    "previous": 332,
     "date": "2026-12-21"
    }
   ],
-  "ai_topline": "Household spending is holding up: growth is steady compared with a year earlier, which outweighs a possibly seasonal fall from the previous quarter. Consumers remain optimistic but slightly less so, are saving a smaller share of income, and used-car sales jumped in one volatile week."
+  "ai_topline": "Household spending is holding up: growth barely slowed compared with a year earlier, which outweighs an unusually weak quarter that may be seasonal. Consumers remain optimistic but slightly less so, budgets shifted from saving towards consumption, and used-car sales fell in the latest week."
  },
  "graphs": {
   "inflation": {
@@ -1709,7 +1709,7 @@
  },
  "ai": {
   "model": "claude-opus-5-6",
-  "generated": "2026-12-28",
-  "digest": "0bf0e327cdff6269f368bff6a8adee1d3dc9a83309bdfaf2820b9a41e32c98f0"
+  "generated": "2026-12-31",
+  "digest": "afd346e1beaf2a0aaedf3f852b34efa870560f4177b6de5e222683db9a4c2ab4"
  }
 }
