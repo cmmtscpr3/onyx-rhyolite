@@ -23,7 +23,7 @@ bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changep
 bi_card_transactions.credit.cards,Credit cards in issue,monthly,Bayesian changepoint (Normal-Gamma),2021-09-01,16.520839,False
 bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2011-02-01,13.803196,False
 bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2014-11-01,15.979352,False
-bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2023-08-01,17.81686,False
+bi_card_transactions.credit.cards,Credit cards in issue,monthly,PELT,2023-07-01,17.693269,False
 bi_card_transactions.credit.value,Credit card transaction value,monthly,Bayesian changepoint (Normal-Gamma),2020-01-01,28590.79302,False
 bi_card_transactions.credit.value,Credit card transaction value,monthly,Bayesian changepoint (Normal-Gamma),2022-06-01,26617.70127,False
 bi_card_transactions.credit.value,Credit card transaction value,monthly,PELT,2010-11-01,14447.66777,False
@@ -33,7 +33,7 @@ bi_card_transactions.credit.volume,Credit card transaction volume,monthly,Bayesi
 bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2012-11-01,18748.16893,False
 bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2015-06-01,24440.007,False
 bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2022-11-01,30205.708,False
-bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2024-07-01,39830.879,False
+bi_card_transactions.credit.volume,Credit card transaction volume,monthly,PELT,2024-09-01,39235.84,False
 bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2015-06-01,697.9719406,False
 bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,9274.08848,False
 bi_emoney.float_funds,E-money float,monthly,Bayesian changepoint (Normal-Gamma),2021-11-01,8399.02458,False
@@ -76,15 +76,16 @@ bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesia
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2015-11-01,24.612533,False
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2016-10-01,20.31237771,False
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2017-12-01,49.09446948,False
-bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,289.986546,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2020-04-01,349.059136,False
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2023-01-01,618.328441,False
+bi_emoney.instruments_server,"E-money instruments, server-based",monthly,Bayesian changepoint (Normal-Gamma),2026-03-01,922.406177,True
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,PELT,2017-11-01,73.72956237,False
 bi_emoney.instruments_server,"E-money instruments, server-based",monthly,PELT,2020-04-01,349.059136,False
 bi_emoney.value,E-money transaction value,monthly,Bayesian changepoint (Normal-Gamma),2018-11-01,13071.07895,False
 bi_emoney.value,E-money transaction value,monthly,Bayesian changepoint (Normal-Gamma),2019-09-01,34185.17834,False
 bi_emoney.value,E-money transaction value,monthly,PELT,2013-01-01,369.7338574,False
 bi_emoney.value,E-money transaction value,monthly,PELT,2018-01-01,7584.841091,False
-bi_emoney.value,E-money transaction value,monthly,PELT,2022-04-01,89049.07676,False
+bi_emoney.value,E-money transaction value,monthly,PELT,2022-07-01,96735.49956,False
 bi_emoney.value_purchase,E-money purchase value,monthly,Bayesian changepoint (Normal-Gamma),2018-04-01,3352.893647,False
 bi_emoney.value_purchase,E-money purchase value,monthly,Bayesian changepoint (Normal-Gamma),2022-08-01,37832.33579,False
 bi_emoney.value_purchase,E-money purchase value,monthly,PELT,2012-06-01,168.1102991,False
@@ -131,6 +132,7 @@ bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding
 bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2020-06-01,283.32367,False
 bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2022-05-01,532.912619,False
 bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2023-04-01,637.936571,False
+bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,Bayesian changepoint (Normal-Gamma),2026-01-01,924.249,True
 bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,PELT,2017-11-01,65.824247,False
 bi_payment_system.emoney_instruments_outstanding,E-money instruments outstanding (payment statistics),monthly,PELT,2020-04-01,342.719188,False
 bi_payment_system.narrow_money,Narrow money (M1),monthly,PELT,2015-06-01,2096983.995,False

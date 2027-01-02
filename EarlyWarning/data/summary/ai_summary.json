@@ -1,44 +1,40 @@
 {
  "format": 5,
- "flags_digest": "0d7f9e7990e83d52932a8c71814399f9b84fcdc027ea659c8461cc188f77785a",
- "series_digest": "35a3c333f8302067e6021ddcd7810142e0c6edbaa5d6168c983c38feb2a3c704",
- "generated": "2026-12-28",
+ "flags_digest": "32e19978a4446faab1a4e47034b9ce3120d8c7343790ba8a7933441c470e4461",
+ "series_digest": "0fb0ee1b66d8e437c03e165cfae0eeb836655ed51bc4cd8d0ad92a23ef02c53f",
+ "generated": "2027-01-02",
  "model": "claude-opus-5-5",
- "assessment": "Price pressure looks weak and is narrowing rather than broadening. Headline inflation stood at 3.01% in November with no trend over six months. Month-on-month core inflation slowed to 0.02%, its lowest since March 2021. Food prices are split rather than rising together. Rice, sugar and cooking oil climb steadily across markets, but garlic, shallots and chicken are falling against their long-run trends, and the chilli surges largely disappear once the seasonal pattern is removed. Household demand appears to be losing momentum. Through September, e-money and credit card use kept growing after seasonal adjustment, yet ATM/debit volume fell on a year earlier and e-money transaction value grew at its slowest pace in years. The consumer survey, which runs to November, shows current conditions, job expectations and income expectations all easing. I give the survey more weight: it is more recent, and payment growth partly reflects ongoing digital adoption rather than spending. Taken together, soft core prices alongside fading confidence are consistent with cooling demand, with food staples the main remaining source of price pressure.",
+ "assessment": "Price pressure looks weak and narrow. Headline inflation stood at 3.01% in November with no trend over six months, and month-on-month core inflation fell to 0.02%, its lowest since March 2021, which points to little demand-driven pressure. Food prices are mixed rather than broadly rising: rice, sugar and cooking oil edge up across market levels, while garlic, shallots and modern-market chicken drift down against their long-run trends, and chillies, though far dearer than a year earlier, show no seasonally adjusted trend. Household demand appears to be losing momentum: every consumer survey index fell over six months once seasonal swings are removed, with current conditions, expectations and job availability expectations trending down. Payment data are split, with e-money use growing strongly while ATM/debit transaction volume and credit cards in issue decline. I give more weight to the survey and core prices, since e-money growth is long-running and may partly reflect a shift between payment channels rather than extra spending. Together, soft core inflation and cooling sentiment are consistent with household demand easing rather than overheating.",
  "inflation": [
   {
-   "topic": "Core and administered",
-   "text": "November's month-on-month core reading of 0.02% was the lowest since Mar 2021; administered prices may have entered a new regime, easing from 0.37% in Dec 2025."
-  },
-  {
-   "topic": "Garlic",
-   "text": "Prices are trending down in all three markets over the last 12 weeks, against the long-run trend; traditional markets fell 3.5% on the previous reading."
+   "topic": "Core inflation",
+   "text": "The month-on-month rate fell to 0.02% in Nov 2026, its lowest since Mar 2021, from 0.12% the previous month."
   },
   {
    "topic": "Chillies",
-   "text": "Bird's eye chilli in traditional markets fell 18.6% on the previous reading, while red chilli in modern markets rose 31.0% since 31 Aug 2026, possibly a new regime."
+   "text": "Red chilli in modern markets may have entered a new regime, up 31.0% since 31 Aug 2026; traditional-market bird's eye chilli fell 18.6% in the week to 21 Dec."
+  },
+  {
+   "topic": "Garlic",
+   "text": "Prices are falling at all three market levels against the long-run trend, down 6.4% over 12 weeks in modern markets, with a sharp weekly drop in traditional markets."
   },
   {
    "topic": "Staples",
-   "text": "Sugar, rice and cooking oil are trending up across several markets, with traditional-market sugar up 4.1% over the last 12 weeks."
+   "text": "Sugar, rice and cooking oil trend up over 12 weeks, led by traditional-market sugar at +4.1%, while modern-market chicken, beef and shallots trend down."
   }
  ],
  "consumption": [
   {
+   "topic": "E-money",
+   "text": "Float may have entered a new regime since Apr 2026, up 20.9%, with non-bank issuers up 29.1%; purchase volume rose 13.9% over six months to Oct 2026."
+  },
+  {
+   "topic": "Cards",
+   "text": "Credit cards in issue fell 3.1% over six months to Oct 2026, against the long-run trend, and ATM/debit cards dropped 2.8% on the previous reading."
+  },
+  {
    "topic": "Consumer survey",
-   "text": "The current economic conditions index is newly trending down against its long-run trend, falling 2.6% over the last six months; business activity expectations are also newly falling."
-  },
-  {
-   "topic": "E-money value",
-   "text": "Growth in transaction value slowed to 12.5% on a year earlier in Sep 2026, the lowest since May 2020."
-  },
-  {
-   "topic": "E-money adoption",
-   "text": "Instruments in issue and non-bank float may have entered regimes of slower monthly growth since early 2026, though both still trend up through Sep 2026."
-  },
-  {
-   "topic": "Credit cards",
-   "text": "Transaction volume rose 8.6% over the six months to Sep 2026, while cards in issue fell 3.1% since May 2026, possibly a new regime."
+   "text": "The current economic conditions index fell 2.6% over six months to 109.3 in Nov 2026, against its long-run trend, and business activity expectations are newly trending down."
   }
  ]
 }
